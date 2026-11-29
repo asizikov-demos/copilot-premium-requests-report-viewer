@@ -102,6 +102,38 @@ describe('stable user ID attribution', () => {
     expect(usage.specialBuckets).toEqual([]);
   });
 
+  it.each([false, true])('separates ID keys from reserved-prefix usernames (reversed: %s)', (reversed) => {
+    const records = [
+      `2026-06-01,test-user-one,test-id-one,Code Review model,2,ai-credits,${PRICING.BUSINESS_AI_CREDIT_QUOTA},0.02,10`,
+      `2026-06-01,user_id:test-id-one,,Code Review model,3,ai-credits,${PRICING.ENTERPRISE_AI_CREDIT_QUOTA},0.03,20`,
+      '2026-06-01,username:user_id:test-id-one,,Code Review model,4,ai-credits,,0.04,30',
+    ];
+    const rows = parseCsvRows([
+      'date,username,user_id,model,quantity,unit_type,total_monthly_quota,gross_amount,input',
+      ...(reversed ? records.reverse() : records),
+    ].join('\n'));
+    const result = ingestRows(rows);
+    const usage = result.outputs.usage as UsageArtifacts;
+    const quota = result.outputs.quota as QuotaArtifacts;
+    const billing = result.outputs.billing as BillingArtifacts;
+    const tokens = result.outputs.tokens as TokenArtifacts;
+    const details = result.outputs.detailPages as DetailPagesArtifacts;
+    const expected = [
+      ['user_id:test-id-one', 2, PRICING.BUSINESS_AI_CREDIT_QUOTA, 0.02, 10],
+      ['username:user_id:test-id-one', 3, PRICING.ENTERPRISE_AI_CREDIT_QUOTA, 0.03, 20],
+      ['username:username:user_id:test-id-one', 4, 'unknown', 0.04, 30],
+    ] as const;
+
+    expect(usage.userCount).toBe(3);
+    for (const [key, quantity, quotaValue, gross, inputTokens] of expected) {
+      expect(usage.users.find(user => user.userKey === key)?.totalCredits).toBe(quantity);
+      expect(quota.quotaByUser.get(key)).toBe(quotaValue);
+      expect(billing.userMap.get(key)).toMatchObject({ quantity, gross });
+      expect(tokens.byUser.get(key)).toMatchObject({ inputTokens });
+      expect(selectUserDetails(details, key).details.totals).toMatchObject({ quantity, gross });
+    }
+  });
+
   it('keeps blank-username rows without an ID unattributed and preserves legacy username keys', () => {
     const warnings: string[] = [];
     const unattributed = normalizeRow({

@@ -64,7 +64,11 @@ export function normalizeRow(
 
   const trimmedUsername = username.trim();
   const userId = typeof user_id === 'string' && user_id.trim() !== '' ? user_id : undefined;
-  const userKey = userId === undefined ? undefined : `user_id:${userId}`;
+  const userKey = userId !== undefined
+    ? `user_id:${userId}`
+    : trimmedUsername.startsWith('user_id:') || trimmedUsername.startsWith('username:')
+      ? `username:${trimmedUsername}`
+      : undefined;
   const displayUser = trimmedUsername || userId || '';
   const unitType = typeof unit_type === 'string' && unit_type.trim() !== '' ? unit_type.trim() : undefined;
   const skuValue = typeof sku === 'string' ? sku : undefined;

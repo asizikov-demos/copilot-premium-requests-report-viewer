@@ -45,7 +45,7 @@ export interface NormalizedRow extends TokenCounts {
   date: string;            // Source date: YYYY-MM-DD or full ISO timestamp
   day: string;             // Precomputed YYYY-MM-DD (UTC preserved)
   user: string;            // Display username, or user ID when username is blank
-  userKey?: string;        // Stable identity key; absent for legacy username-only rows
+  userKey?: string;        // Stable identity key; absent for ordinary legacy usernames
   userId?: string;         // Opaque source user_id, preserved exactly as a string
   model: string;
   quantity: number;        // Parsed numeric value

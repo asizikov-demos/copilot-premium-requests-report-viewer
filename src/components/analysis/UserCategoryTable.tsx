@@ -38,7 +38,10 @@ export function UserCategoryTable({ users }: UserCategoryTableProps) {
           <tbody className="divide-y divide-(--borderColor-default)">
             {visibleUsers.map(user => (
               <tr key={user.userKey ?? user.user} className="hover:bg-(--bgColor-muted)">
-                <td className="px-5 py-3 font-medium text-(--fgColor-default)">{user.user}</td>
+                <td className="px-5 py-3 font-medium text-(--fgColor-default)">
+                  {user.user}
+                  {user.userId && <span className="ml-2 text-xs font-normal text-(--fgColor-muted)">ID: {user.userId}</span>}
+                </td>
                 <td className="px-5 py-3 text-right font-mono text-xs text-(--fgColor-muted)">{formatDecimalQuantity(user.totalCredits)}</td>
                 <td className="px-5 py-3 text-right font-mono text-xs text-(--fgColor-muted)">{user.quota === 'unknown' ? 'Unknown' : user.quota.toLocaleString()}</td>
                 <td className="px-5 py-3 text-right font-mono text-xs text-(--fgColor-muted)">{user.quota === 'unknown' ? 'Unknown' : `${user.consumptionPercentage.toFixed(1)}%`}</td>
