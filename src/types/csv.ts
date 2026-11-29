@@ -3,6 +3,7 @@
 export interface CSVData {
   date: string; // Source billing date, normalized to a UTC day without local conversion
   username: string;
+  user_id?: string;
   product?: string;
   sku?: string;
   unit_type?: string;
@@ -60,6 +61,8 @@ export interface UserDailyData {
 // Coding Agent Adoption types
 export interface CodingAgentUser {
   user: string;
+  userKey?: string;
+  userId?: string;
   totalCredits: number;
   codingAgentCredits: number;
   codingAgentPercentage: number;
@@ -78,6 +81,8 @@ export interface CodingAgentAnalysis {
 // Code Review Adoption types
 interface CodeReviewUser {
   user: string;
+  userKey?: string;
+  userId?: string;
   totalCredits: number;
   codeReviewCredits: number;
   codeReviewPercentage: number;

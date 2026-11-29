@@ -1,5 +1,5 @@
 import { TOKEN_FIELDS } from './tokenFields';
-import type { NormalizedRow, TokenArtifacts, TokenBreakdown, TokenTotals } from './types';
+import { getUserIdentityKey, type NormalizedRow, type TokenArtifacts, type TokenBreakdown, type TokenTotals } from './types';
 
 function createTotals(): TokenTotals {
   return {
@@ -44,7 +44,7 @@ function addRow(breakdown: TokenBreakdown, row: NormalizedRow, totals: TokenTota
   if (row.usageBucket) {
     addToMap(breakdown.specialBuckets, row.usageBucket, totals);
   } else if (!row.isUnattributedUsage && row.user !== '') {
-    addToMap(breakdown.byUser, row.user, totals);
+    addToMap(breakdown.byUser, getUserIdentityKey(row), totals);
   }
 }
 
@@ -66,7 +66,7 @@ export class TokenAccumulator {
       const count = row[field];
       if (count === undefined) continue;
       if (!Number.isSafeInteger(count) || count < 0) {
-        this.failure = new Error(`Invalid normalized token count in ${field} for user=${row.user} date=${row.day}`);
+        this.failure = new Error(`Invalid normalized token count in ${field} for user=${getUserIdentityKey(row)} date=${row.day}`);
         throw this.failure;
       }
       // Non-negative counts ensure every grouped sum is bounded by the overall sum.

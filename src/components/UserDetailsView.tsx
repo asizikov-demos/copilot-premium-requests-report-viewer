@@ -43,6 +43,7 @@ const TOKEN_BREAKDOWN_COLUMNS = [...TOKEN_COLUMNS].sort(
 
 export interface UserDetailsViewProps {
   user: string;
+  userKey?: string;
   userQuotaValue: number | 'unknown';
   userAggregate?: UserSummary | null;
   onBack: () => void;
@@ -88,12 +89,14 @@ export function UserDetailsView({
   ...props
 }: UserDetailsViewProps) {
   const { detailPagesArtifacts, reportMonth } = useAnalysisContext();
-  const data = useMemo(() => selectUserDetails(detailPagesArtifacts, props.user), [detailPagesArtifacts, props.user]);
+  const userKey = props.userKey ?? props.user;
+  const data = useMemo(() => selectUserDetails(detailPagesArtifacts, userKey), [detailPagesArtifacts, userKey]);
   return <UserDetailsContent {...props} data={data} reportMonth={reportMonth} />;
 }
 
 export function UserDetailsContent({
   user,
+  userKey = user,
   userQuotaValue,
   userAggregate,
   onBack,
@@ -105,7 +108,7 @@ export function UserDetailsContent({
   const usageArtifacts = analysisCtx?.usageArtifacts;
   const quotaArtifacts = analysisCtx?.quotaArtifacts;
 
-  const artifactUserQuota = quotaArtifacts ? getUserQuota(quotaArtifacts, user) : undefined;
+  const artifactUserQuota = quotaArtifacts ? getUserQuota(quotaArtifacts, userKey) : undefined;
   const effectiveUserQuotaValue = artifactUserQuota !== undefined ? artifactUserQuota : userQuotaValue;
 
   const hasBillingData = details.hasBillingData;
@@ -118,9 +121,9 @@ export function UserDetailsContent({
 
   const effectiveUserAggregate = useMemo(
     () => userAggregate === undefined
-      ? usageArtifacts?.users.find((entry) => entry.user === user)
+      ? usageArtifacts?.users.find((entry) => (entry.userKey ?? entry.user) === userKey)
       : userAggregate ?? undefined,
-    [user, userAggregate, usageArtifacts]
+    [userKey, userAggregate, usageArtifacts]
   );
   const { organization, costCenter } = useMemo(() => {
     if (effectiveUserAggregate) {
@@ -215,6 +218,7 @@ export function UserDetailsContent({
     <div className="space-y-6">
       <UserDetailsHeader
         user={user}
+        userId={effectiveUserAggregate?.userId}
         planName={
           userActualPlan === 'unknown'
             ? 'Unknown'
@@ -423,7 +427,7 @@ export function UserDetailsContent({
       </section>
 
       <UserConsumptionMetrics
-        key={user}
+        key={userKey}
         metrics={{ ...details.consumption, tokens: analysisCtx?.tokenArtifacts !== null ? tokens : undefined }}
         reportMonth={reportMonth}
       />

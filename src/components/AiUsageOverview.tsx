@@ -11,6 +11,8 @@ import { UsersAicDistributionChart } from './charts/UsersAicDistributionChart';
 
 interface RankedAicUser {
   user: string;
+  userKey?: string;
+  userId?: string;
   aiCredits: number;
   shareOfTotal: number;
 }
@@ -35,6 +37,8 @@ function buildRankedAicUsers(users: BillingUserTotals[]): RankedAicUser[] {
 
       return {
         user: user.user,
+        userKey: user.userKey,
+        userId: user.userId,
         aiCredits,
         shareOfTotal: totalAiCredits > 0 ? (aiCredits / totalAiCredits) * 100 : 0,
       };
@@ -206,12 +210,13 @@ export function AiUsageOverview() {
             <tbody className="divide-y divide-(--borderColor-default)">
               {topSpendDriverUsers.length > 0 ? (
                 topSpendDriverUsers.map((user, index) => (
-                  <tr key={user.user} className="hover:bg-(--bgColor-muted) transition-colors">
+                  <tr key={user.userKey ?? user.user} className="hover:bg-(--bgColor-muted) transition-colors">
                     <td className="w-16 px-4 py-3 whitespace-nowrap text-sm font-mono tabular-nums text-(--fgColor-muted) text-left">
                       {index + 1}
                     </td>
                     <td className="px-5 py-3 whitespace-nowrap text-sm font-medium text-(--fgColor-default)">
                       {user.user}
+                      {user.userId && <span className="ml-2 text-xs font-normal text-(--fgColor-muted)">ID: {user.userId}</span>}
                     </td>
                     <td className="px-5 py-3 whitespace-nowrap text-sm font-mono tabular-nums font-semibold text-(--fgColor-default) text-right">
                       {formatAiCredits(user.aiCredits)}

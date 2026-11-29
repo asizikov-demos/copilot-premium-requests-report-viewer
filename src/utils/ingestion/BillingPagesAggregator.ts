@@ -6,6 +6,7 @@ import { classifyProductCategory, type ProductCategory } from '@/utils/productCl
 
 import {
   getSpecialUsageBucketLabel, UNASSIGNED_BILLING_GROUP,
+  getUserIdentityKey,
   type Aggregator, type AggregatorContext, type NormalizedRow,
 } from './types';
 
@@ -17,6 +18,8 @@ export interface BillingPageGroup {
 
 export interface AgentBillingTotals {
   user: string;
+  userKey?: string;
+  userId?: string;
   quantity: number;
   gross: number;
   included: number;
@@ -51,7 +54,7 @@ export class BillingPagesAggregator implements Aggregator<BillingPagesArtifacts>
         credits: 0, products: createEmptyProductCostMap(), users: new Set<string>(),
       };
       group.credits += row.quantity;
-      if (!row.isUnattributedUsage) group.users.add(row.user);
+      if (!row.isUnattributedUsage) group.users.add(getUserIdentityKey(row));
       accumulateProductCost(group.products, row);
       groups.set(name, group);
     }
@@ -60,14 +63,21 @@ export class BillingPagesAggregator implements Aggregator<BillingPagesArtifacts>
     if (category !== 'Coding Agent' && category !== 'Code Review') return;
     const users = category === 'Coding Agent' ? this.artifacts.codingAgent : this.artifacts.codeReview;
     const user = row.usageBucket ? getSpecialUsageBucketLabel(row.usageBucket) : row.user;
-    const totals = users.get(user) ?? {
-      user, quantity: 0, gross: 0, included: 0, additional: 0,
+    const userKey = row.usageBucket ? user : getUserIdentityKey(row);
+    const totals = users.get(userKey) ?? {
+      user,
+      ...(!row.usageBucket && row.userKey ? { userKey: row.userKey } : {}),
+      ...(!row.usageBucket && row.userId ? { userId: row.userId } : {}),
+      quantity: 0, gross: 0, included: 0, additional: 0,
     };
+    if (totals.userId && totals.user === totals.userId && row.user !== row.userId) {
+      totals.user = row.user;
+    }
     totals.quantity += row.quantity;
     totals.gross += row.grossAmount ?? row.aicGrossAmount ?? 0;
     totals.included += row.discountAmount ?? 0;
     totals.additional += row.netAmount ?? 0;
-    users.set(user, totals);
+    users.set(userKey, totals);
   }
 
   finalize(): BillingPagesArtifacts {

@@ -43,12 +43,12 @@ second month appears and displays an error; export each billing month separately
 Dates may be ISO dates/timestamps or US `M/D/YY` / `M/D/YYYY` dates.
 
 Get your report from the expanded billing export in Copilot spending or enterprise
-usage dashboards. See the official [GitHub Copilot usage and entitlements documentation](https://docs.github.com/en/enterprise-cloud@latest/copilot/managing-copilot/monitoring-usage-and-entitlements/monitoring-your-copilot-usage-and-entitlements).
+usage dashboards. Reports may include an optional `user_id` column adjacent to `username`; the viewer preserves it as a string for stable account attribution. See the official [GitHub Copilot usage and entitlements documentation](https://docs.github.com/en/enterprise-cloud@latest/copilot/managing-copilot/monitoring-usage-and-entitlements/monitoring-your-copilot-usage-and-entitlements).
 
 ### Example
 ```csv
-date,username,product,sku,model,quantity,unit_type,applied_cost_per_quantity,gross_amount,discount_amount,net_amount,total_monthly_quota,organization,repository,cost_center_name,aic_quantity,aic_gross_amount,input,output,cache_read,cache_write
-2026-06-01,test-user-one,copilot,copilot_ai_credit,Claude Sonnet 4.5,21.36,ai-credits,0.01,0.2136,0.2136,0,3900,test-org-one,,test-cost-center-one,0,0,1420,590,175000,4200
+date,username,user_id,product,sku,model,quantity,unit_type,applied_cost_per_quantity,gross_amount,discount_amount,net_amount,total_monthly_quota,organization,repository,cost_center_name,aic_quantity,aic_gross_amount,input,output,cache_read,cache_write
+2026-06-01,test-user-one,test-id-one,copilot,copilot_ai_credit,Claude Sonnet 4.5,21.36,ai-credits,0.01,0.2136,0.2136,0,3900,test-org-one,,test-cost-center-one,0,0,1420,590,175000,4200
 ```
 
 **Minimum required columns:**
@@ -61,10 +61,13 @@ date,username,product,sku,model,quantity,unit_type,applied_cost_per_quantity,gro
 **Optional billing & organizational columns** (auto-detected when present):
 - `applied_cost_per_quantity`, `gross_amount`, `discount_amount`, `net_amount`
 - `total_monthly_quota`
+- `user_id` (opaque string; when present, account usage is grouped by this stable ID while the username remains the display name)
 - `product`, `sku`, `organization`, `repository`, `cost_center_name`
 - `aic_quantity`, `aic_gross_amount`
 
 Current Business and Enterprise monthly AI Credit quota values are defined in `src/constants/pricing.ts`. Commercial fields and token counts can be omitted; the viewer does not invent missing billed amounts.
+
+When `user_id` is present, rows for that ID stay grouped across username changes. A row with a blank username and a user ID is shown under that ID; its missing quota or billing fields remain unknown or absent. Rows with both a blank username and no user ID remain in the unattributed usage bucket.
 
 ### Optional token columns
 
@@ -154,8 +157,11 @@ CSV parsing and aggregators run once in a Web Worker in 1 MiB chunks through
 the app does not retain the uploaded `File`. Results preserve aggregator output
 Maps/Sets and numeric arrays through structured clone. Missing organizations and
 cost centers aggregate into `Unassigned`, including unattributed usage; named-user
-details exclude unattributed rows. Detail navigation reads only the precomputed
-artifacts, without reading the file again or storing detail results in a cache.
+details exclude rows that have neither a username nor a user ID. When available,
+`user_id` is the account identity across aggregates and detail navigation, while
+the username remains the display label. Detail navigation reads only the
+precomputed artifacts, without reading the file again or storing detail results
+in a cache.
 Environments without Web Worker support use the same streaming pipeline on the
 main thread; worker startup/runtime failures are surfaced rather than retried there.
 

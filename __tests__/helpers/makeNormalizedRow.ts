@@ -6,6 +6,8 @@ export function makeNormalizedRow(partial: Partial<NormalizedRow> = {}): Normali
     date: partial.date ?? partial.day ?? '2025-06-01T00:00:00Z',
     day: partial.day ?? '2025-06-01',
     user: partial.user ?? 'test-user-one',
+    userKey: partial.userKey,
+    userId: partial.userId,
     model: partial.model ?? 'test-model',
     quantity: partial.quantity ?? 1,
     quotaRaw: partial.quotaRaw,

@@ -39,6 +39,8 @@ export function useArtifactAnalysis({ usageArtifacts, quotaArtifacts, dailyBucke
     const codeReviewAnalysis = analyzeCodeReviewAdoptionFromArtifacts(usageArtifacts, quotaArtifacts);
     const userData = usageArtifacts.users.map(u => ({
       user: u.user,
+      ...(u.userKey ? { userKey: u.userKey } : {}),
+      ...(u.userId ? { userId: u.userId } : {}),
       totalCredits: u.totalCredits,
       modelBreakdown: u.modelBreakdown,
       organization: u.organization,

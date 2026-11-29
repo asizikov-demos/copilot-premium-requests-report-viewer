@@ -73,6 +73,20 @@ describe('InsightsOverview', () => {
     expect(screen.getByText('No users match your search.')).toBeInTheDocument();
   });
 
+  it('distinguishes accounts sharing a username in a consumption group', async () => {
+    const user = userEvent.setup();
+    render(<InsightsOverview {...propsFor([
+      makeQuotaRow({ user: 'test-user-one', userKey: 'user_id:test-id-one', userId: 'test-id-one', quantity: 10 }),
+      makeQuotaRow({ user: 'test-user-one', userKey: 'user_id:test-id-two', userId: 'test-id-two', quantity: 20 }),
+    ])} />);
+    await user.click(screen.getByRole('button', { name: /Low adoption.*Explore/ }));
+    expect(screen.getByText('ID: test-id-one')).toBeInTheDocument();
+    expect(screen.getByText('ID: test-id-two')).toBeInTheDocument();
+    await user.type(screen.getByRole('searchbox'), 'test-id-two');
+    expect(screen.queryByText('ID: test-id-one')).not.toBeInTheDocument();
+    expect(screen.getByText('ID: test-id-two')).toBeInTheDocument();
+  });
+
   it('opens adoption recommendations and drills into the affected group', async () => {
     const user = userEvent.setup();
     render(<InsightsOverview {...propsFor([rows[2]])} />);

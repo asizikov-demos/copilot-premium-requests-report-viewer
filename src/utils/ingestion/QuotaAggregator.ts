@@ -11,7 +11,8 @@ import {
   AggregatorContext,
   NormalizedRow,
   QuotaArtifacts,
-  SpecialUsageBucketKey
+  SpecialUsageBucketKey,
+  getUserIdentityKey,
 } from './types';
 
 export class QuotaAggregator implements Aggregator<QuotaArtifacts> {
@@ -40,21 +41,22 @@ export class QuotaAggregator implements Aggregator<QuotaArtifacts> {
 
     if (!isSupportedUsageUnitType(row.unitType, row.sku)) return;
     
-    const existing = this.quotaByUser.get(row.user);
+    const userKey = getUserIdentityKey(row);
+    const existing = this.quotaByUser.get(userKey);
     const current = row.quotaValue ?? 'unknown';
     
     if (existing !== undefined && existing !== current) {
       // Conflict detected
-      let set = this.conflicts.get(row.user);
+      let set = this.conflicts.get(userKey);
       if (!set) {
         set = new Set([existing]);
-        this.conflicts.set(row.user, set);
+        this.conflicts.set(userKey, set);
       }
       set.add(current);
     }
 
     if (shouldReplaceQuotaValue(existing, current)) {
-      this.quotaByUser.set(row.user, current);
+      this.quotaByUser.set(userKey, current);
       if (typeof current === 'number') {
         this.distinctQuotas.add(current);
       }
