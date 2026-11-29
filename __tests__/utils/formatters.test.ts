@@ -1,4 +1,9 @@
-import { formatCurrency, formatDecimalQuantity, formatUtcDateLabel } from '@/utils/formatters';
+import {
+  formatCurrency,
+  formatDecimalQuantity,
+  formatPercentageOneDecimal,
+  formatUtcDateLabel,
+} from '@/utils/formatters';
 
 describe('formatDecimalQuantity', () => {
   it('formats quantities with locale separators and exactly two decimal places', () => {
@@ -51,5 +56,14 @@ describe('formatCurrency', () => {
   it('preserves the existing dollar-prefix behavior for negative values', () => {
     // Matches the previously duplicated `$${value.toLocaleString(...)}` formatter behavior.
     expect(formatCurrency(-100.99)).toBe('$-100.99');
+  });
+});
+
+describe('formatPercentageOneDecimal', () => {
+  it('formats percentages with one decimal place and a percent suffix', () => {
+    expect(formatPercentageOneDecimal(12)).toBe('12.0%');
+    expect(formatPercentageOneDecimal(12.34)).toBe('12.3%');
+    expect(formatPercentageOneDecimal(0)).toBe('0.0%');
+    expect(formatPercentageOneDecimal(-2.25)).toBe('-2.3%');
   });
 });

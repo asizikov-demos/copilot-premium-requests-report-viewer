@@ -5,6 +5,7 @@ import { useMemo } from 'react';
 import { useAnalysisContext } from '@/context/AnalysisContext';
 import type { BillingUserTotals } from '@/utils/ingestion';
 import { getEffectiveAicQuantity } from '@/utils/aicFields';
+import { formatPercentageOneDecimal } from '@/utils/formatters';
 
 import { UsersAicDistributionChart } from './charts/UsersAicDistributionChart';
 
@@ -19,10 +20,6 @@ interface AicConcentrationRow {
   users: number;
   shareOfAicCredits: number;
   aiCredits: number;
-}
-
-function formatPercentage(value: number): string {
-  return `${value.toFixed(1)}%`;
 }
 
 function formatAiCredits(value: number): string {
@@ -162,7 +159,7 @@ export function AiUsageOverview() {
                       {row.users.toLocaleString()}
                     </td>
                     <td className="px-5 py-3 whitespace-nowrap text-sm font-mono tabular-nums text-(--fgColor-muted) text-right">
-                      {formatPercentage(row.shareOfAicCredits)}
+                      {formatPercentageOneDecimal(row.shareOfAicCredits)}
                     </td>
                     <td className="px-5 py-3 whitespace-nowrap text-sm font-mono tabular-nums font-semibold text-(--fgColor-default) text-right">
                       {formatAiCredits(row.aiCredits)}
@@ -220,7 +217,7 @@ export function AiUsageOverview() {
                       {formatAiCredits(user.aiCredits)}
                     </td>
                     <td className="px-5 py-3 whitespace-nowrap text-sm font-mono tabular-nums text-(--fgColor-muted) text-right">
-                      {formatPercentage(user.shareOfTotal)}
+                      {formatPercentageOneDecimal(user.shareOfTotal)}
                     </td>
                   </tr>
                 ))
