@@ -5,7 +5,7 @@ import { useMemo } from 'react';
 import type { BillingUserTotals } from '@/utils/ingestion';
 import { buildUserAicDistribution } from '@/utils/analytics/userAicDistribution';
 import type { UserAicGroup, UserAicGroupKey } from '@/utils/analytics/userAicDistribution';
-import { formatCurrency } from '@/utils/formatters';
+import { formatCurrency, formatPercentageOneDecimal } from '@/utils/formatters';
 
 interface UsersAicDistributionChartProps {
   users: BillingUserTotals[];
@@ -38,10 +38,6 @@ const GROUP_STYLES: Record<UserAicGroupKey, GroupStyle> = {
     segmentClassName: 'bg-(--data-purple-color-emphasis)',
   },
 };
-
-function formatPercentage(value: number): string {
-  return `${value.toFixed(1)}%`;
-}
 
 function getHeatmapCellClass(value: number, maxValue: number): string {
   if (value === 0 || maxValue === 0) return 'bg-(--bgColor-muted)';
@@ -83,11 +79,11 @@ function DistributionBar({
               key={group.key}
               className={`${GROUP_STYLES[group.key].segmentClassName} flex items-center justify-center border-r border-(--bgColor-default) last:border-r-0`}
               style={{ width: `${share}%` }}
-              title={`${group.label}: ${formatPercentage(share)}`}
+              title={`${group.label}: ${formatPercentageOneDecimal(share)}`}
             >
               {share >= 8 ? (
                 <span className="rounded-sm bg-(--bgColor-default) px-1 text-xs font-semibold text-(--fgColor-default)">
-                  {formatPercentage(share)}
+                  {formatPercentageOneDecimal(share)}
                 </span>
               ) : null}
             </div>
@@ -167,7 +163,7 @@ export function UsersAicDistributionChart({ users }: UsersAicDistributionChartPr
                   <span className="rounded-sm bg-(--bgColor-default) px-1 text-(--fgColor-default)">{group.users.toLocaleString()}</span>
                 </td>
                 <td className={`px-5 py-3 whitespace-nowrap text-sm font-mono tabular-nums text-right ${getHeatmapCellClass(group.shareOfUsers, maxUserShare)}`}>
-                  <span className="rounded-sm bg-(--bgColor-default) px-1 text-(--fgColor-default)">{formatPercentage(group.shareOfUsers)}</span>
+                  <span className="rounded-sm bg-(--bgColor-default) px-1 text-(--fgColor-default)">{formatPercentageOneDecimal(group.shareOfUsers)}</span>
                 </td>
                 <td className={`px-5 py-3 whitespace-nowrap text-sm font-mono tabular-nums text-right ${getHeatmapCellClass(group.averageGrossCost, maxAverageGrossCost)}`}>
                   <span className="rounded-sm bg-(--bgColor-default) px-1 text-(--fgColor-default)">{formatCurrency(group.averageGrossCost)}</span>
@@ -176,7 +172,7 @@ export function UsersAicDistributionChart({ users }: UsersAicDistributionChartPr
                   <span className="rounded-sm bg-(--bgColor-default) px-1 text-(--fgColor-default)">{formatCurrency(group.totalGrossCost)}</span>
                 </td>
                 <td className={`px-5 py-3 whitespace-nowrap text-sm font-mono tabular-nums text-right ${getHeatmapCellClass(group.shareOfGrossCost, maxGrossCostShare)}`}>
-                  <span className="rounded-sm bg-(--bgColor-default) px-1 text-(--fgColor-default)">{formatPercentage(group.shareOfGrossCost)}</span>
+                  <span className="rounded-sm bg-(--bgColor-default) px-1 text-(--fgColor-default)">{formatPercentageOneDecimal(group.shareOfGrossCost)}</span>
                 </td>
               </tr>
             ))}

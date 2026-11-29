@@ -6,6 +6,10 @@ export function formatCurrency(value: number): string {
   return `$${formatDecimalQuantity(value)}`;
 }
 
+export function formatPercentageOneDecimal(value: number): string {
+  return `${value.toFixed(1)}%`;
+}
+
 export function formatUtcDateLabel(dateKey: string): string {
   return new Intl.DateTimeFormat(undefined, {
     month: 'short',
