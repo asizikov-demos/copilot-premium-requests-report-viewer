@@ -8,7 +8,8 @@ import {
   AggregatorContext,
   NormalizedRow,
   DailyBucketsArtifacts,
-  SpecialUsageBucketKey
+  SpecialUsageBucketKey,
+  getUserIdentityKey,
 } from './types';
 import { isCodingAgentModel } from '@/utils/productClassification';
 export class DailyBucketsAggregator implements Aggregator<DailyBucketsArtifacts> {
@@ -72,7 +73,7 @@ export class DailyBucketsAggregator implements Aggregator<DailyBucketsArtifacts>
   
   onRow(row: NormalizedRow, _ctx: AggregatorContext): void {
     void _ctx;
-    const { day, user, quantity, model } = row;
+    const { day, quantity, model } = row;
     
     // Track date range
     if (!this.minDate || day < this.minDate) {
@@ -88,10 +89,11 @@ export class DailyBucketsAggregator implements Aggregator<DailyBucketsArtifacts>
       return;
     }
 
-    DailyBucketsAggregator.inc2Level(this.dailyUserTotals, day, user, quantity);
+    const userKey = getUserIdentityKey(row);
+    DailyBucketsAggregator.inc2Level(this.dailyUserTotals, day, userKey, quantity);
 
     // Accumulate per-model nested totals
-    DailyBucketsAggregator.inc3Level(this.dailyUserModelTotals, day, user, model, quantity);
+    DailyBucketsAggregator.inc3Level(this.dailyUserModelTotals, day, userKey, model, quantity);
     if (isCodingAgentModel(model, row.sku)) {
       this.dailyCodingAgentTotals.set(
         day,

@@ -9,6 +9,7 @@ import { formatCurrency } from '@/utils/formatters';
 
 export interface UserDetailsHeaderProps {
   user: string;
+  userId?: string;
   planName: string;
   summary: UserHeaderSummary;
   onBack: () => void;
@@ -47,7 +48,7 @@ function Stat({
   );
 }
 
-export function UserDetailsHeader({ user, planName, summary, onBack, onCopyUser }: UserDetailsHeaderProps) {
+export function UserDetailsHeader({ user, userId, planName, summary, onBack, onCopyUser }: UserDetailsHeaderProps) {
   const details = [
     { label: 'Plan', value: planName },
     { label: 'Organizations', value: summary.organizations.join(', ') || '—' },
@@ -77,10 +78,11 @@ export function UserDetailsHeader({ user, planName, summary, onBack, onCopyUser 
             <button
               type="button"
               onClick={onCopyUser}
-              title="Click to copy username"
+              title="Click to copy username or user ID"
               className="text-2xl font-semibold tracking-tight text-(--fgColor-default) hover:text-(--fgColor-accent) transition-colors duration-150 rounded-sm inline-flex items-center gap-2 group"
             >
               {user}
+              {userId && <span className="text-sm font-normal text-(--fgColor-muted)">ID: {userId}</span>}
               <CopyIcon
                 size={16}
                 className="text-(--fgColor-muted) group-hover:text-(--fgColor-accent) transition-colors duration-150"

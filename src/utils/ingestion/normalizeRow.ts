@@ -31,6 +31,7 @@ export function normalizeRow(
   const {
     date,
     username,
+    user_id,
     model,
     quantity,
     total_monthly_quota,
@@ -62,6 +63,9 @@ export function normalizeRow(
   }
 
   const trimmedUsername = username.trim();
+  const userId = typeof user_id === 'string' && user_id.trim() !== '' ? user_id : undefined;
+  const userKey = userId === undefined ? undefined : `user_id:${userId}`;
+  const displayUser = trimmedUsername || userId || '';
   const unitType = typeof unit_type === 'string' && unit_type.trim() !== '' ? unit_type.trim() : undefined;
   const skuValue = typeof sku === 'string' ? sku : undefined;
   const usageUnit = getUsageUnitKind(unitType, skuValue);
@@ -69,7 +73,7 @@ export function normalizeRow(
     warnings.push(`Unsupported usage unit at date=${date}: expected AI Credits, received ${unitType ?? skuValue ?? 'no unit or SKU'}`);
     return null;
   }
-  const isUnattributedUsage = trimmedUsername.length === 0;
+  const isUnattributedUsage = trimmedUsername.length === 0 && userId === undefined;
   const usageBucket = isUnattributedUsage ? UNATTRIBUTED_AI_CREDIT_BUCKET : undefined;
 
   // Parse quantity
@@ -98,7 +102,9 @@ export function normalizeRow(
   return {
     date: isoDate,
     day: isoDate, // YYYY-MM-DD, UTC preserved (no timezone conversion)
-    user: trimmedUsername,
+    user: displayUser,
+    userKey,
+    userId,
     model,
     quantity: qty,
     billingQuantity: qty,

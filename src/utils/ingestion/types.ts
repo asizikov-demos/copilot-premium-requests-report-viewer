@@ -44,7 +44,9 @@ export interface SpecialBillingBucketTotals {
 export interface NormalizedRow extends TokenCounts {
   date: string;            // Source date: YYYY-MM-DD or full ISO timestamp
   day: string;             // Precomputed YYYY-MM-DD (UTC preserved)
-  user: string;
+  user: string;            // Display username, or user ID when username is blank
+  userKey?: string;        // Stable identity key; absent for legacy username-only rows
+  userId?: string;         // Opaque source user_id, preserved exactly as a string
   model: string;
   quantity: number;        // Parsed numeric value
   quotaRaw?: string;       // Raw quota string from CSV
@@ -69,6 +71,10 @@ export interface NormalizedRow extends TokenCounts {
   image_output?: string;
   isUnattributedUsage?: boolean;
   usageBucket?: SpecialUsageBucketKey;
+}
+
+export function getUserIdentityKey(row: Pick<NormalizedRow, 'user' | 'userKey'>): string {
+  return row.userKey ?? row.user;
 }
 
 /**
@@ -169,6 +175,8 @@ export interface QuotaArtifacts {
  */
 export interface UserAggregate {
   user: string;
+  userKey?: string;
+  userId?: string;
   totalCredits: number;
   modelBreakdown: Record<string, number>;
   codingAgentCredits?: number;
@@ -253,6 +261,8 @@ export interface FeatureUsageArtifacts {
  */
 export interface BillingUserTotals {
   user: string;
+  userKey?: string;
+  userId?: string;
   quantity: number; // total AI Credits
   quotaValue?: number | 'unknown';
   gross?: number;

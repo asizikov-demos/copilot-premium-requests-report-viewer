@@ -84,7 +84,9 @@ export function BillingGroupDetailsContent({
   const filteredUserRows = useMemo(() => {
     const query = userSearch.trim().toLowerCase();
 
-    return query === '' ? userRows : userRows.filter((row) => row.user.toLowerCase().includes(query));
+    return query === '' ? userRows : userRows.filter((row) =>
+      row.user.toLowerCase().includes(query) || row.userId?.toLowerCase().includes(query)
+    );
   }, [userRows, userSearch]);
   const { pageItems: paginatedUserRows, activePage: activeUserPage } = useMemo(
     () => paginateRows(filteredUserRows, userPage),
@@ -294,8 +296,11 @@ export function BillingGroupDetailsContent({
                 </thead>
                 <tbody className="divide-y divide-(--borderColor-default)">
                   {paginatedUserRows.map((row) => (
-                    <tr key={row.user} className="hover:bg-(--bgColor-muted) transition-colors duration-150">
-                      <td className="px-5 py-3 text-sm font-medium text-(--fgColor-default)">{row.user}</td>
+                    <tr key={row.userKey ?? row.user} className="hover:bg-(--bgColor-muted) transition-colors duration-150">
+                      <td className="px-5 py-3 text-sm font-medium text-(--fgColor-default)">
+                        {row.user}
+                        {row.userId && <span className="ml-2 text-xs font-normal text-(--fgColor-muted)">ID: {row.userId}</span>}
+                      </td>
                       <td className="px-5 py-3 text-sm text-(--fgColor-muted) text-right font-mono tabular-nums">{formatDecimalQuantity(row.quantity)}</td>
                       {hasAicGross && (
                         <td className="px-5 py-3 text-sm text-(--fgColor-muted) text-right font-mono tabular-nums">{formatCurrency(row.aicGrossAmount)}</td>

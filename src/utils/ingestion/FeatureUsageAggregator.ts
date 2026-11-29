@@ -13,7 +13,9 @@
  *
  * This replaces on-render O(R) scans with incremental O(1) updates during ingestion.
  */
-import { Aggregator, AggregatorContext, NormalizedRow, FeatureUsageArtifacts } from './types';
+import {
+  Aggregator, AggregatorContext, FeatureUsageArtifacts, getUserIdentityKey, NormalizedRow,
+} from './types';
 import { isCodeQualityProduct, isCodeReviewModel, isCodingAgentModel, isSparkProduct } from '@/utils/productClassification';
 export class FeatureUsageAggregator implements Aggregator<FeatureUsageArtifacts> {
   readonly id = 'featureUsage';
@@ -47,11 +49,12 @@ export class FeatureUsageAggregator implements Aggregator<FeatureUsageArtifacts>
   onRow(row: NormalizedRow, _ctx: AggregatorContext): void {
     void _ctx;
     const qty = row.quantity;
+    const userKey = getUserIdentityKey(row);
 
     if (isCodeReviewModel(row.model)) {
       this.codeReviewTotal += qty;
       if (!row.isUnattributedUsage) {
-        this.codeReviewUsers.add(row.user);
+        this.codeReviewUsers.add(userKey);
       } else {
         this.unattributedCodeReviewTotal += qty;
       }
@@ -59,14 +62,14 @@ export class FeatureUsageAggregator implements Aggregator<FeatureUsageArtifacts>
     if (isCodingAgentModel(row.model, row.sku)) {
       this.codingAgentTotal += qty;
       if (!row.isUnattributedUsage) {
-        this.codingAgentUsers.add(row.user);
+        this.codingAgentUsers.add(userKey);
       }
     }
 
     if (isSparkProduct(row.product, row.sku)) {
       this.sparkTotal += qty;
       if (!row.isUnattributedUsage) {
-        this.sparkUsers.add(row.user);
+        this.sparkUsers.add(userKey);
       }
     }
 
@@ -74,7 +77,7 @@ export class FeatureUsageAggregator implements Aggregator<FeatureUsageArtifacts>
       const codeQualityQty = row.billingQuantity ?? qty;
       this.codeQualityTotal += codeQualityQty;
       if (!row.isUnattributedUsage && row.user) {
-        this.codeQualityUsers.add(row.user);
+        this.codeQualityUsers.add(userKey);
       } else {
         this.unattributedCodeQualityTotal += codeQualityQty;
       }

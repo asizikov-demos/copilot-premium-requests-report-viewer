@@ -4,7 +4,7 @@ import type { DailyConsumptionDatum } from '@/utils/dailyConsumption';
 import { accumulateProductCost, createEmptyProductCostMap, type ProductCost } from '@/utils/productCosts';
 import type { ProductCategory } from '@/utils/productClassification';
 
-import type { Aggregator, NormalizedRow } from './types';
+import { getUserIdentityKey, type Aggregator, type NormalizedRow } from './types';
 
 export const MODEL_BUCKETS = [
   { label: 'Auto', prefix: 'Auto:' },
@@ -82,7 +82,7 @@ export class ModelDailyAggregator implements Aggregator<ModelDailyArtifacts> {
     const index = MODEL_BUCKETS.findIndex(({ prefix }) => row.model.toLowerCase().startsWith(prefix.toLowerCase()));
     if (index < 0) return;
     const bucket = result.buckets[index];
-    if (row.user.trim() && !row.isUnattributedUsage) bucket.users.add(row.user);
+    if (row.user.trim() && !row.isUnattributedUsage) bucket.users.add(getUserIdentityKey(row));
     const model = row.model.slice(MODEL_BUCKETS[index].prefix.length).trim();
     const amounts = bucket.models.get(model) ?? { credits: 0, grossAmount: 0 };
     amounts.credits += row.quantity;

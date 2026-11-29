@@ -8,6 +8,8 @@ import { formatCurrency, formatDecimalQuantity } from '@/utils/formatters';
 
 export interface AgentUsageTableRow {
   user: string;
+  userKey?: string;
+  userId?: string;
   quantity: number;
   gross: number;
   included: number;
@@ -60,9 +62,10 @@ export function AgentUsersTable({
           </thead>
           <tbody className="divide-y divide-(--borderColor-default)">
             {visibleRows.map((user) => (
-              <tr key={user.user} className="hover:bg-(--bgColor-muted) transition-colors">
+              <tr key={user.userKey ?? user.user} className="hover:bg-(--bgColor-muted) transition-colors">
                 <td className="px-5 py-3 whitespace-nowrap text-sm font-medium text-(--fgColor-default)">
                   {user.user}
+                  {user.userId && <span className="ml-2 text-xs font-normal text-(--fgColor-muted)">ID: {user.userId}</span>}
                 </td>
                 <td className="px-5 py-3 whitespace-nowrap text-sm font-mono text-(--fgColor-default) text-right">
                   {formatDecimalQuantity(user.quantity)}

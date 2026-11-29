@@ -1,5 +1,7 @@
 export interface UserConsumptionCategory {
   user: string;
+  userKey?: string;
+  userId?: string;
   totalCredits: number;
   quota: number | 'unknown';
   consumptionPercentage: number;

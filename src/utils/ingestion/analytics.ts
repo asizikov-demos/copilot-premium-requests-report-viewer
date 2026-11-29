@@ -33,6 +33,8 @@ export interface DailyCodingAgentUsageDatum { date: string; dailyCredits: number
 
 interface FeatureUserEntry {
   user: string;
+  userKey?: string;
+  userId?: string;
   totalCredits: number;
   featureCredits: number;
   featurePercentage: number;
@@ -56,10 +58,12 @@ function collectFeatureUsers(
     totalFeatureCredits += featureCredits;
     users.push({
       user: u.user,
+      ...(u.userKey ? { userKey: u.userKey } : {}),
+      ...(u.userId ? { userId: u.userId } : {}),
       totalCredits: u.totalCredits,
       featureCredits,
       featurePercentage: u.totalCredits > 0 ? (featureCredits / u.totalCredits) * 100 : 0,
-      quota: quota.quotaByUser.get(u.user) ?? 'unknown',
+      quota: quota.quotaByUser.get(u.userKey ?? u.user) ?? 'unknown',
       models,
     });
   }
@@ -191,10 +195,12 @@ export function analyzeCodingAgentAdoptionFromArtifacts(usage: UsageArtifacts, q
     totalCodingAgentCredits += codingAgentCredits;
     codingAgentUsers.push({
       user: user.user,
+      ...(user.userKey ? { userKey: user.userKey } : {}),
+      ...(user.userId ? { userId: user.userId } : {}),
       totalCredits: user.totalCredits,
       codingAgentCredits,
       codingAgentPercentage: user.totalCredits > 0 ? (codingAgentCredits / user.totalCredits) * 100 : 0,
-      quota: quota.quotaByUser.get(user.user) ?? 'unknown',
+      quota: quota.quotaByUser.get(user.userKey ?? user.user) ?? 'unknown',
       models,
     });
   }
@@ -228,15 +234,15 @@ function buildUserDailyModelDataFromModelTotals(
 ): UserDailyData[] {
   if (!daily.dateRange || !dailyUserModelTotals) return [];
   // Locate user aggregate for model list & quick existence check
-  const userAgg = usage.users.find(u => u.user === user);
-  if (!userAgg) return [];
-  const models = Object.keys(userAgg.modelBreakdown).sort();
+  const resolvedUser = usage.users.find(u => (u.userKey ?? u.user) === user);
+  if (!resolvedUser) return [];
+  const models = Object.keys(resolvedUser.modelBreakdown).sort();
   const dates = buildBillingMonthDates(daily.dateRange.min.slice(0, 7));
   let cumulative = 0;
   const result: UserDailyData[] = [];
   for (const date of dates) {
     const dayUserMap = dailyUserModelTotals.get(date);
-    const modelMap = dayUserMap?.get(user);
+    const modelMap = dayUserMap?.get(resolvedUser.userKey ?? resolvedUser.user);
     const row: UserDailyData = { date, totalCumulative: 0 } as UserDailyData;
     let dailyTotal = 0;
     for (const m of models) {
@@ -370,9 +376,11 @@ export function buildConsumptionCategoriesFromArtifacts(
   quota: QuotaArtifacts
 ): InsightsOverviewData {
   const categorized: UserConsumptionCategory[] = usage.users.map(u => {
-    const quotaVal = quota.quotaByUser.get(u.user) ?? 'unknown';
+    const quotaVal = quota.quotaByUser.get(u.userKey ?? u.user) ?? 'unknown';
     return {
       user: u.user,
+      ...(u.userKey ? { userKey: u.userKey } : {}),
+      ...(u.userId ? { userId: u.userId } : {}),
       totalCredits: u.totalCredits,
       quota: quotaVal,
       ...classifyConsumptionUser(u.totalCredits, quotaVal)
@@ -457,6 +465,8 @@ export function analyzeCodeReviewAdoptionFromArtifacts(usage: UsageArtifacts, qu
   const totalReviewUsers = users.length;
   const codeReviewUsers: CodeReviewAnalysis['users'] = users.map(user => ({
     user: user.user,
+    ...(user.userKey ? { userKey: user.userKey } : {}),
+    ...(user.userId ? { userId: user.userId } : {}),
     totalCredits: user.totalCredits,
     codeReviewCredits: user.featureCredits,
     codeReviewPercentage: user.featurePercentage,

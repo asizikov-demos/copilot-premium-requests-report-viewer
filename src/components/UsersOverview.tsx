@@ -44,6 +44,10 @@ function formatUserCount(count: number): string {
   return `${count} ${count === 1 ? 'user' : 'users'}`;
 }
 
+function getUserKey(user: UserSummary): string {
+  return user.userKey ?? user.user;
+}
+
 interface UsersOverviewProps {
   userData: UserSummary[];
   dailyCumulativeData: DailyCumulativeData[];
@@ -78,7 +82,7 @@ export function UsersOverview({ userData, dailyCumulativeData, quotaArtifacts, u
 
   const costLabels = useMemo(() => getBillingCostLabels(), []);
   const userCredits = useMemo(
-    () => new Map(usageArtifacts.users.map((user) => [user.user, user.totalCredits])),
+    () => new Map(usageArtifacts.users.map((user) => [user.userKey ?? user.user, user.totalCredits])),
     [usageArtifacts.users]
   );
   const columns = useMemo<ColumnKey[]>(() => [
@@ -89,13 +93,13 @@ export function UsersOverview({ userData, dailyCumulativeData, quotaArtifacts, u
 
   const getSortableValue = useCallback((row: UserSummary, column: ColumnKey) => {
     if (column === 'plan') {
-      const quota = getUserQuota(quotaArtifacts, row.user);
+      const quota = getUserQuota(quotaArtifacts, getUserKey(row));
       return quota === 'unknown' ? Number.NEGATIVE_INFINITY : quota;
     }
 
-    if (column === 'totalCredits') return userCredits.get(row.user) ?? row.totalCredits;
+    if (column === 'totalCredits') return userCredits.get(getUserKey(row)) ?? row.totalCredits;
     if (column === 'gross' || column === 'discount' || column === 'net' || column === 'aicGrossAmount') {
-      return userCosts?.get(row.user)?.[column] ?? 0;
+      return userCosts?.get(getUserKey(row))?.[column] ?? 0;
     }
     return 0;
   }, [quotaArtifacts, userCosts, userCredits]);
@@ -131,7 +135,7 @@ export function UsersOverview({ userData, dailyCumulativeData, quotaArtifacts, u
   const planOptions = useMemo(() => {
     const plans = new Set<string>();
     for (const user of userData) {
-      const plan = getUserPlanLabel(user.user);
+      const plan = getUserPlanLabel(getUserKey(user));
       if (plan) plans.add(plan);
     }
     return Array.from(plans).sort();
@@ -142,7 +146,7 @@ export function UsersOverview({ userData, dailyCumulativeData, quotaArtifacts, u
     let enterpriseUsers = 0;
 
     for (const user of userData) {
-      const quota = getUserQuota(quotaArtifacts, user.user);
+      const quota = getUserQuota(quotaArtifacts, getUserKey(user));
       const tier = getQuotaTier(quota);
       if (tier === 'business') {
         businessUsers += 1;
@@ -174,14 +178,15 @@ export function UsersOverview({ userData, dailyCumulativeData, quotaArtifacts, u
 
   const filteredUserData = useMemo(() => (
     userData.filter((user) => {
-      const matchesSearch = searchQuery === '' || user.user.toLowerCase().includes(searchQuery.toLowerCase());
+      const query = searchQuery.toLowerCase();
+      const matchesSearch = query === '' || user.user.toLowerCase().includes(query) || user.userId?.toLowerCase().includes(query);
       const matchesOrganization = effectiveSelectedOrganization === ALL_FILTERS_VALUE || user.organization === effectiveSelectedOrganization;
       const userCostCenters = user.costCenters ?? (user.costCenter ? [user.costCenter] : []);
       const matchesCostCenter = effectiveSelectedCostCenter === ALL_FILTERS_VALUE
         || (effectiveSelectedCostCenter === NO_COST_CENTERS_FILTER_VALUE
           ? userCostCenters.length === 0
           : userCostCenters.includes(effectiveSelectedCostCenter));
-      const matchesPlan = effectiveSelectedPlan === ALL_FILTERS_VALUE || getUserPlanLabel(user.user) === effectiveSelectedPlan;
+      const matchesPlan = effectiveSelectedPlan === ALL_FILTERS_VALUE || getUserPlanLabel(getUserKey(user)) === effectiveSelectedPlan;
 
       return matchesSearch && matchesOrganization && matchesCostCenter && matchesPlan;
     })
@@ -200,7 +205,7 @@ export function UsersOverview({ userData, dailyCumulativeData, quotaArtifacts, u
   });
   
   const chartUsers = useMemo(() => {
-    return filteredUserData.map((user) => user.user);
+    return filteredUserData.map(getUserKey);
   }, [filteredUserData]);
 
   const heatmapTitle = `User Consumption Density Over Time (${chartUsers.length} users)`;
@@ -210,7 +215,7 @@ export function UsersOverview({ userData, dailyCumulativeData, quotaArtifacts, u
     [sortedUserData, currentPage]
   );
   const selectedUserAggregate = useMemo(
-    () => userData.find((entry) => entry.user === selectedUser),
+    () => userData.find((entry) => getUserKey(entry) === selectedUser),
     [selectedUser, userData]
   );
 
@@ -223,7 +228,8 @@ export function UsersOverview({ userData, dailyCumulativeData, quotaArtifacts, u
   if (selectedUser) {
     return (
       <UserDetailsView
-        user={selectedUser}
+        user={selectedUserAggregate?.user ?? selectedUser}
+        userKey={selectedUser}
         userQuotaValue={getUserQuota(quotaArtifacts, selectedUser)}
         userAggregate={selectedUserAggregate ?? null}
         onBack={() => setSelectedUser(null)}
@@ -403,14 +409,15 @@ export function UsersOverview({ userData, dailyCumulativeData, quotaArtifacts, u
           {isMobile && (
             <div className="p-4 space-y-2 sm:hidden">
               {paginatedUserData.map((user) => {
-                const credits = userCredits.get(user.user) ?? user.totalCredits;
-                const costs = userCosts?.get(user.user);
-                const planDisplay = getUserPlanDisplayName(user.user);
+                const userKey = getUserKey(user);
+                const credits = userCredits.get(userKey) ?? user.totalCredits;
+                const costs = userCosts?.get(userKey);
+                const planDisplay = getUserPlanDisplayName(userKey);
 
                 return (
                 <button
-                  key={user.user}
-                  onClick={() => setSelectedUser(user.user)}
+                  key={userKey}
+                  onClick={() => setSelectedUser(userKey)}
                   className="w-full bg-(--bgColor-muted) rounded-md p-4 hover:bg-(--bgColor-neutral-muted) transition-colors duration-150 text-left"
                 >
                   <div className="flex justify-between items-start mb-1">
@@ -423,6 +430,7 @@ export function UsersOverview({ userData, dailyCumulativeData, quotaArtifacts, u
                   </div>
                   <div className="text-xs text-(--fgColor-muted)">
                     {planDisplay}
+                    {user.userId && <span className="ml-2">ID: {user.userId}</span>}
                   </div>
                   {hasCosts && ((costs?.gross ?? 0) > 0 || (costs?.discount ?? 0) > 0 || (costs?.net ?? 0) > 0) && (
                     <div className="flex items-center gap-3 mt-1.5 text-xs font-mono tabular-nums">
@@ -494,20 +502,24 @@ export function UsersOverview({ userData, dailyCumulativeData, quotaArtifacts, u
             </thead>
             <tbody className="divide-y divide-(--borderColor-muted)">
               {paginatedUserData.map((user) => {
-                const credits = userCredits.get(user.user) ?? user.totalCredits;
-                const planDisplay = getUserPlanDisplayName(user.user);
+                const userKey = getUserKey(user);
+                const credits = userCredits.get(userKey) ?? user.totalCredits;
+                const planDisplay = getUserPlanDisplayName(userKey);
 
                 return (
-                <tr key={user.user} className="group hover:bg-(--bgColor-muted) transition-colors duration-150">
+                <tr key={userKey} className="group hover:bg-(--bgColor-muted) transition-colors duration-150">
                   <td className="px-4 py-3 whitespace-nowrap text-sm font-medium sticky left-0 z-10 bg-(--bgColor-default) group-hover:bg-(--bgColor-muted) transition-colors duration-150 border-r border-(--borderColor-default)">
                     <Link
                       as="button"
                       type="button"
-                      onClick={() => setSelectedUser(user.user)}
-                      title={`View ${user.user}'s details`}
+                      onClick={() => setSelectedUser(userKey)}
+                      title={`View ${user.user}${user.userId ? ` (user ID ${user.userId})` : ''}'s details`}
                     >
                       {user.user}
                     </Link>
+                    {user.userId && (
+                      <span className="ml-2 text-xs text-(--fgColor-muted)">ID: {user.userId}</span>
+                    )}
                   </td>
                   <td className="px-4 py-3 whitespace-nowrap text-sm text-(--fgColor-muted)">
                     {planDisplay}
@@ -516,7 +528,7 @@ export function UsersOverview({ userData, dailyCumulativeData, quotaArtifacts, u
                     {credits.toFixed(2)}
                   </td>
                   {(() => {
-                    const costs = userCosts?.get(user.user);
+                    const costs = userCosts?.get(userKey);
                     return (
                       <>
                         {hasCosts && (

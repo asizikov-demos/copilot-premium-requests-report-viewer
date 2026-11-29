@@ -9,6 +9,8 @@ import { isCodingAgentModel } from '@/utils/productClassification';
 
 interface UsageAccumulationRow {
   user: string;
+  userKey?: string;
+  userId?: string;
   model: string;
   sku?: string;
   quantity: number;
@@ -21,6 +23,9 @@ interface UsageAccumulationRow {
 }
 
 interface UserMetadata {
+  user: string;
+  userKey?: string;
+  userId?: string;
   organization?: string;
   costCenter?: string;
   costCenters: Set<string>;
@@ -67,31 +72,32 @@ export class UsageAccumulator {
       return;
     }
 
-    const { user, model, sku, quantity, organization, costCenter } = row;
-    this.userTotals.set(user, (this.userTotals.get(user) || 0) + quantity);
+    const { user, userId, model, sku, quantity, organization, costCenter } = row;
+    const userKey = row.userKey ?? user;
+    this.userTotals.set(userKey, (this.userTotals.get(userKey) || 0) + quantity);
 
-    let modelMap = this.userModelTotals.get(user);
+    let modelMap = this.userModelTotals.get(userKey);
     if (!modelMap) {
       modelMap = new Map();
-      this.userModelTotals.set(user, modelMap);
+      this.userModelTotals.set(userKey, modelMap);
     }
     const newModelTotal = (modelMap.get(model) || 0) + quantity;
     modelMap.set(model, newModelTotal);
-    const order = this.topModelOrder.get(user) ?? new Set<string>();
+    const order = this.topModelOrder.get(userKey) ?? new Set<string>();
     // Final-total ties use the earliest last nonzero update, including corrections.
     if (quantity !== 0) order.delete(model);
     order.add(model);
-    this.topModelOrder.set(user, order);
+    this.topModelOrder.set(userKey, order);
 
     if (isCodingAgentModel(model, sku)) {
       this.userCodingAgentTotals.set(
-        user,
-        (this.userCodingAgentTotals.get(user) ?? 0) + quantity
+        userKey,
+        (this.userCodingAgentTotals.get(userKey) ?? 0) + quantity
       );
-      let codingAgentModels = this.userCodingAgentModels.get(user);
+      let codingAgentModels = this.userCodingAgentModels.get(userKey);
       if (!codingAgentModels) {
         codingAgentModels = new Set<string>();
-        this.userCodingAgentModels.set(user, codingAgentModels);
+        this.userCodingAgentModels.set(userKey, codingAgentModels);
       }
       codingAgentModels.add(model);
     }
@@ -103,7 +109,13 @@ export class UsageAccumulator {
       this.costCenters.add(costCenter);
     }
 
-    const metadata = this.userMetadata.get(user) ?? { costCenters: new Set<string>() };
+    const metadata = this.userMetadata.get(userKey) ?? {
+      user, userKey: row.userKey, userId, costCenters: new Set<string>(),
+    };
+    if (!metadata.user || (metadata.userId && metadata.user === metadata.userId && user !== userId)) {
+      metadata.user = user;
+    }
+    metadata.userId ??= userId;
     if (!metadata.organization && organization) {
       metadata.organization = organization;
     }
@@ -113,7 +125,7 @@ export class UsageAccumulator {
     if (costCenter) {
       metadata.costCenters.add(costCenter);
     }
-    this.userMetadata.set(user, metadata);
+    this.userMetadata.set(userKey, metadata);
 
     this.modelTotals.set(model, (this.modelTotals.get(model) || 0) + quantity);
   }
@@ -121,8 +133,8 @@ export class UsageAccumulator {
   finalize(): UsageArtifacts {
     const users: UserAggregate[] = [];
 
-    for (const [user, totalCredits] of this.userTotals) {
-      const modelMap = this.userModelTotals.get(user);
+    for (const [userKey, totalCredits] of this.userTotals) {
+      const modelMap = this.userModelTotals.get(userKey);
       if (!modelMap) {
         continue;
       }
@@ -130,18 +142,20 @@ export class UsageAccumulator {
       const modelBreakdown: Record<string, number> = Object.fromEntries(modelMap);
 
       let topEntry: { model: string; value: number } | undefined;
-      for (const model of this.topModelOrder.get(user) ?? []) {
+      for (const model of this.topModelOrder.get(userKey) ?? []) {
         const value = modelMap.get(model)!;
         if (!topEntry || value > topEntry.value) topEntry = { model, value };
       }
-      const metadata = this.userMetadata.get(user);
-      const codingAgentModels = this.userCodingAgentModels.get(user);
+      const metadata = this.userMetadata.get(userKey);
+      const codingAgentModels = this.userCodingAgentModels.get(userKey);
 
       users.push({
-        user,
+        user: metadata?.user ?? userKey,
+        ...(metadata?.userKey ? { userKey: metadata.userKey } : {}),
+        ...(metadata?.userId ? { userId: metadata.userId } : {}),
         totalCredits,
         modelBreakdown,
-        codingAgentCredits: this.userCodingAgentTotals.get(user),
+        codingAgentCredits: this.userCodingAgentTotals.get(userKey),
         codingAgentModels: codingAgentModels ? Array.from(codingAgentModels) : undefined,
         topModel: topEntry?.model,
         topModelValue: topEntry?.value,

@@ -16,6 +16,8 @@ import {
 type BillingAccumulatorRow = Pick<
   NormalizedRow,
   | 'user'
+  | 'userKey'
+  | 'userId'
   | 'model'
   | 'quantity'
   | 'billingQuantity'
@@ -156,18 +158,27 @@ export class BillingAccumulator {
         this.specialBucketMap.set(billingRow.usageBucket, entry);
       }
     } else {
-      entry = this.userMap.get(billingRow.user);
-      if (!entry) {
-        entry = { user: billingRow.user, quantity: 0 };
-        this.userMap.set(billingRow.user, entry);
+      const userKey = billingRow.userKey ?? billingRow.user;
+      let userEntry = this.userMap.get(userKey);
+      if (!userEntry) {
+        userEntry = {
+          user: billingRow.user,
+          ...(billingRow.userKey ? { userKey: billingRow.userKey } : {}),
+          ...(billingRow.userId ? { userId: billingRow.userId } : {}),
+          quantity: 0,
+        };
+        this.userMap.set(userKey, userEntry);
+      } else if (userEntry.userId && userEntry.user === userEntry.userId && billingRow.user !== billingRow.userId) {
+        userEntry.user = billingRow.user;
       }
       const incomingQuota = billingRow.quotaValue ?? 'unknown';
       if (
         isSupportedUsageUnitType(billingRow.unitType, billingRow.sku)
-        && shouldReplaceQuotaValue(entry.quotaValue, incomingQuota)
+        && shouldReplaceQuotaValue(userEntry.quotaValue, incomingQuota)
       ) {
-        entry.quotaValue = incomingQuota;
+        userEntry.quotaValue = incomingQuota;
       }
+      entry = userEntry;
     }
 
     entry.quantity += billingRow.quantity;

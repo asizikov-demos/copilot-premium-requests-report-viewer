@@ -15,7 +15,10 @@ interface UserCategoryTableProps {
 export function UserCategoryTable({ users }: UserCategoryTableProps) {
   const [query, setQuery] = useState('');
   const [currentPage, setCurrentPage] = useState(0);
-  const matchingUsers = users.filter(user => user.user.toLowerCase().includes(query.trim().toLowerCase()));
+  const matchingUsers = users.filter(user =>
+    user.user.toLowerCase().includes(query.trim().toLowerCase()) ||
+    user.userId?.toLowerCase().includes(query.trim().toLowerCase())
+  );
   const { pageItems: visibleUsers, activePage } = paginateRows(matchingUsers, currentPage);
 
   return (
@@ -34,7 +37,7 @@ export function UserCategoryTable({ users }: UserCategoryTableProps) {
           </thead>
           <tbody className="divide-y divide-(--borderColor-default)">
             {visibleUsers.map(user => (
-              <tr key={user.user} className="hover:bg-(--bgColor-muted)">
+              <tr key={user.userKey ?? user.user} className="hover:bg-(--bgColor-muted)">
                 <td className="px-5 py-3 font-medium text-(--fgColor-default)">{user.user}</td>
                 <td className="px-5 py-3 text-right font-mono text-xs text-(--fgColor-muted)">{formatDecimalQuantity(user.totalCredits)}</td>
                 <td className="px-5 py-3 text-right font-mono text-xs text-(--fgColor-muted)">{user.quota === 'unknown' ? 'Unknown' : user.quota.toLocaleString()}</td>

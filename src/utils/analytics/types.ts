@@ -4,6 +4,8 @@
 
 export interface UserSummary {
   user: string;
+  userKey?: string;
+  userId?: string;
   totalCredits: number;
   modelBreakdown: Record<string, number>;
   organization?: string;

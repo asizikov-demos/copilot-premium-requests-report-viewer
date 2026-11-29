@@ -11,7 +11,7 @@ import {
 import { UserHeaderAccumulator } from '@/utils/userHeaderSummary';
 
 import { TOKEN_FIELDS } from './tokenFields';
-import type { Aggregator, NormalizedRow } from './types';
+import { getUserIdentityKey, type Aggregator, type NormalizedRow } from './types';
 
 interface CostTotals {
   quantity: number;
@@ -39,7 +39,7 @@ export interface DetailArtifacts {
   totals: CostTotals;
   productCosts: ProductCost[];
   costCenterCosts: (CostTotals & { name: string })[];
-  userRows: (CostTotals & { user: string })[];
+  userRows: (CostTotals & { user: string; userKey?: string; userId?: string })[];
   dailyRows: (CostTotals & { date: string; products: ProductCost[] })[];
   dailyModels: DetailDailyModelRow[];
   dailyModelTotals: Map<string, Record<string, number>>;
@@ -64,7 +64,7 @@ export interface CompactDetailArtifacts {
   products: ReturnType<typeof createEmptyProductCostMap>;
   dailyProducts: Map<string, ReturnType<typeof createEmptyProductCostMap>>;
   costCenters: Map<string, CostTotals & { name: string }>;
-  users: Map<string, CostTotals & { user: string }>;
+  users: Map<string, CostTotals & { user: string; userKey?: string; userId?: string }>;
   dailyModels: Map<string, Map<string, ModelBucket>>;
   dailyConsumption: Map<string, DailyConsumptionDatum>;
 }
@@ -93,7 +93,7 @@ export class DetailAggregator implements Aggregator<CompactDetailArtifacts> {
   private products: ReturnType<typeof createEmptyProductCostMap> = new Map();
   private dailyProducts = new Map<string, ReturnType<typeof createEmptyProductCostMap>>();
   private costCenters = new Map<string, CostTotals & { name: string }>();
-  private users = new Map<string, CostTotals & { user: string }>();
+  private users = new Map<string, CostTotals & { user: string; userKey?: string; userId?: string }>();
   private dailyModels = new Map<string, Map<string, ModelBucket>>();
   private dailyConsumption = new Map<string, DailyConsumptionDatum>();
   private credits: CreditTotals = { rowCount: 0, reportedRows: 0 };
@@ -125,9 +125,17 @@ export class DetailAggregator implements Aggregator<CompactDetailArtifacts> {
       this.costCenters.set(row.costCenter, costs);
     }
     if (!row.isUnattributedUsage) {
-      const costs = this.users.get(row.user) ?? { ...emptyCosts(), user: row.user };
+      const userKey = getUserIdentityKey(row);
+      const costs = this.users.get(userKey) ?? {
+        ...emptyCosts(), user: row.user,
+        ...(row.userKey ? { userKey: row.userKey } : {}),
+        ...(row.userId ? { userId: row.userId } : {}),
+      };
+      if (costs.userId && costs.user === costs.userId && row.user !== row.userId) {
+        costs.user = row.user;
+      }
       addCosts(costs, row);
-      this.users.set(row.user, costs);
+      this.users.set(userKey, costs);
     }
     let dayModels = this.dailyModels.get(row.day);
     if (!dayModels) this.dailyModels.set(row.day, dayModels = new Map());
