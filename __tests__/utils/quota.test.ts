@@ -1,4 +1,4 @@
-import { classifyQuotaMap, shouldReplaceQuotaValue } from '@/utils/analytics/quota';
+import { classifyQuotaMap, parseQuotaValue, shouldReplaceQuotaValue } from '@/utils/analytics/quota';
 import { PRICING } from '@/constants/pricing';
 
 describe('shouldReplaceQuotaValue', () => {
@@ -26,6 +26,7 @@ describe('classifyQuotaMap', () => {
     ]));
     expect(result).toEqual({
       unknown: [],
+      access: [],
       business: ['test-user-one', 'test-user-two'],
       enterprise: [],
       mixed: false,
@@ -70,10 +71,21 @@ describe('classifyQuotaMap', () => {
     ]));
     expect(result).toEqual({
       unknown: [],
+      access: [],
       business: [],
       enterprise: [],
       mixed: false,
       suggestedPlan: null,
     });
+  });
+
+  test('recognizes zero as access without interpreting malformed or missing quotas as zero', () => {
+    expect(parseQuotaValue('0')).toBe(PRICING.ACCESS_AI_CREDIT_QUOTA);
+    expect(parseQuotaValue('0.0')).toBe(PRICING.ACCESS_AI_CREDIT_QUOTA);
+    for (const value of ['', 'Unknown', '0.5', '0x10', '0invalid']) {
+      expect(parseQuotaValue(value)).toBe('unknown');
+    }
+    expect(classifyQuotaMap(new Map([['test-user-one', PRICING.ACCESS_AI_CREDIT_QUOTA]])))
+      .toMatchObject({ access: ['test-user-one'], unknown: [], mixed: false, suggestedPlan: 'access' });
   });
 });

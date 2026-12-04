@@ -44,10 +44,11 @@ export interface AnalysisResults {
   }>;
   quotaBreakdown: {
     unknown: string[];
+    access: string[];
     business: string[];
     enterprise: string[];
     mixed: boolean;
-    suggestedPlan: 'business' | 'enterprise' | null;
+    suggestedPlan: 'access' | 'business' | 'enterprise' | null;
   };
 }
 

@@ -10,7 +10,7 @@ import { buildBillingMonthDates } from '@/utils/dateKeys';
 
 import { chartTooltipContentStyle, chartTooltipItemStyle, chartTooltipLabelStyle, utcDateTickFormatter } from './charts/chartTooltipStyles';
 import { SelectPanelDropdown } from './primitives/SelectPanelDropdown';
-import { TOKEN_COLUMNS, TokenValue } from './TokenValue';
+import { IMAGE_TOKEN_COLUMNS, TOKEN_COLUMNS, TokenValue } from './TokenValue';
 
 function formatCredits(value: number | undefined): string {
   return value === undefined ? 'N/A' : value.toLocaleString(undefined, { maximumFractionDigits: 2 });
@@ -24,6 +24,8 @@ export function UserConsumptionMetrics({ metrics, reportMonth }: {
   const models = useMemo(() => [...metrics.creditsByModel.keys()].sort(), [metrics]);
   const effectiveModel = models.includes(selectedModel) ? selectedModel : '';
   const hasTokens = metrics.tokens?.hasAnyTokenData === true;
+  const hasImageTokens = IMAGE_TOKEN_COLUMNS.some(({ field }) => (metrics.tokens?.totals.reportedRows[field] ?? 0) > 0);
+  const tokenColumns = hasImageTokens ? [...TOKEN_COLUMNS, ...IMAGE_TOKEN_COLUMNS] : TOKEN_COLUMNS;
   const hasCredits = metrics.credits.quantity !== undefined;
   const modelRows = useMemo(() => [...metrics.creditsByModel.entries()]
     .sort(([leftName, left], [rightName, right]) =>
@@ -34,17 +36,17 @@ export function UserConsumptionMetrics({ metrics, reportMonth }: {
       .map(date => {
         const day = metrics.tokens?.byDay.get(date);
         const totals = effectiveModel ? day?.byModel.get(effectiveModel) : day?.totals;
-        const point: { date: string } & Record<keyof TokenCounts, number | null> = {
-          date, inputTokens: null, outputTokens: null, cacheWriteTokens: null, cacheReadTokens: null,
-        };
-        for (const { field } of TOKEN_COLUMNS) {
+        const point: { date: string } & Partial<Record<keyof TokenCounts, number | null>> = { date };
+        const columns = hasImageTokens ? [...TOKEN_COLUMNS, ...IMAGE_TOKEN_COLUMNS] : TOKEN_COLUMNS;
+        for (const { field } of columns) {
+          point[field] = null;
           if (totals && totals.reportedRows[field] === totals.rowCount) {
             point[field] = totals[field] ?? null;
           }
         }
         return point;
       });
-  }, [metrics, effectiveModel, reportMonth]);
+  }, [metrics, effectiveModel, reportMonth, hasImageTokens]);
 
   if (!hasTokens && !hasCredits) return null;
 
@@ -55,7 +57,10 @@ export function UserConsumptionMetrics({ metrics, reportMonth }: {
           <div className="px-5 py-4 border-b border-(--borderColor-default) flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
               <h3 className="text-sm font-medium text-(--fgColor-default)">Token Usage Over Time</h3>
-              <p className="text-xs text-(--fgColor-muted) mt-1">Daily UTC counts stacked by token type. Missing or partial counts are omitted.</p>
+              <p className="text-xs text-(--fgColor-muted) mt-1">
+                Daily UTC counts by token type. {hasImageTokens && 'Image counts are shown separately and may overlap other types. '}
+                Missing or partial counts are omitted.
+              </p>
             </div>
             <SelectPanelDropdown
               label="Trend model"
@@ -85,10 +90,13 @@ export function UserConsumptionMetrics({ metrics, reportMonth }: {
                     <Bar key={field} dataKey={field} stackId="tokens"
                       name={label} fill={color} isAnimationActive={false} />
                   ))}
+                  {hasImageTokens && IMAGE_TOKEN_COLUMNS.map(({ field, label, color }) => (
+                    <Bar key={field} dataKey={field} name={label} fill={color} isAnimationActive={false} />
+                  ))}
                 </BarChart>
               </ResponsiveContainer>
             </div>
-            {!trend.some(day => TOKEN_COLUMNS.some(({ field }) => typeof day[field] === 'number')) && (
+            {!trend.some(day => tokenColumns.some(({ field }) => typeof day[field] === 'number')) && (
               <p className="text-xs text-(--fgColor-muted)">No complete daily token counts are available for this selection.</p>
             )}
           </div>
@@ -108,7 +116,7 @@ export function UserConsumptionMetrics({ metrics, reportMonth }: {
             <thead><tr className="border-b border-(--borderColor-default)">
               <th scope="col" className="px-5 py-3 text-left text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">Model</th>
               {hasCredits && <th scope="col" className="px-5 py-3 text-right text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted) whitespace-nowrap">AI Credits</th>}
-              {hasTokens && TOKEN_COLUMNS.map(({ field, label }) => (
+              {hasTokens && tokenColumns.map(({ field, label }) => (
                 <th key={field} scope="col" className="px-5 py-3 text-right text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted) whitespace-nowrap">{label}</th>
               ))}
             </tr></thead>
@@ -125,7 +133,7 @@ export function UserConsumptionMetrics({ metrics, reportMonth }: {
                       </>}
                     </td>
                   )}
-                  {hasTokens && TOKEN_COLUMNS.map(({ field }) => (
+                  {hasTokens && tokenColumns.map(({ field }) => (
                     <td key={field} className="px-5 py-3 text-sm font-mono tabular-nums text-(--fgColor-muted) text-right whitespace-nowrap">
                       <TokenValue field={field} totals={metrics.tokens?.byModel.get(model)} overall={metrics.tokens?.totals} />
                     </td>

@@ -16,9 +16,10 @@ import {
 
 interface DailyConsumptionChartProps {
   data: DailyConsumptionDatum[];
+  showIncluded?: boolean;
 }
 
-export function DailyConsumptionChart({ data }: DailyConsumptionChartProps) {
+export function DailyConsumptionChart({ data, showIncluded = true }: DailyConsumptionChartProps) {
   return (
     <ResponsiveContainer width="100%" height="100%">
       <BarChart data={data} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
@@ -50,7 +51,9 @@ export function DailyConsumptionChart({ data }: DailyConsumptionChartProps) {
           wrapperStyle={{ fontSize: 12, color: fgColor.muted }}
           formatter={(value) => <span className="text-(--fgColor-default)">{value}</span>}
         />
-        <Bar dataKey="included" name="Included usage" stackId="consumption" fill={bgColor.successEmphasis} />
+        {showIncluded && (
+          <Bar dataKey="included" name="Included usage" stackId="consumption" fill={bgColor.successEmphasis} />
+        )}
         <Bar dataKey="additional" name="Additional usage" stackId="consumption" fill={bgColor.dangerEmphasis} />
       </BarChart>
     </ResponsiveContainer>

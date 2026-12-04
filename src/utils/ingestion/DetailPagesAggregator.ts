@@ -1,4 +1,5 @@
 import { DetailAggregator, selectDetailArtifacts, type CompactDetailArtifacts, type DetailArtifacts } from './DetailAggregator';
+import { createTokenTotals } from './TokenAccumulator';
 import { TOKEN_FIELDS } from './tokenFields';
 import { getUserIdentityKey, type Aggregator, type NormalizedRow, type TokenArtifacts, type TokenBreakdown, type TokenTotals } from './types';
 import { UNASSIGNED_BILLING_GROUP } from './types';
@@ -52,39 +53,33 @@ export class DetailPagesAggregator implements Aggregator<DetailPagesArtifacts> {
   }
 }
 
-function emptyTokenTotals(): TokenTotals {
-  return {
-    rowCount: 0,
-    reportedRows: { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0 },
-  };
-}
-
 function mergeTokenBucket(target: TokenTotals, values: number[], offset: number): void {
   target.rowCount += values[offset];
   for (const [index, field] of TOKEN_FIELDS.entries()) {
-    if (values[offset + index + 5] === 0) continue;
+    const reported = values[offset + index + 1 + TOKEN_FIELDS.length];
+    if (reported === 0) continue;
     const total = (target[field] ?? 0) + values[offset + index + 1];
     if (!Number.isSafeInteger(total)) throw new Error(`Detail token total exceeds the safe integer range in ${field}`);
     target[field] = total;
-    target.reportedRows[field] += values[offset + index + 5];
+    target.reportedRows[field] = (target.reportedRows[field] ?? 0) + reported;
   }
 }
 
 export function selectUserDetails(artifacts: DetailPagesArtifacts, userKey: string): UserDetailResult {
   const compact = artifacts.users.get(userKey);
   if (!compact) throw new Error(`Missing precomputed details for user ${userKey}`);
-  const totals = emptyTokenTotals();
+  const totals = createTokenTotals();
   const byModel = new Map<string, TokenTotals>();
   const byDay = new Map<string, TokenBreakdown>();
   for (const [date, models] of [...compact.dailyModels].sort(([a], [b]) => a.localeCompare(b))) {
-    const dailyTotals = emptyTokenTotals();
+    const dailyTotals = createTokenTotals();
     const dailyModels = new Map<string, TokenTotals>();
     for (const [model, { tokenOffset }] of models) {
       if (tokenOffset === undefined) throw new Error(`Missing precomputed token counts for user ${userKey}`);
-      const modelTotals = byModel.get(model) ?? emptyTokenTotals();
+      const modelTotals = byModel.get(model) ?? createTokenTotals();
       mergeTokenBucket(modelTotals, compact.values, tokenOffset);
       byModel.set(model, modelTotals);
-      const dailyModel = emptyTokenTotals();
+      const dailyModel = createTokenTotals();
       mergeTokenBucket(dailyModel, compact.values, tokenOffset);
       dailyModels.set(model, dailyModel);
       mergeTokenBucket(dailyTotals, compact.values, tokenOffset);
@@ -96,7 +91,7 @@ export function selectUserDetails(artifacts: DetailPagesArtifacts, userKey: stri
     details: selectDetailArtifacts(compact),
     tokens: {
       totals, byModel, byDay, byUser: new Map([[userKey, totals]]), specialBuckets: new Map(),
-      hasAnyTokenData: TOKEN_FIELDS.some(field => totals.reportedRows[field] > 0),
+      hasAnyTokenData: TOKEN_FIELDS.some(field => (totals.reportedRows[field] ?? 0) > 0),
     },
   };
 }

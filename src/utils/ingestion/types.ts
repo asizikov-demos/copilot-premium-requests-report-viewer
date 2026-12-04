@@ -87,10 +87,12 @@ export interface AggregatorContext {
   // Future: logger, feature flags, etc.
 }
 
+type ImageTokenField = 'imageInputTokens' | 'imageOutputTokens';
+
 export interface TokenTotals extends TokenCounts {
   rowCount: number;
   /** Valid counts reported per field, including explicit zeros. */
-  reportedRows: Record<keyof TokenCounts, number>;
+  reportedRows: Record<Exclude<keyof TokenCounts, ImageTokenField>, number> & Partial<Record<ImageTokenField, number>>;
 }
 
 export interface TokenBreakdown {

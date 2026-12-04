@@ -168,6 +168,38 @@ describe('UsersOverview - sorting', () => {
     expect(within(rows[3]).getByText('4 users')).toBeInTheDocument();
   });
 
+  it('shows and filters the access plan alongside existing plans', () => {
+    const userData: UserSummary[] = [
+      { user: 'test-user-one', totalCredits: 10, modelBreakdown: { 'test-model-one': 10 } },
+      { user: 'test-user-two', totalCredits: 20, modelBreakdown: { 'test-model-one': 20 } },
+    ];
+    const quotaArtifacts = makeQuota([
+      { user: 'test-user-one', quota: PRICING.ACCESS_AI_CREDIT_QUOTA },
+      { user: 'test-user-two', quota: PRICING.BUSINESS_AI_CREDIT_QUOTA },
+    ]);
+
+    render(
+      <UsersOverview
+        userData={userData}
+        dailyCumulativeData={[{ date: '2026-03-01', 'test-user-one': 10, 'test-user-two': 20 }]}
+        quotaArtifacts={quotaArtifacts}
+        usageArtifacts={makeUsage(userData)}
+      />
+    );
+
+    const summary = within(screen.getByRole('table', { name: 'Copilot plan summary' }));
+    const accessRow = summary.getByText('Copilot access').closest('tr');
+    expect(accessRow).not.toBeNull();
+    expect(within(accessRow!).getByText('1 user')).toBeInTheDocument();
+    const table = within(screen.getByRole('table', { name: 'Users' }));
+    expect(table.getByText('Access')).toBeInTheDocument();
+    expect(table.getByText('Business')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Copilot Plan/ }));
+    fireEvent.click(screen.getByRole('option', { name: 'Copilot access' }));
+    expect(table.getByRole('button', { name: 'test-user-one' })).toBeInTheDocument();
+    expect(table.queryByRole('button', { name: 'test-user-two' })).not.toBeInTheDocument();
+  });
+
   it('shows and sorts AI Credits Gross when AIC data is present', () => {
     const userData: UserSummary[] = [
       { user: 'test-user-one', totalCredits: 10, modelBreakdown: { 'gpt-4': 10 } },

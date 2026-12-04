@@ -1,5 +1,6 @@
 export const PRICING = {
   AI_CREDIT_USD_VALUE: 0.01,
+  ACCESS_AI_CREDIT_QUOTA: 0,
   BUSINESS_AI_CREDIT_QUOTA: 1900,
   ENTERPRISE_AI_CREDIT_QUOTA: 3900,
   AUTO_MODE_DISCOUNT_RATE: 0.1,
@@ -16,6 +17,7 @@ export const ENTERPRISE_QUOTA_VALUES: readonly number[] = [
 
 // Non-billable sentinels and unrecognized quotas are unknown.
 export const KNOWN_QUOTA_VALUES: readonly number[] = [
+  PRICING.ACCESS_AI_CREDIT_QUOTA,
   ...BUSINESS_QUOTA_VALUES,
   ...ENTERPRISE_QUOTA_VALUES,
 ];

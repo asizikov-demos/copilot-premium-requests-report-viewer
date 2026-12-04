@@ -104,7 +104,7 @@ export function buildUsersExceedingQuota(daily: DailyBucketsArtifacts, quota: Qu
   const exceeded = new Set<string>();
   for (const [user, credits] of totals) {
     const q = quota.quotaByUser.get(user);
-    if (isKnownQuotaValue(q) && credits > q) exceeded.add(user);
+    if (isKnownQuotaValue(q) && q > 0 && credits > q) exceeded.add(user);
   }
   return exceeded.size;
 }

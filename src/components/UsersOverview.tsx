@@ -35,6 +35,7 @@ function formatHeatmapAiCredits(value: number): string {
 
 function getPlanDisplayName(quotaValue: number | 'unknown' | undefined): string {
   const tier = getQuotaTier(quotaValue);
+  if (tier === 'access') return 'Access';
   if (tier === 'business') return 'Business';
   if (tier === 'enterprise') return 'Enterprise';
   return 'Unknown';
@@ -123,6 +124,7 @@ export function UsersOverview({ userData, dailyCumulativeData, quotaArtifacts, u
   const getUserPlanLabel = useCallback((user: string): string | null => {
     const q = getUserQuota(quotaArtifacts, user);
     const tier = getQuotaTier(q);
+    if (tier === 'access') return 'Copilot access';
     if (tier === 'enterprise') return 'Copilot Enterprise';
     if (tier === 'business') return 'Copilot Business';
     return null;
@@ -142,13 +144,16 @@ export function UsersOverview({ userData, dailyCumulativeData, quotaArtifacts, u
   }, [userData, getUserPlanLabel]);
 
   const planSummary = useMemo(() => {
+    let accessUsers = 0;
     let businessUsers = 0;
     let enterpriseUsers = 0;
 
     for (const user of userData) {
       const quota = getUserQuota(quotaArtifacts, getUserKey(user));
       const tier = getQuotaTier(quota);
-      if (tier === 'business') {
+      if (tier === 'access') {
+        accessUsers += 1;
+      } else if (tier === 'business') {
         businessUsers += 1;
       } else if (tier === 'enterprise') {
         enterpriseUsers += 1;
@@ -157,9 +162,10 @@ export function UsersOverview({ userData, dailyCumulativeData, quotaArtifacts, u
 
     const totalUsers = userData.length;
     return {
+      accessUsers,
       businessUsers,
       enterpriseUsers,
-      otherUsers: totalUsers - businessUsers - enterpriseUsers,
+      otherUsers: totalUsers - accessUsers - businessUsers - enterpriseUsers,
       totalUsers,
     };
   }, [quotaArtifacts, userData]);
@@ -268,6 +274,12 @@ export function UsersOverview({ userData, dailyCumulativeData, quotaArtifacts, u
             </tr>
           </thead>
           <tbody className="divide-y divide-(--borderColor-default)">
+            {planSummary.accessUsers > 0 && (
+              <tr className="hover:bg-(--bgColor-muted) transition-colors duration-150">
+                <td className="px-5 py-3 whitespace-nowrap text-sm font-medium text-(--fgColor-default)">Copilot access</td>
+                <td className="px-5 py-3 whitespace-nowrap text-sm font-mono tabular-nums text-(--fgColor-muted) text-right">{formatUserCount(planSummary.accessUsers)}</td>
+              </tr>
+            )}
             <tr className="hover:bg-(--bgColor-muted) transition-colors duration-150">
               <td className="px-5 py-3 whitespace-nowrap text-sm font-medium text-(--fgColor-default)">Copilot Business</td>
               <td className="px-5 py-3 whitespace-nowrap text-sm font-mono tabular-nums text-(--fgColor-muted) text-right">{formatUserCount(planSummary.businessUsers)}</td>
