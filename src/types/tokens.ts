@@ -3,4 +3,6 @@ export interface TokenCounts {
   outputTokens?: number;
   cacheReadTokens?: number;
   cacheWriteTokens?: number;
+  imageInputTokens?: number;
+  imageOutputTokens?: number;
 }

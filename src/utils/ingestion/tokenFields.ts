@@ -5,6 +5,8 @@ const TOKEN_COLUMNS = [
   ['outputTokens', 'output', 'total_output_tokens'],
   ['cacheReadTokens', 'cache_read', 'total_cache_read_tokens'],
   ['cacheWriteTokens', 'cache_write', 'total_cache_creation_tokens'],
+  ['imageInputTokens', 'image_input', undefined],
+  ['imageOutputTokens', 'image_output', undefined],
 ] as const;
 
 export const TOKEN_FIELDS = TOKEN_COLUMNS.map(([field]) => field);
@@ -37,7 +39,7 @@ export function parseTokenCounts(
 
   for (const [field, column, alias] of TOKEN_COLUMNS) {
     const current = parseCount(column);
-    const legacy = parseCount(alias);
+    const legacy = alias === undefined ? undefined : parseCount(alias);
     if (current !== undefined && legacy !== undefined && current !== legacy) {
       warnings.push(`Conflicting token counts in ${column} and ${alias} for user=${raw.username} date=${raw.date}; using ${column}`);
     }

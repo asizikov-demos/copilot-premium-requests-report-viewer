@@ -9,6 +9,11 @@ export const TOKEN_COLUMNS = [
   { field: 'cacheReadTokens', label: 'Cache Read Tokens', color: dataVizColor('gray') },
 ] as const;
 
+export const IMAGE_TOKEN_COLUMNS = [
+  { field: 'imageInputTokens', label: 'Image Input Tokens', color: dataVizColor('purple') },
+  { field: 'imageOutputTokens', label: 'Image Output Tokens', color: dataVizColor('teal') },
+] as const;
+
 export function TokenValue({ totals, field, overall }: {
   totals?: TokenTotals;
   field: keyof TokenCounts;

@@ -1,7 +1,7 @@
 import { TOKEN_FIELDS } from './tokenFields';
 import { getUserIdentityKey, type NormalizedRow, type TokenArtifacts, type TokenBreakdown, type TokenTotals } from './types';
 
-function createTotals(): TokenTotals {
+export function createTokenTotals(): TokenTotals {
   return {
     rowCount: 0,
     reportedRows: { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0 },
@@ -10,7 +10,7 @@ function createTotals(): TokenTotals {
 
 function createBreakdown(): TokenBreakdown {
   return {
-    totals: createTotals(),
+    totals: createTokenTotals(),
     byModel: new Map(),
     byUser: new Map(),
     specialBuckets: new Map(),
@@ -26,13 +26,14 @@ function mergeTotals(target: TokenTotals, source: TokenTotals): void {
       if (!Number.isSafeInteger(total)) throw new Error(`Token total exceeds the safe integer range in ${field}`);
       target[field] = total;
     }
-    target.reportedRows[field] += source.reportedRows[field];
+    const reported = source.reportedRows[field] ?? 0;
+    if (reported > 0) target.reportedRows[field] = (target.reportedRows[field] ?? 0) + reported;
   }
 }
 function addToMap<K>(map: Map<K, TokenTotals>, key: K, totals: TokenTotals): void {
   let target = map.get(key);
   if (!target) {
-    target = createTotals();
+    target = createTokenTotals();
     map.set(key, target);
   }
   mergeTotals(target, totals);
@@ -49,7 +50,7 @@ function addRow(breakdown: TokenBreakdown, row: NormalizedRow, totals: TokenTota
 }
 
 function hasTokenData(totals: TokenTotals): boolean {
-  return TOKEN_FIELDS.some(field => totals.reportedRows[field] > 0);
+  return TOKEN_FIELDS.some(field => (totals.reportedRows[field] ?? 0) > 0);
 }
 
 export class TokenAccumulator {
@@ -60,7 +61,7 @@ export class TokenAccumulator {
   addRow(row: NormalizedRow): void {
     // The first failure is already reported; finalize still rejects partial totals.
     if (this.failure) return;
-    const totals = createTotals();
+    const totals = createTokenTotals();
     totals.rowCount = 1;
     for (const field of TOKEN_FIELDS) {
       const count = row[field];

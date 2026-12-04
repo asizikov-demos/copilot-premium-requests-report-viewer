@@ -12,6 +12,7 @@ export interface UserDetailsHeaderProps {
   userId?: string;
   planName: string;
   summary: UserHeaderSummary;
+  showIncluded?: boolean;
   onBack: () => void;
   onCopyUser: () => void;
 }
@@ -48,7 +49,9 @@ function Stat({
   );
 }
 
-export function UserDetailsHeader({ user, userId, planName, summary, onBack, onCopyUser }: UserDetailsHeaderProps) {
+export function UserDetailsHeader({
+  user, userId, planName, summary, showIncluded = true, onBack, onCopyUser,
+}: UserDetailsHeaderProps) {
   const details = [
     { label: 'Plan', value: planName },
     { label: 'Organizations', value: summary.organizations.join(', ') || '—' },
@@ -110,19 +113,21 @@ export function UserDetailsHeader({ user, userId, planName, summary, onBack, onC
                 <p className="text-4xl font-semibold text-(--fgColor-default) tabular-nums">
                   {formatCurrency(summary.totalCost)}
                 </p>
-                <p className="text-xs text-(--fgColor-muted)">
-                  of which additional consumption:{' '}
-                  <b className={redIfPositive(summary.additionalCost)}>
-                    {formatCurrency(summary.additionalCost ?? 0)}
-                  </b>
-                </p>
+                {showIncluded && (
+                  <p className="text-xs text-(--fgColor-muted)">
+                    of which additional consumption:{' '}
+                    <b className={redIfPositive(summary.additionalCost)}>
+                      {formatCurrency(summary.additionalCost ?? 0)}
+                    </b>
+                  </p>
+                )}
               </>
             ) : (
               <p className="text-sm text-(--fgColor-muted) mt-1">Not available in this export</p>
             )}
           </div>
 
-          {summary.includedConsumed !== null && summary.additionalConsumed !== null ? (
+          {showIncluded && summary.includedConsumed !== null && summary.additionalConsumed !== null ? (
             <>
               <Stat label="Included consumption" value={formatCredits(summary.includedConsumed)} sub="AI Credits" />
               <Stat

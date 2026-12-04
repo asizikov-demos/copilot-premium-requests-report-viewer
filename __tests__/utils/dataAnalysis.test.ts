@@ -114,6 +114,7 @@ describe('CSV Data Processing', () => {
         creditsByModel: [],
         quotaBreakdown: {
           unknown: [],
+          access: [],
           business: [],
           enterprise: [],
           mixed: false,

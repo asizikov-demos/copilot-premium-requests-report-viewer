@@ -50,7 +50,7 @@ interface ModelBucket {
   quantity: number;
   costs: Map<string, number>;
   cacheOffset: number;
-  /** User scopes only: row count, four token sums, four reported-row counts. */
+  /** User scopes only: row count, token sums, and reported-row counts. */
   tokenOffset?: number;
 }
 
@@ -99,7 +99,7 @@ export class DetailAggregator implements Aggregator<CompactDetailArtifacts> {
   private credits: CreditTotals = { rowCount: 0, reportedRows: 0 };
   private creditsByModel = new Map<string, CreditTotals>();
   private hasBillingData = false;
-  private tokenTotals = new Float64Array(4);
+  private tokenTotals = new Float64Array(TOKEN_FIELDS.length);
   private values: number[] = [];
 
   constructor(private readonly includeTokens = false) {}
@@ -143,7 +143,7 @@ export class DetailAggregator implements Aggregator<CompactDetailArtifacts> {
     if (!model) dayModels.set(row.model, model = { quantity: 0, costs: new Map(), cacheOffset: this.allocate(5) });
     model.quantity += row.quantity;
     if (this.includeTokens) {
-      model.tokenOffset ??= this.allocate(9);
+      model.tokenOffset ??= this.allocate(1 + 2 * TOKEN_FIELDS.length);
       const tokens = model.tokenOffset;
       this.values[tokens]++;
       for (let index = 0; index < TOKEN_FIELDS.length; index++) {
@@ -155,7 +155,7 @@ export class DetailAggregator implements Aggregator<CompactDetailArtifacts> {
         }
         this.tokenTotals[index] += count;
         this.values[tokens + index + 1] += count;
-        this.values[tokens + index + 5]++;
+        this.values[tokens + index + 1 + TOKEN_FIELDS.length]++;
       }
     }
     const center = row.costCenter ?? '';

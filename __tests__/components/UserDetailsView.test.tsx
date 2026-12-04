@@ -21,7 +21,7 @@ jest.mock('recharts', () => ({
       {children}
     </div>
   ),
-  Bar: () => <div data-testid="bar" />,
+  Bar: ({ dataKey }: { dataKey?: string }) => <div data-testid="bar" data-key={dataKey} />,
   Line: () => <div data-testid="line" />,
   LineChart: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
   Legend: () => <div />,
@@ -188,6 +188,52 @@ describe('UserDetailsView', () => {
       'Token volume distribution across 2,000 reported tokens'
     );
     expect(card).not.toHaveTextContent('$');
+  });
+
+  it.each([
+    ['access', PRICING.ACCESS_AI_CREDIT_QUOTA, false],
+    ['business', PRICING.BUSINESS_AI_CREDIT_QUOTA, true],
+  ])('shows included credit columns for %s users: %s', (_plan, quota, expected) => {
+    const rows = normalizeRows([{
+      date: '2026-06-30', username: 'test-user-one', product: 'copilot', sku: 'copilot_ai_credit',
+      model: 'test-model-one', quantity: '10', unit_type: 'ai-credits',
+      applied_cost_per_quantity: '0.01', gross_amount: '0.1', discount_amount: '0.1', net_amount: '0',
+      total_monthly_quota: String(quota), cost_center_name: 'test-cost-center-one',
+    }]);
+    render(
+      <UserDetailsView user="test-user-one" rows={rows} userQuotaValue={quota} onBack={mockOnBack} />
+    );
+
+    expect(screen.getAllByRole('columnheader', { name: 'Gross Amount' }).length).toBeGreaterThan(0);
+    expect(screen.queryAllByRole('columnheader', { name: /^Included credits$/i }).length > 0).toBe(expected);
+    const consumption = screen.getByRole('region', { name: 'Daily Consumption' });
+    expect(within(consumption).queryAllByTestId('bar').some(bar => bar.dataset.key === 'included')).toBe(expected);
+    expect(screen.queryByText('Included consumption') !== null).toBe(expected);
+    expect(screen.queryByText(/of which additional consumption/) !== null).toBe(expected);
+    expect(screen.queryByText('Consumed') !== null).toBe(!expected);
+  });
+
+  it('labels access users and reports image tokens without adding them to the token distribution', () => {
+    const rows = normalizeRows([{
+      date: '2026-06-30', username: 'test-user-one', model: 'test-model-one',
+      quantity: '1', unit_type: 'ai-credits', total_monthly_quota: '0',
+      input: '100', output: '20', cache_read: '10', cache_write: '5',
+      image_input: '7', image_output: '3',
+    }]);
+    render(
+      <UserDetailsView user="test-user-one" rows={rows}
+        userQuotaValue={PRICING.ACCESS_AI_CREDIT_QUOTA} onBack={mockOnBack} />
+    );
+
+    expect(screen.getByText('Copilot access')).toBeInTheDocument();
+    const card = within(screen.getByRole('region', { name: 'Token usage by type' }));
+    expect(card.getByText('Image Input')).toBeInTheDocument();
+    expect(card.getByText('Image Output')).toBeInTheDocument();
+    expect(card.getByText('7')).toBeInTheDocument();
+    expect(card.getByText('3')).toBeInTheDocument();
+    expect(card.getByRole('img')).toHaveAttribute(
+      'aria-label', 'Token volume distribution across 135 reported tokens'
+    );
   });
 
   it('groups cache success rates by UTC date and model across cost centers', () => {

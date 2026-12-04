@@ -334,6 +334,12 @@ function DataAnalysisInner() {
                     </p>
                     <p className="text-sm text-(--fgColor-muted) text-center mt-1">total users</p>
                     <div className="mt-4 pt-4 border-t border-(--borderColor-default) space-y-2 text-sm">
+                      {analysis.quotaBreakdown.access.length > 0 && (
+                        <div className="flex justify-between">
+                          <span className="text-(--fgColor-muted)">Copilot access</span>
+                          <span className="font-mono font-medium text-(--fgColor-default)">{analysis.quotaBreakdown.access.length}</span>
+                        </div>
+                      )}
                       {analysis.quotaBreakdown.enterprise.length > 0 && (
                         <div className="flex justify-between">
                           <span className="text-(--fgColor-muted)">Copilot Enterprise</span>

@@ -29,6 +29,8 @@ export function makeNormalizedRow(partial: Partial<NormalizedRow> = {}): Normali
     outputTokens: partial.outputTokens,
     cacheReadTokens: partial.cacheReadTokens,
     cacheWriteTokens: partial.cacheWriteTokens,
+    imageInputTokens: partial.imageInputTokens,
+    imageOutputTokens: partial.imageOutputTokens,
     isUnattributedUsage: partial.isUnattributedUsage ?? false,
     usageBucket: partial.usageBucket,
   };

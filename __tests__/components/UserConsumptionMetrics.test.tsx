@@ -79,6 +79,26 @@ describe('UserConsumptionMetrics', () => {
     expect(within(screen.getByRole('table')).getAllByLabelText('Not reported').length).toBeGreaterThan(0);
   });
 
+  it('shows image token counts separately from the existing stacked token series', () => {
+    jest.mocked(Bar).mockClear();
+    render(<UserConsumptionMetrics rows={normalizeRows([
+      { ...base, input: '100', image_input: '5', image_output: '0' },
+      { ...base, model: 'test-model-two', input: '10', image_output: '7' },
+    ])} />);
+
+    const table = within(screen.getByRole('table', { name: 'Model Consumption Breakdown' }));
+    expect(table.getByRole('columnheader', { name: 'Image Input Tokens' })).toBeInTheDocument();
+    expect(table.getByRole('columnheader', { name: 'Image Output Tokens' })).toBeInTheDocument();
+    expect(table.getByText('5')).toBeInTheDocument();
+    expect(table.getAllByLabelText('Not reported').length).toBeGreaterThan(0);
+    expect(chart()[29]).toMatchObject({ inputTokens: 110, imageInputTokens: null, imageOutputTokens: 7 });
+    const imageBars = jest.mocked(Bar).mock.calls
+      .map(([props]) => props)
+      .filter(({ dataKey }) => dataKey === 'imageInputTokens' || dataKey === 'imageOutputTokens');
+    expect(imageBars).toHaveLength(2);
+    expect(imageBars.every(({ stackId }) => stackId === undefined)).toBe(true);
+  });
+
   it('displays zero reported tokens alongside AI-credit usage', () => {
     const { container, rerender } = render(<UserConsumptionMetrics rows={normalizeRows([
       { ...base },

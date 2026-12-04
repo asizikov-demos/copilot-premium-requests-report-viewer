@@ -65,13 +65,21 @@ date,username,user_id,product,sku,model,quantity,unit_type,applied_cost_per_quan
 - `product`, `sku`, `organization`, `repository`, `cost_center_name`
 - `aic_quantity`, `aic_gross_amount`
 
-Current Business and Enterprise monthly AI Credit quota values are defined in `src/constants/pricing.ts`. Commercial fields and token counts can be omitted; the viewer does not invent missing billed amounts.
+Copilot access, Business, and Enterprise AI Credit quota values are defined in
+`src/constants/pricing.ts`. An attributed user with a reported zero quota is
+classified as Copilot access; missing or unrecognized quotas remain unknown. If
+zero and an included quota conflict, the latest UTC billing day wins, with zero
+preferred on the same day to handle rollout artifacts. Reported discounts and
+costs are retained. The export does not distinguish access through an Enterprise
+Cloud license from Copilot Standalone. Commercial fields and token counts can be
+omitted; the viewer does not invent missing billed amounts.
 
 When `user_id` is present, rows for that ID stay grouped across username changes. A row with a blank username and a user ID is shown under that ID; its missing quota or billing fields remain unknown or absent. Rows with both a blank username and no user ID remain in the unattributed usage bucket.
 
 ### Optional token columns
 
-The ingestion pipeline accepts `input`, `output`, `cache_read`, and `cache_write`.
+The ingestion pipeline accepts `input`, `output`, `cache_read`, `cache_write`,
+`image_input`, and `image_output`.
 It also accepts the respective compatibility aliases `total_input_tokens`,
 `total_output_tokens`, `total_cache_read_tokens`, and `total_cache_creation_tokens`.
 
@@ -83,7 +91,9 @@ Breakdown** for the selected billing period.
 
 Missing counts display as `—`, and explicit zeros remain distinguishable in token
 views. Missing or incomplete daily counts leave gaps in token charts rather than
-false zeros. Token-only exports are supported without inventing monetary values.
+false zeros. Image counts are shown separately from the other token types because
+their overlap is not specified; they are not added to the existing token distribution.
+Token-only exports are supported without inventing monetary values.
 
 Token counts do not change AI Credits, quotas, or monetary calculations.
 

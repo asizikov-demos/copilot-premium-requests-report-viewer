@@ -3,7 +3,7 @@
  * Eliminates O(U*R) repeated lookups by maintaining O(1) map.
  */
 
-import { getQuotaTier, shouldReplaceQuotaValue } from '@/utils/analytics/quota';
+import { getQuotaTier, recordQuotaReading, resolveQuotaReadings, type QuotaReadings } from '@/utils/analytics/quota';
 import { isSupportedUsageUnitType } from '@/utils/unitType';
 
 import {
@@ -18,17 +18,15 @@ import {
 export class QuotaAggregator implements Aggregator<QuotaArtifacts> {
   readonly id = 'quota';
   
-  private quotaByUser = new Map<string, number | 'unknown'>();
+  private readingsByUser = new Map<string, QuotaReadings>();
   private conflicts = new Map<string, Set<number | 'unknown'>>();
-  private distinctQuotas = new Set<number>();
   private specialBucketQuotas = new Map<SpecialUsageBucketKey, 0>();
   
   init(_ctx: AggregatorContext): void {
     void _ctx;
     // Reset state
-    this.quotaByUser.clear();
+    this.readingsByUser.clear();
     this.conflicts.clear();
-    this.distinctQuotas.clear();
     this.specialBucketQuotas.clear();
   }
 
@@ -42,7 +40,8 @@ export class QuotaAggregator implements Aggregator<QuotaArtifacts> {
     if (!isSupportedUsageUnitType(row.unitType, row.sku)) return;
     
     const userKey = getUserIdentityKey(row);
-    const existing = this.quotaByUser.get(userKey);
+    const readings = this.readingsByUser.get(userKey);
+    const existing = readings?.preferred;
     const current = row.quotaValue ?? 'unknown';
     
     if (existing !== undefined && existing !== current) {
@@ -55,28 +54,30 @@ export class QuotaAggregator implements Aggregator<QuotaArtifacts> {
       set.add(current);
     }
 
-    if (shouldReplaceQuotaValue(existing, current)) {
-      this.quotaByUser.set(userKey, current);
-      if (typeof current === 'number') {
-        this.distinctQuotas.add(current);
-      }
-    }
+    this.readingsByUser.set(userKey, recordQuotaReading(readings, current, row.day));
   }
   finalize(): QuotaArtifacts {
-    const distinctTiers = new Set(
-      Array.from(this.distinctQuotas)
-        .map((quota) => getQuotaTier(quota))
-        .filter((tier): tier is 'business' | 'enterprise' => tier !== null)
+    // Prefer a current no-allowance reading to older or same-day rollout artifacts.
+    const quotaByUser = new Map(
+      Array.from(this.readingsByUser, ([user, readings]) => [user, resolveQuotaReadings(readings)])
     );
-    const hasMixedLicenses = distinctTiers.has('business') && distinctTiers.has('enterprise');
+    const distinctQuotas = new Set(
+      Array.from(quotaByUser.values()).filter((value): value is number => typeof value === 'number')
+    );
+    const distinctTiers = new Set(
+      Array.from(distinctQuotas)
+        .map((quota) => getQuotaTier(quota))
+        .filter((tier) => tier !== null)
+    );
+    const hasMixedLicenses = distinctTiers.size > 1;
     
-    const hasUnknown = Array.from(this.quotaByUser.values()).includes('unknown');
+    const hasUnknown = Array.from(quotaByUser.values()).includes('unknown');
     const hasMixedQuotas = distinctTiers.size > 1 || (distinctTiers.size >= 1 && hasUnknown);
     
     return {
-      quotaByUser: this.quotaByUser,
+      quotaByUser,
       conflicts: this.conflicts,
-      distinctQuotas: this.distinctQuotas,
+      distinctQuotas,
       hasMixedQuotas,
       hasMixedLicenses,
       specialBucketQuotas: this.specialBucketQuotas,

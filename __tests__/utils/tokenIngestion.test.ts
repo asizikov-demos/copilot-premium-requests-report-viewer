@@ -33,6 +33,24 @@ describe('token normalization', () => {
     expect(warnings).toEqual([]);
   });
 
+  it('aggregates image counts separately and warns about invalid or missing image values', () => {
+    const warnings: string[] = [];
+    const row = normalizeRow({
+      ...rawRow, input: '100', image_input: '5', image_output: '0',
+    }, warnings);
+    const invalid = normalizeRow({ ...rawRow, image_input: '-1', image_output: '' }, warnings);
+    expect(row).toMatchObject({ inputTokens: 100, imageInputTokens: 5, imageOutputTokens: 0 });
+    expect(invalid).not.toHaveProperty('imageInputTokens');
+    expect(invalid).not.toHaveProperty('imageOutputTokens');
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toContain('Invalid token count in image_input');
+    if (!row || !invalid) throw new Error('Expected normalized rows');
+    expect(buildTokenArtifactsFromRows([row, invalid]).totals).toMatchObject({
+      inputTokens: 100, imageInputTokens: 5, imageOutputTokens: 0, rowCount: 2,
+      reportedRows: { imageInputTokens: 1, imageOutputTokens: 1 },
+    });
+  });
+
   it('supports every legacy alias and blank canonical fields', () => {
     expect(normalizeRow({
       ...rawRow,

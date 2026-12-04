@@ -1,4 +1,4 @@
-import { shouldReplaceQuotaValue } from '@/utils/analytics/quota';
+import { recordQuotaReading, resolveQuotaReadings, type QuotaReadings } from '@/utils/analytics/quota';
 import { isSupportedUsageUnitType } from '@/utils/unitType';
 
 import {
@@ -15,6 +15,7 @@ import {
 
 type BillingAccumulatorRow = Pick<
   NormalizedRow,
+  | 'day'
   | 'user'
   | 'userKey'
   | 'userId'
@@ -134,6 +135,7 @@ function addGroupRow(groups: Map<string, BillingGroupTotals>, key: string, row: 
 export class BillingAccumulator {
   private totals = createBillingFieldTotals();
   private userMap = new Map<string, BillingUserTotals>();
+  private quotaReadings = new Map<string, QuotaReadings>();
   private specialBucketMap = new Map<SpecialUsageBucketKey, SpecialBillingBucketTotals>();
   private orgTotals = new Map<string, BillingGroupTotals>();
   private costCenterTotals = new Map<string, BillingGroupTotals>();
@@ -172,11 +174,10 @@ export class BillingAccumulator {
         userEntry.user = billingRow.user;
       }
       const incomingQuota = billingRow.quotaValue ?? 'unknown';
-      if (
-        isSupportedUsageUnitType(billingRow.unitType, billingRow.sku)
-        && shouldReplaceQuotaValue(userEntry.quotaValue, incomingQuota)
-      ) {
-        userEntry.quotaValue = incomingQuota;
+      if (isSupportedUsageUnitType(billingRow.unitType, billingRow.sku)) {
+        const readings = recordQuotaReading(this.quotaReadings.get(userKey), incomingQuota, billingRow.day);
+        this.quotaReadings.set(userKey, readings);
+        userEntry.quotaValue = resolveQuotaReadings(readings);
       }
       entry = userEntry;
     }

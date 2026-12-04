@@ -66,7 +66,7 @@ function createContextValue(rows: NormalizedRow[] = []) {
       totalUniqueUsers: 0,
       usersExceedingQuota: 0,
       creditsByModel: [],
-      quotaBreakdown: { unknown: [], business: [], enterprise: [], mixed: false, suggestedPlan: null },
+      quotaBreakdown: { unknown: [], access: [], business: [], enterprise: [], mixed: false, suggestedPlan: null },
     },
     userData: [],
     allModels: [],

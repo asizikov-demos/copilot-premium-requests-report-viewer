@@ -1,0 +1,6 @@
+date,username,user_id,product,sku,model,quantity,unit_type,gross_amount,discount_amount,net_amount,total_monthly_quota,organization,cost_center_name,input,output,cache_read,cache_write,image_input,image_output
+2026-12-01,test-user-one,test-id-one,copilot,copilot_ai_credit,test-model-one,2,ai-credits,0.02,0.01,0.01,1900,test-org-one,test-cost-center-one,10,5,4,3,2,0
+2026-12-01,test-user-one,test-id-one,copilot,copilot_ai_credit,test-model-one,3,ai-credits,0.03,0,0.03,0,test-org-one,test-cost-center-one,20,7,5,4,3,4
+2026-12-02,test-user-one,test-id-one,copilot,copilot_ai_credit,test-model-two,1,ai-credits,0.01,0,0.01,0,test-org-one,test-cost-center-one,6,2,0,0,,8
+2026-12-03,test-user-two,test-id-two,copilot,coding_agent_ai_credit,test-model-one,4,ai-credits,0.04,0,0.04,0,test-org-one,test-cost-center-one,8,4,1,2,0,0
+2026-12-03,,,copilot,copilot_ai_credit,test-model-one,1,ai-credits,0.01,0,0.01,0,test-org-one,,1,1,0,0,0,0

@@ -1,6 +1,8 @@
 import { PRICING } from '@/constants/pricing';
 import type { CSVData } from '@/types/csv';
+import type { BillingArtifacts } from '@/utils/ingestion';
 
+import { ingestRows } from '../helpers/aggregateRows';
 import { normalizeRows } from '../helpers/normalizeRows';
 import { analyzeRows } from '../helpers/normalizedArtifacts';
 
@@ -90,5 +92,54 @@ describe('AI-credit quota tiers', () => {
     expect(processed[1].quotaValue).toBe('unknown');
     expect(processed[1].quotaRaw).toBe('2147483647');
     expect(analyzeRows(processed).quotaBreakdown.enterprise).toEqual(['test-user-one']);
+  });
+
+  it('resolves conflicting access quotas by UTC day regardless of source row order', () => {
+    const accessAfterBusiness = normalizeRows([
+      row('test-user-one', 1, PRICING.BUSINESS_AI_CREDIT_QUOTA, '2026-06-01'),
+      row('test-user-one', 1, PRICING.ACCESS_AI_CREDIT_QUOTA, '2026-06-02'),
+    ]);
+    for (const rows of [accessAfterBusiness, [...accessAfterBusiness].reverse()]) {
+      expect(analyzeRows(rows).quotaBreakdown).toMatchObject({
+        access: ['test-user-one'], business: [], mixed: false, suggestedPlan: 'access',
+      });
+      const billing = ingestRows(rows).outputs.billing as BillingArtifacts;
+      expect(billing.userMap.get('test-user-one')?.quotaValue).toBe(PRICING.ACCESS_AI_CREDIT_QUOTA);
+    }
+
+    const sameDayAccessAndBusiness = normalizeRows([
+      row('test-user-one', 1, PRICING.BUSINESS_AI_CREDIT_QUOTA, '2026-06-01'),
+      row('test-user-one', 1, PRICING.ACCESS_AI_CREDIT_QUOTA, '2026-06-01'),
+    ]);
+    for (const rows of [sameDayAccessAndBusiness, [...sameDayAccessAndBusiness].reverse()]) {
+      expect(analyzeRows(rows).quotaBreakdown.access).toEqual(['test-user-one']);
+      const billing = ingestRows(rows).outputs.billing as BillingArtifacts;
+      expect(billing.userMap.get('test-user-one')?.quotaValue).toBe(PRICING.ACCESS_AI_CREDIT_QUOTA);
+    }
+
+    const businessAfterAccess = normalizeRows([
+      row('test-user-one', 1, PRICING.ACCESS_AI_CREDIT_QUOTA, '2026-06-01'),
+      row('test-user-one', 1, PRICING.BUSINESS_AI_CREDIT_QUOTA, '2026-06-02'),
+    ]);
+    for (const rows of [businessAfterAccess, [...businessAfterAccess].reverse()]) {
+      expect(analyzeRows(rows).quotaBreakdown).toMatchObject({
+        access: [], business: ['test-user-one'], mixed: false, suggestedPlan: 'business',
+      });
+      const billing = ingestRows(rows).outputs.billing as BillingArtifacts;
+      expect(billing.userMap.get('test-user-one')?.quotaValue).toBe(PRICING.BUSINESS_AI_CREDIT_QUOTA);
+    }
+
+    const businessAfterAccessAndEnterprise = normalizeRows([
+      row('test-user-one', 1, PRICING.ENTERPRISE_AI_CREDIT_QUOTA, '2026-06-01'),
+      row('test-user-one', 1, PRICING.ACCESS_AI_CREDIT_QUOTA, '2026-06-02'),
+      row('test-user-one', 1, PRICING.BUSINESS_AI_CREDIT_QUOTA, '2026-06-03'),
+    ]);
+    for (const rows of [businessAfterAccessAndEnterprise, [...businessAfterAccessAndEnterprise].reverse()]) {
+      expect(analyzeRows(rows).quotaBreakdown).toMatchObject({
+        access: [], business: ['test-user-one'], enterprise: [], mixed: false, suggestedPlan: 'business',
+      });
+      const billing = ingestRows(rows).outputs.billing as BillingArtifacts;
+      expect(billing.userMap.get('test-user-one')?.quotaValue).toBe(PRICING.BUSINESS_AI_CREDIT_QUOTA);
+    }
   });
 });

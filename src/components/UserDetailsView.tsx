@@ -5,9 +5,8 @@ import { Banner } from '@primer/react';
 
 import { UserDetailsHeader } from '@/components/UserDetailsHeader';
 import { UserConsumptionMetrics } from '@/components/UserConsumptionMetrics';
-import { TOKEN_COLUMNS } from '@/components/TokenValue';
+import { IMAGE_TOKEN_COLUMNS, TOKEN_COLUMNS, TokenValue } from '@/components/TokenValue';
 import { DailyConsumptionChart } from '@/components/charts/DailyConsumptionChart';
-import { PRICING } from '@/constants/pricing';
 import { AnalysisContext, useAnalysisContext } from '@/context/AnalysisContext';
 import { selectUserDetails, type UserDetailResult } from '@/utils/ingestion/DetailPagesAggregator';
 import { UserDailyStackedChart } from '@/components/charts/UserDailyStackedChart';
@@ -166,6 +165,7 @@ export function UserDetailsContent({
   const showAicGross = false;
   const showTokens = analysisCtx?.tokenArtifacts !== null && tokens.hasAnyTokenData;
   const userTokenTotals = showTokens ? tokens.totals : null;
+  const hasImageTokens = IMAGE_TOKEN_COLUMNS.some(({ field }) => (userTokenTotals?.reportedRows[field] ?? 0) > 0);
   const totalReportedTokens = userTokenTotals
     ? TOKEN_BREAKDOWN_COLUMNS.reduce((total, { field }) => total + (userTokenTotals[field] ?? 0), 0)
     : 0;
@@ -174,25 +174,11 @@ export function UserDetailsContent({
   const productCosts = hasBillingData ? details.productCosts : [];
   const costCenterCosts = hasBillingData ? details.costCenterCosts : [];
 
-  const planInfo = {
-    business: { name: 'Copilot Business', monthlyQuota: PRICING.BUSINESS_AI_CREDIT_QUOTA },
-    enterprise: { name: 'Copilot Enterprise', monthlyQuota: PRICING.ENTERPRISE_AI_CREDIT_QUOTA },
-  };
-
-  const userActualPlan = useMemo(() => {
-    if (effectiveUserQuotaValue === 'unknown') {
-      return 'unknown';
-    }
-    const tier = getQuotaTier(effectiveUserQuotaValue);
-    if (tier === 'business') {
-      return 'business';
-    }
-    if (tier === 'enterprise') {
-      return 'enterprise';
-    }
-
-    return effectiveUserQuotaValue < 650 ? 'business' : 'enterprise';
-  }, [effectiveUserQuotaValue]);
+  const userActualPlan = getQuotaTier(effectiveUserQuotaValue);
+  const planName = userActualPlan === 'access' ? 'Copilot access'
+    : userActualPlan === 'business' ? 'Copilot Business'
+      : userActualPlan === 'enterprise' ? 'Copilot Enterprise' : 'Unknown';
+  const showIncludedCredits = userActualPlan !== 'access';
 
   const headerSummary = useMemo(
     () => {
@@ -219,12 +205,9 @@ export function UserDetailsContent({
       <UserDetailsHeader
         user={user}
         userId={effectiveUserAggregate?.userId}
-        planName={
-          userActualPlan === 'unknown'
-            ? 'Unknown'
-            : planInfo[userActualPlan as 'business' | 'enterprise'].name
-        }
+        planName={planName}
         summary={headerSummary}
+        showIncluded={showIncludedCredits}
         onBack={onBack}
         onCopyUser={handleCopyUser}
       />
@@ -239,7 +222,7 @@ export function UserDetailsContent({
               Token usage by type
             </h3>
             <p className="text-xs text-(--fgColor-muted) mt-1">
-              Reported token counts only.
+              Reported token counts only. {hasImageTokens && 'Image counts are shown separately and may overlap other types.'}
             </p>
           </div>
           <div className="p-5">
@@ -279,6 +262,19 @@ export function UserDetailsContent({
                 );
               })}
             </div>
+            {hasImageTokens && (
+              <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2">
+                {IMAGE_TOKEN_COLUMNS.map(({ field, label, color }) => (
+                  <div key={field} className="inline-flex items-center gap-2 text-sm">
+                    <span aria-hidden="true" className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: color }} />
+                    <span className="text-(--fgColor-muted)">{label.replace(/ Tokens$/, '')}</span>
+                    <span className="font-mono tabular-nums text-(--fgColor-default)">
+                      <TokenValue field={field} totals={userTokenTotals} />
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </section>
       )}
@@ -299,7 +295,9 @@ export function UserDetailsContent({
                     <th className="px-5 py-3 text-right text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">AI Credits Gross</th>
                   )}
                   <th className="px-5 py-3 text-right text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">{userCostLabels.gross}</th>
-                  <th className="px-5 py-3 text-right text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">{userCostLabels.discount}</th>
+                  {showIncludedCredits && (
+                    <th className="px-5 py-3 text-right text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">{userCostLabels.discount}</th>
+                  )}
                   <th className="px-5 py-3 text-right text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">{userCostLabels.net}</th>
                 </tr>
               </thead>
@@ -312,7 +310,9 @@ export function UserDetailsContent({
                       <td className="px-5 py-3 text-sm text-(--fgColor-muted) text-right font-mono">{formatCurrency(costCenter.aicGrossAmount)}</td>
                     )}
                     <td className="px-5 py-3 text-sm text-(--fgColor-muted) text-right font-mono">{formatCurrency(costCenter.gross)}</td>
-                    <td className="px-5 py-3 text-sm text-(--fgColor-success) text-right font-mono">-{formatCurrency(costCenter.discount)}</td>
+                    {showIncludedCredits && (
+                      <td className="px-5 py-3 text-sm text-(--fgColor-success) text-right font-mono">-{formatCurrency(costCenter.discount)}</td>
+                    )}
                     <td className="px-5 py-3 text-sm font-semibold text-(--fgColor-default) text-right font-mono">{formatCurrency(costCenter.net)}</td>
                   </tr>
                 ))}
@@ -338,7 +338,9 @@ export function UserDetailsContent({
                     <th className="px-5 py-3 text-right text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">AI Credits Gross</th>
                   )}
                   <th className="px-5 py-3 text-right text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">{userCostLabels.gross}</th>
-                  <th className="px-5 py-3 text-right text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">{userCostLabels.discount}</th>
+                  {showIncludedCredits && (
+                    <th className="px-5 py-3 text-right text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">{userCostLabels.discount}</th>
+                  )}
                   <th className="px-5 py-3 text-right text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">{userCostLabels.net}</th>
                 </tr>
               </thead>
@@ -351,7 +353,9 @@ export function UserDetailsContent({
                       <td className="px-5 py-3 text-sm text-(--fgColor-muted) text-right font-mono">{formatCurrency(product.aicGrossAmount)}</td>
                     )}
                     <td className="px-5 py-3 text-sm text-(--fgColor-muted) text-right font-mono">{formatCurrency(product.gross)}</td>
-                    <td className="px-5 py-3 text-sm text-(--fgColor-success) text-right font-mono">-{formatCurrency(product.discount)}</td>
+                    {showIncludedCredits && (
+                      <td className="px-5 py-3 text-sm text-(--fgColor-success) text-right font-mono">-{formatCurrency(product.discount)}</td>
+                    )}
                     <td className="px-5 py-3 text-sm font-semibold text-(--fgColor-default) text-right font-mono">{formatCurrency(product.net)}</td>
                   </tr>
                 ))}
@@ -365,11 +369,13 @@ export function UserDetailsContent({
         <section aria-labelledby="user-daily-consumption-title" className="bg-(--bgColor-default) border border-(--borderColor-default) rounded-md overflow-hidden min-h-[20rem]">
           <div className="px-5 py-4 border-b border-(--borderColor-default)">
             <h3 id="user-daily-consumption-title" className="text-sm font-medium text-(--fgColor-default)">Daily Consumption</h3>
-            <p className="text-xs text-(--fgColor-muted) mt-1">Included and additional usage by day in USD</p>
+            <p className="text-xs text-(--fgColor-muted) mt-1">
+              {showIncludedCredits ? 'Included and additional usage by day in USD' : 'Additional usage by day in USD'}
+            </p>
           </div>
           <div className="p-5">
             <div className="h-72 sm:h-96 2xl:h-[28rem] w-full">
-              <DailyConsumptionChart data={dailyConsumption} />
+              <DailyConsumptionChart data={dailyConsumption} showIncluded={showIncludedCredits} />
             </div>
           </div>
         </section>
@@ -464,7 +470,9 @@ export function UserDetailsContent({
                   {hasBillingData && (
                     <>
                       <th className="px-5 py-3 text-right text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted) whitespace-nowrap">{userCostLabels.gross}</th>
-                      <th className="px-5 py-3 text-right text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted) whitespace-nowrap">{userCostLabels.discountSummary}</th>
+                      {showIncludedCredits && (
+                    <th className="px-5 py-3 text-right text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted) whitespace-nowrap">{userCostLabels.discountSummary}</th>
+                  )}
                       <th className="px-5 py-3 text-right text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted) whitespace-nowrap">{userCostLabels.netSummary}</th>
                     </>
                   )}
@@ -511,7 +519,9 @@ export function UserDetailsContent({
                     {hasBillingData && (
                       <>
                         <td className="px-5 py-3 text-sm font-mono text-(--fgColor-muted) text-right">{formatCurrency(row.gross)}</td>
-                        <td className="px-5 py-3 text-sm font-mono text-(--fgColor-success) text-right">-{formatCurrency(row.discount)}</td>
+                        {showIncludedCredits && (
+                          <td className="px-5 py-3 text-sm font-mono text-(--fgColor-success) text-right">-{formatCurrency(row.discount)}</td>
+                        )}
                         <td className="px-5 py-3 text-sm font-mono font-semibold text-(--fgColor-default) text-right">{formatCurrency(row.net)}</td>
                       </>
                     )}
