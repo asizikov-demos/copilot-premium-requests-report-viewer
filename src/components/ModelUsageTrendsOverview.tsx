@@ -6,7 +6,7 @@ import { DailyConsumptionTable } from '@/components/DailyConsumptionTable';
 import { useAnalysisContext } from '@/context/AnalysisContext';
 import { ModelBucketDistributionCharts } from '@/components/charts/ModelBucketDistributionCharts';
 import { ModelDailyStackedChart } from '@/components/charts/ModelDailyStackedChart';
-import { formatCurrency } from '@/utils/formatters';
+import { formatCurrency, formatDecimalQuantity } from '@/utils/formatters';
 import { buildDailyModelUsageFromArtifacts } from '@/utils/ingestion/analytics';
 import { generateModelColors } from '@/utils/modelColors';
 
@@ -112,7 +112,7 @@ export function ModelUsageTrendsOverview() {
                     <td className="px-5 py-3 text-sm font-mono text-(--fgColor-muted)">#{index + 1}</td>
                     <td className="px-5 py-3 text-sm font-medium text-(--fgColor-default)">{row.model}</td>
                     <td className="px-5 py-3 text-sm font-mono font-semibold text-(--fgColor-default) text-right">
-                      {row.aicQuantity.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      {formatDecimalQuantity(row.aicQuantity)}
                     </td>
                     <td className="px-5 py-3 text-sm font-mono text-(--fgColor-muted) text-right">{formatCurrency(row.aicGrossAmount)}</td>
                     <td className="px-5 py-3 text-sm font-mono text-(--fgColor-muted) text-right">{row.share.toFixed(1)}%</td>

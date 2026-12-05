@@ -5,6 +5,7 @@ import { DataAnalysis } from '@/components/DataAnalysis';
 import { PRICING } from '@/constants/pricing';
 import type { CSVData } from '@/types/csv';
 import type { DailyConsumptionDatum } from '@/utils/dailyConsumption';
+import { formatDecimalQuantity } from '@/utils/formatters';
 import {
   normalizeRow,
 } from '@/utils/ingestion';
@@ -97,6 +98,31 @@ function makeUsageBasedRows(): CSVData[] {
 }
 
 describe('DataAnalysis billing summary', () => {
+  it('formats overview and top-model AI Credits with the shared quantity formatter', () => {
+    const quantity = 1234.567;
+    const ingestionResult = createIngestionResultFromRawRows([
+      makeBillingRow({
+        model: 'test-model-one',
+        quantity: String(quantity),
+        unit_type: 'ai-credits',
+        gross_amount: '12.35',
+        discount_amount: '0',
+        net_amount: '12.35',
+      }),
+    ]);
+    render(<DataAnalysis ingestionResult={ingestionResult} filename="test-report.csv" onReset={jest.fn()} />);
+
+    const formattedQuantity = formatDecimalQuantity(quantity);
+    const billingCard = screen.getByText('Current Billing').parentElement;
+    expect(billingCard).not.toBeNull();
+    expect(within(billingCard as HTMLElement).getByText(`${formattedQuantity} AI Credits`)).toBeInTheDocument();
+    expect(screen.getByText(`Total: ${formattedQuantity} AI Credits`)).toBeInTheDocument();
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'Models' })[0]);
+    const topModels = within(screen.getByRole('table', { name: 'Top AI Credits models' }));
+    expect(topModels.getByText(formattedQuantity)).toBeInTheDocument();
+  });
+
   it('renders model totals, row counts, and navigation from aggregates without retained rows', () => {
     const ingestionResult = createIngestionResultFromRawRows(makeAicRows());
     render(<DataAnalysis ingestionResult={ingestionResult} filename="test-report.csv" onReset={jest.fn()} />);
