@@ -21,7 +21,7 @@ import { AnalysisProvider, useAnalysisContext } from '@/context/AnalysisContext'
 import { getBillingCostLabels } from '@/utils/billingLabels';
 import { aggregateAutoModeSavings } from '@/utils/autoModeSavings';
 import { aggregateDailyConsumption } from '@/utils/dailyConsumption';
-import { formatCurrency } from '@/utils/formatters';
+import { formatCurrency, formatDecimalQuantity } from '@/utils/formatters';
 import { getModelColor } from '@/utils/modelColors';
 import { aggregateProductCosts } from '@/utils/productCosts';
 
@@ -165,7 +165,7 @@ function DataAnalysisInner() {
   const modelChartTotal = modelRows.reduce((sum, model) => sum + model.credits, 0);
   const modelChartTitle = 'AI Credits by Model';
   const modelChartUnitLabel = 'AI Credits';
-  const modelChartTotalDisplay = modelChartTotal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const modelChartTotalDisplay = formatDecimalQuantity(modelChartTotal);
 
   const productCosts = useMemo(() => aggregateProductCosts(modelDailyArtifacts.productCosts), [modelDailyArtifacts]);
   const dailyConsumption = useMemo(
@@ -299,7 +299,7 @@ function DataAnalysisInner() {
                       {formatCurrency(aggregatedCosts.net)}
                     </p>
                     <p className="text-sm text-(--fgColor-muted) text-center mt-1">
-                      {modelChartTotal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} AI Credits
+                      {modelChartTotalDisplay} AI Credits
                     </p>
                     <p className="text-xs text-(--fgColor-muted) text-center mt-0.5">
                       {unitCostLabel}
