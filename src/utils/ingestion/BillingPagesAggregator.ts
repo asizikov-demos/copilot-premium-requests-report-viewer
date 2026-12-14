@@ -6,7 +6,7 @@ import { classifyProductCategory, type ProductCategory } from '@/utils/productCl
 
 import {
   getSpecialUsageBucketLabel, UNASSIGNED_BILLING_GROUP,
-  getUserIdentityKey,
+  getUserIdentityKey, hasUserAttribution,
   type Aggregator, type AggregatorContext, type NormalizedRow,
 } from './types';
 
@@ -20,6 +20,7 @@ export interface AgentBillingTotals {
   user: string;
   userKey?: string;
   userId?: string;
+  appClientId?: string;
   quantity: number;
   gross: number;
   included: number;
@@ -54,7 +55,7 @@ export class BillingPagesAggregator implements Aggregator<BillingPagesArtifacts>
         credits: 0, products: createEmptyProductCostMap(), users: new Set<string>(),
       };
       group.credits += row.quantity;
-      if (!row.isUnattributedUsage) group.users.add(getUserIdentityKey(row));
+      if (hasUserAttribution(row)) group.users.add(getUserIdentityKey(row));
       accumulateProductCost(group.products, row);
       groups.set(name, group);
     }
@@ -68,6 +69,7 @@ export class BillingPagesAggregator implements Aggregator<BillingPagesArtifacts>
       user,
       ...(!row.usageBucket && row.userKey ? { userKey: row.userKey } : {}),
       ...(!row.usageBucket && row.userId ? { userId: row.userId } : {}),
+      ...(row.app_client_id ? { appClientId: row.app_client_id } : {}),
       quantity: 0, gross: 0, included: 0, additional: 0,
     };
     if (totals.userId && totals.user === totals.userId && row.user !== row.userId) {

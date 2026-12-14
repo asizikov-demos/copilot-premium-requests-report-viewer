@@ -41,6 +41,7 @@ export function useArtifactAnalysis({ usageArtifacts, quotaArtifacts, dailyBucke
       user: u.user,
       ...(u.userKey ? { userKey: u.userKey } : {}),
       ...(u.userId ? { userId: u.userId } : {}),
+      ...(u.appClientId ? { appClientId: u.appClientId, reportedUsernames: u.reportedUsernames, reportedUserIds: u.reportedUserIds } : {}),
       totalCredits: u.totalCredits,
       modelBreakdown: u.modelBreakdown,
       organization: u.organization,

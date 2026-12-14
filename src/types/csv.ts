@@ -2,7 +2,7 @@
 // Uses daily date (YYYY-MM-DD) & additional commercial + cost fields.
 export interface CSVData {
   date: string; // Source billing date, normalized to a UTC day without local conversion
-  username: string;
+  username?: string;
   user_id?: string;
   product?: string;
   sku?: string;

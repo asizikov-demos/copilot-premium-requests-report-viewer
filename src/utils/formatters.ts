@@ -10,6 +10,10 @@ export function formatPercentageOneDecimal(value: number): string {
   return `${value.toFixed(1)}%`;
 }
 
+export function formatUsageAccount({ user, appClientId }: { user: string; appClientId?: string }): string {
+  return appClientId === undefined ? user : `GitHub App: ${appClientId}`;
+}
+
 export function formatUtcDateLabel(dateKey: string): string {
   return new Intl.DateTimeFormat(undefined, {
     month: 'short',

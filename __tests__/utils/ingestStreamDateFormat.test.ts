@@ -1,8 +1,15 @@
 import { PRICING } from '@/constants/pricing';
+import { selectBillingGroupDetails, selectUserDetails, type DetailPagesArtifacts } from '@/utils/ingestion/DetailPagesAggregator';
+import type { BillingPagesArtifacts } from '@/utils/ingestion/BillingPagesAggregator';
+import type { ModelDailyArtifacts } from '@/utils/ingestion/ModelDailyAggregator';
+import { analyzeCodeReviewAdoptionFromArtifacts, buildFeatureUtilizationFromArtifacts } from '@/utils/ingestion/analytics';
 import { ingestStream } from '@/utils/ingestion/orchestrator';
-import type { Aggregator, IngestionResult, NormalizedRow } from '@/utils/ingestion/types';
+import { createAggregators } from '@/utils/ingestion/registry';
+import { REPORT_AGGREGATOR_IDS } from '@/utils/ingestion/streamFile';
+import type {
+  Aggregator, BillingArtifacts, FeatureUsageArtifacts, IngestionResult, NormalizedRow, QuotaArtifacts, TokenArtifacts, UsageArtifacts,
+} from '@/utils/ingestion/types';
 import { TokenAggregator } from '@/utils/ingestion/TokenAggregator';
-import type { TokenArtifacts } from '@/utils/ingestion/types';
 
 interface FileLikeChunk {
   content: string;
@@ -137,9 +144,89 @@ describe('ingestStream date format normalization', () => {
     expect(result.warnings).toEqual([]);
     expect(rows[0]).toMatchObject({
       app_client_id: 'test-client',
+      userKey: 'app_client_id:test-client',
+      reportedUsername: 'test-user-one',
       image_input: '3',
       image_output: '4',
     });
+  });
+
+  it('streams distinct app accounts without changing user, quota, or reported billing totals', async () => {
+    const businessQuota = PRICING.BUSINESS_AI_CREDIT_QUOTA;
+    const csv = [
+      'date,username,user_id,app_client_id,model,sku,quantity,organization,cost_center_name,total_monthly_quota,gross_amount,discount_amount,net_amount,input',
+      '2026-07-01,test-user-one,test-id-one,test-app-one,Code Review model,copilot_ai_credit,3,test-org-one,test-cost-center-one,0,1.25,0.25,0.75,100',
+      '2026-07-02,,,test-app-one,Code Review model,copilot_ai_credit,4,test-org-one,test-cost-center-one,,,,,25',
+      '2026-07-02,,,test-app-two,Code Review model,copilot_ai_credit,5,test-org-one,test-cost-center-one,,,,,',
+      `2026-07-01,test-user-one,test-id-one,,Code Review model,copilot_ai_credit,2,test-org-one,test-cost-center-one,${businessQuota},0.5,0.5,0,10`,
+      `2026-07-02,app_client_id:test-app-one,,,test-model-one,copilot_ai_credit,1,test-org-one,test-cost-center-one,${businessQuota},,,,`,
+    ].join('\n');
+    const { outputs, rowsProcessed, warnings } = await ingestCsv(csv, createAggregators(REPORT_AGGREGATOR_IDS), 120);
+    const appKey = 'app_client_id:test-app-one';
+    const otherAppKey = 'app_client_id:test-app-two';
+    const humanKey = 'user_id:test-id-one';
+    const reservedNameKey = 'username:app_client_id:test-app-one';
+    const usage = outputs.usage as UsageArtifacts;
+    const billing = outputs.billing as BillingArtifacts;
+    const quota = outputs.quota as QuotaArtifacts;
+    const details = outputs.detailPages as DetailPagesArtifacts;
+    const billingPages = outputs.billingPages as BillingPagesArtifacts;
+    const modelDaily = outputs.modelDaily as ModelDailyArtifacts;
+    const tokens = outputs.tokens as TokenArtifacts;
+    const featureUsage = outputs.featureUsage as FeatureUsageArtifacts;
+
+    expect(rowsProcessed).toBe(5);
+    expect(warnings).toEqual([]);
+    expect(usage.userCount).toBe(2);
+    expect(usage.users).toEqual([
+      expect.objectContaining({ userKey: appKey, appClientId: 'test-app-one', reportedUsernames: ['test-user-one'], reportedUserIds: ['test-id-one'], totalCredits: 7 }),
+      expect.objectContaining({ userKey: otherAppKey, appClientId: 'test-app-two', totalCredits: 5 }),
+      expect.objectContaining({ userKey: humanKey, userId: 'test-id-one', totalCredits: 2 }),
+      expect.objectContaining({ userKey: reservedNameKey, totalCredits: 1 }),
+    ]);
+    expect(usage.modelTotals).toEqual({ 'Code Review model': 14, 'test-model-one': 1 });
+    expect(usage.specialBuckets).toEqual([]);
+    expect(quota.quotaByUser).toEqual(new Map([[humanKey, businessQuota], [reservedNameKey, businessQuota]]));
+    expect(billing.userMap.get(appKey)).toMatchObject({ appClientId: 'test-app-one', quantity: 7, gross: 1.25, discount: 0.25, net: 0.75 });
+    expect(billing.userMap.get(appKey)).not.toHaveProperty('quotaValue');
+    expect(billing.userMap.get(otherAppKey)).not.toHaveProperty('net');
+    expect(billing.totals).toMatchObject({ aicQuantity: 15, gross: 1.75, discount: 0.75, net: 0.75 });
+    expect(tokens.totals.inputTokens).toBe(135);
+    const appDetails = selectUserDetails(details, appKey);
+    expect(appDetails.tokens.totals.inputTokens).toBe(125);
+    expect(appDetails.details.consumption.credits.quantity).toBe(7);
+    for (const [kind, group] of [['organization', 'test-org-one'], ['costCenter', 'test-cost-center-one']] as const) {
+      const groups = kind === 'organization' ? billingPages.organizations : billingPages.costCenters;
+      expect(groups.get(group)?.users).toEqual(new Set([humanKey, reservedNameKey]));
+      const { details: groupDetails } = selectBillingGroupDetails(details, kind, group);
+      expect(groupDetails.totals).toMatchObject({ quantity: 15, net: 0.75 });
+      expect(groupDetails.userRows).toEqual(expect.arrayContaining([
+        expect.objectContaining({ appClientId: 'test-app-one', net: 0.75 }),
+        expect.objectContaining({ appClientId: 'test-app-two', quantity: 5 }),
+      ]));
+    }
+    expect(billingPages.codeReview.get(appKey)).toMatchObject({ appClientId: 'test-app-one', additional: 0.75 });
+    expect(modelDaily.appUsageByModel?.get('Code Review model')?.get('test-app-two')).toEqual({ quantity: 5 });
+    expect(modelDaily.commercialByDay.get('2026-07-02')?.get('Code Review model')).toEqual({ grossAmount: 0, additionalUsage: 0 });
+    expect(analyzeCodeReviewAdoptionFromArtifacts(usage, quota)).toMatchObject({
+      totalUsers: 1, totalUniqueUsers: 2, totalCodeReviewCredits: 14, adoptionRate: 50,
+    });
+    expect(buildFeatureUtilizationFromArtifacts(featureUsage).codeReview).toEqual({
+      userCount: 1, totalCredits: 14, averagePerUser: 2,
+    });
+  });
+
+  it('accepts app-attributed rows with no username column and preserves the client ID as text', async () => {
+    const clientId = '0009007199254740993';
+    const result = await ingestCsv([
+      'date,sku,model,quantity,app_client_id',
+      `2026-07-01,copilot_ai_credit,test-model-one,2,${clientId}`,
+    ].join('\n'));
+
+    expect(result.rowsProcessed).toBe(1);
+    expect(result.outputs.capturedRows).toEqual([
+      expect.objectContaining({ app_client_id: clientId, userKey: `app_client_id:${clientId}`, isUnattributedUsage: false }),
+    ]);
   });
 
   it('skips legacy request rows in a mixed export while completing with only AI credits', async () => {

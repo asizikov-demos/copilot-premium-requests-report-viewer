@@ -56,6 +56,8 @@ export function CodingAgentOverview({
     return buildAgentBillingRows(billingPagesArtifacts.codeReview);
   }, [billingPagesArtifacts]);
   const showCosts = billingArtifacts?.hasAnyBillingData ?? false;
+  const hasCodingAgentApps = codingAgentTableRows.some((row) => row.appClientId !== undefined);
+  const hasCodeReviewApps = codeReviewTableRows.some((row) => row.appClientId !== undefined);
 
   return (
     <div className="space-y-6">
@@ -95,7 +97,7 @@ export function CodingAgentOverview({
       {/* Users Table */}
       {(!isMobile || !showChart) && (
         <AgentUsersTable
-          tableTitle="Agent Users"
+          tableTitle={hasCodingAgentApps ? 'Agent Users and Apps' : 'Agent Users'}
           rows={codingAgentTableRows}
           showCosts={showCosts}
           quantityColumnLabel={quantityColumnLabel}
@@ -104,7 +106,7 @@ export function CodingAgentOverview({
       )}
 
       {/* Code Review Section */}
-      {codeReviewAnalysis.users.length > 0 && (
+      {(codeReviewAnalysis.users.length > 0 || hasCodeReviewApps) && (
         <>
           <div className="pt-4">
             <h2 className="text-2xl font-semibold tracking-tight text-(--fgColor-default)">Copilot Code Review Agent Adoption</h2>
@@ -133,7 +135,7 @@ export function CodingAgentOverview({
           {/* Code Review Users Table */}
           {(!isMobile || !showChart) && (
             <AgentUsersTable
-              tableTitle="Code Review Users"
+              tableTitle={hasCodeReviewApps ? 'Code Review Users and Apps' : 'Code Review Users'}
               rows={codeReviewTableRows}
               showCosts={showCosts}
               quantityColumnLabel={quantityColumnLabel}

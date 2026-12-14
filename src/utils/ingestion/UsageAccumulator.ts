@@ -1,5 +1,6 @@
 import {
   getSpecialUsageBucketLabel,
+  type NormalizedRow,
   type SpecialUsageBucketAggregate,
   type SpecialUsageBucketKey,
   type UsageArtifacts,
@@ -7,25 +8,18 @@ import {
 } from './types';
 import { isCodingAgentModel } from '@/utils/productClassification';
 
-interface UsageAccumulationRow {
-  user: string;
-  userKey?: string;
-  userId?: string;
-  model: string;
-  sku?: string;
-  quantity: number;
-  billingQuantity?: number;
-  usageUnit?: 'ai_credit' | 'unknown';
-  organization?: string;
-  costCenter?: string;
-  isUnattributedUsage?: boolean;
-  usageBucket?: SpecialUsageBucketKey;
-}
+type UsageAccumulationRow = Pick<NormalizedRow,
+  'user' | 'userKey' | 'userId' | 'app_client_id' | 'reportedUsername' | 'reportedUserId' |
+  'model' | 'sku' | 'quantity' | 'organization' | 'costCenter' | 'isUnattributedUsage' | 'usageBucket'
+>;
 
 interface UserMetadata {
   user: string;
   userKey?: string;
   userId?: string;
+  appClientId?: string;
+  reportedUsernames?: Set<string>;
+  reportedUserIds?: Set<string>;
   organization?: string;
   costCenter?: string;
   costCenters: Set<string>;
@@ -110,12 +104,14 @@ export class UsageAccumulator {
     }
 
     const metadata = this.userMetadata.get(userKey) ?? {
-      user, userKey: row.userKey, userId, costCenters: new Set<string>(),
+      user, userKey: row.userKey, userId, appClientId: row.app_client_id, costCenters: new Set<string>(),
     };
     if (!metadata.user || (metadata.userId && metadata.user === metadata.userId && user !== userId)) {
       metadata.user = user;
     }
     metadata.userId ??= userId;
+    if (row.reportedUsername) (metadata.reportedUsernames ??= new Set()).add(row.reportedUsername);
+    if (row.reportedUserId) (metadata.reportedUserIds ??= new Set()).add(row.reportedUserId);
     if (!metadata.organization && organization) {
       metadata.organization = organization;
     }
@@ -132,6 +128,7 @@ export class UsageAccumulator {
 
   finalize(): UsageArtifacts {
     const users: UserAggregate[] = [];
+    let userCount = 0;
 
     for (const [userKey, totalCredits] of this.userTotals) {
       const modelMap = this.userModelTotals.get(userKey);
@@ -148,11 +145,15 @@ export class UsageAccumulator {
       }
       const metadata = this.userMetadata.get(userKey);
       const codingAgentModels = this.userCodingAgentModels.get(userKey);
+      if (metadata?.appClientId === undefined) userCount++;
 
       users.push({
         user: metadata?.user ?? userKey,
         ...(metadata?.userKey ? { userKey: metadata.userKey } : {}),
         ...(metadata?.userId ? { userId: metadata.userId } : {}),
+        ...(metadata?.appClientId ? { appClientId: metadata.appClientId } : {}),
+        ...(metadata?.reportedUsernames ? { reportedUsernames: [...metadata.reportedUsernames].sort() } : {}),
+        ...(metadata?.reportedUserIds ? { reportedUserIds: [...metadata.reportedUserIds].sort() } : {}),
         totalCredits,
         modelBreakdown,
         codingAgentCredits: this.userCodingAgentTotals.get(userKey),
@@ -170,7 +171,7 @@ export class UsageAccumulator {
     return {
       users,
       modelTotals: Object.fromEntries(this.modelTotals),
-      userCount: this.userTotals.size,
+      userCount,
       modelCount: this.modelTotals.size,
       organizations: Array.from(this.organizations).sort((left, right) => left.localeCompare(right)),
       costCenters: Array.from(this.costCenters).sort((left, right) => left.localeCompare(right)),

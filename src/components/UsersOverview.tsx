@@ -9,7 +9,7 @@ import { getBillingCostLabels } from '@/utils/billingLabels';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { useSortableTable } from '@/hooks/useSortableTable';
 import type { UserSummary } from '@/utils/analytics';
-import { formatCurrency } from '@/utils/formatters';
+import { formatCurrency, formatUsageAccount } from '@/utils/formatters';
 import {
   BillingArtifacts,
   getUserQuota,
@@ -70,6 +70,8 @@ export function UsersOverview({ userData, dailyCumulativeData, quotaArtifacts, u
   type ColumnKey = 'plan' | 'totalCredits' | 'aicGrossAmount' | 'gross' | 'discount' | 'net';
 
   const userCosts = billingArtifacts?.userMap;
+  const hasApps = userData.some((user) => user.appClientId !== undefined);
+  const canShowChart = !hasApps || usageArtifacts.userCount > 0;
 
   const hasCosts = useMemo(() => {
     for (const costs of userCosts?.values() ?? []) {
@@ -147,8 +149,11 @@ export function UsersOverview({ userData, dailyCumulativeData, quotaArtifacts, u
     let accessUsers = 0;
     let businessUsers = 0;
     let enterpriseUsers = 0;
+    let totalUsers = 0;
 
     for (const user of userData) {
+      if (user.appClientId !== undefined) continue;
+      totalUsers++;
       const quota = getUserQuota(quotaArtifacts, getUserKey(user));
       const tier = getQuotaTier(quota);
       if (tier === 'access') {
@@ -160,7 +165,6 @@ export function UsersOverview({ userData, dailyCumulativeData, quotaArtifacts, u
       }
     }
 
-    const totalUsers = userData.length;
     return {
       accessUsers,
       businessUsers,
@@ -185,7 +189,10 @@ export function UsersOverview({ userData, dailyCumulativeData, quotaArtifacts, u
   const filteredUserData = useMemo(() => (
     userData.filter((user) => {
       const query = searchQuery.toLowerCase();
-      const matchesSearch = query === '' || user.user.toLowerCase().includes(query) || user.userId?.toLowerCase().includes(query);
+      const matchesSearch = query === '' || formatUsageAccount(user).toLowerCase().includes(query)
+        || user.userId?.toLowerCase().includes(query)
+        || user.reportedUsernames?.some((name) => name.toLowerCase().includes(query))
+        || user.reportedUserIds?.some((id) => id.toLowerCase().includes(query));
       const matchesOrganization = effectiveSelectedOrganization === ALL_FILTERS_VALUE || user.organization === effectiveSelectedOrganization;
       const userCostCenters = user.costCenters ?? (user.costCenter ? [user.costCenter] : []);
       const matchesCostCenter = effectiveSelectedCostCenter === ALL_FILTERS_VALUE
@@ -211,7 +218,7 @@ export function UsersOverview({ userData, dailyCumulativeData, quotaArtifacts, u
   });
   
   const chartUsers = useMemo(() => {
-    return filteredUserData.map(getUserKey);
+    return filteredUserData.filter((user) => user.appClientId === undefined).map(getUserKey);
   }, [filteredUserData]);
 
   const heatmapTitle = `User Consumption Density Over Time (${chartUsers.length} users)`;
@@ -252,7 +259,7 @@ export function UsersOverview({ userData, dailyCumulativeData, quotaArtifacts, u
         </div>
 
         <div className="flex flex-col sm:flex-row gap-2">
-          {isMobile && (
+          {isMobile && canShowChart && (
             <Button size="small" onClick={() => setShowChart(!showChart)}>
               {showChart ? 'Show Table' : 'Show Chart'}
             </Button>
@@ -303,14 +310,14 @@ export function UsersOverview({ userData, dailyCumulativeData, quotaArtifacts, u
       {/* Filters */}
       <div className="flex flex-col lg:flex-row lg:items-end gap-3">
         <FormControl>
-          <FormControl.Label>Search users</FormControl.Label>
+          <FormControl.Label>{hasApps ? 'Search users and apps' : 'Search users'}</FormControl.Label>
           <TextInput
             block
             size="large"
             leadingVisual={SearchIcon}
             value={searchQuery}
             onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(0); }}
-            placeholder="Filter by username..."
+            placeholder={hasApps ? 'Filter by user or app client ID...' : 'Filter by username...'}
             className="min-w-56"
           />
         </FormControl>
@@ -369,7 +376,7 @@ export function UsersOverview({ userData, dailyCumulativeData, quotaArtifacts, u
       </div>
 
       {/* AI Credits Consumption Card */}
-      {(!isMobile || showChart) && (
+      {canShowChart && (!isMobile || showChart) && (
         <div className="bg-(--bgColor-default) border border-(--borderColor-default) rounded-md overflow-hidden">
           <div className="px-5 py-4 border-b border-(--borderColor-default)">
             <div className="flex justify-between items-center">
@@ -408,12 +415,12 @@ export function UsersOverview({ userData, dailyCumulativeData, quotaArtifacts, u
       )}
 
       {/* Users Table Card */}
-      {(!isMobile || !showChart) && (
+      {(!isMobile || !showChart || !canShowChart) && (
         <div className="bg-(--bgColor-default) border border-(--borderColor-default) rounded-md overflow-hidden">
           <div className="px-5 py-4 border-b border-(--borderColor-default)">
-            <h3 className="text-sm font-medium text-(--fgColor-default)">Users</h3>
+            <h3 className="text-sm font-medium text-(--fgColor-default)">{hasApps ? 'Users and apps' : 'Users'}</h3>
             <p className="text-xs text-(--fgColor-muted) mt-0.5">
-              Showing {filteredUserData.length} of {userData.length} users
+              Showing {filteredUserData.length} of {userData.length} {hasApps ? 'users and apps' : 'users'}
             </p>
           </div>
 
@@ -424,7 +431,7 @@ export function UsersOverview({ userData, dailyCumulativeData, quotaArtifacts, u
                 const userKey = getUserKey(user);
                 const credits = userCredits.get(userKey) ?? user.totalCredits;
                 const costs = userCosts?.get(userKey);
-                const planDisplay = getUserPlanDisplayName(userKey);
+                const planDisplay = user.appClientId === undefined ? getUserPlanDisplayName(userKey) : '—';
 
                 return (
                 <button
@@ -434,7 +441,7 @@ export function UsersOverview({ userData, dailyCumulativeData, quotaArtifacts, u
                 >
                   <div className="flex justify-between items-start mb-1">
                     <span className="font-medium text-(--fgColor-default) truncate flex-1 mr-2">
-                      {user.user}
+                      {formatUsageAccount(user)}
                     </span>
                     <span className="text-sm font-mono text-(--fgColor-default)">
                       {credits.toFixed(1)}
@@ -465,7 +472,7 @@ export function UsersOverview({ userData, dailyCumulativeData, quotaArtifacts, u
 
           {/* Desktop Table */}
           <div className="hidden sm:block overflow-auto">
-            <table className="min-w-full" aria-label="Users">
+            <table className="min-w-full" aria-label={hasApps ? 'Users and apps' : 'Users'}>
             <thead className="bg-(--bgColor-muted) sticky top-0 z-20">
               <tr>
                 <th scope="col" className="px-4 py-3 text-left text-xs font-semibold text-(--fgColor-muted) uppercase tracking-[0.05em] bg-(--bgColor-muted) sticky left-0 z-30 min-w-40 border-r border-(--borderColor-default)">
@@ -516,7 +523,8 @@ export function UsersOverview({ userData, dailyCumulativeData, quotaArtifacts, u
               {paginatedUserData.map((user) => {
                 const userKey = getUserKey(user);
                 const credits = userCredits.get(userKey) ?? user.totalCredits;
-                const planDisplay = getUserPlanDisplayName(userKey);
+                const planDisplay = user.appClientId === undefined ? getUserPlanDisplayName(userKey) : '—';
+                const accountName = formatUsageAccount(user);
 
                 return (
                 <tr key={userKey} className="group hover:bg-(--bgColor-muted) transition-colors duration-150">
@@ -525,9 +533,9 @@ export function UsersOverview({ userData, dailyCumulativeData, quotaArtifacts, u
                       as="button"
                       type="button"
                       onClick={() => setSelectedUser(userKey)}
-                      title={`View ${user.user}${user.userId ? ` (user ID ${user.userId})` : ''}'s details`}
+                      title={`View details for ${accountName}${user.userId ? ` (user ID ${user.userId})` : ''}`}
                     >
-                      {user.user}
+                      {accountName}
                     </Link>
                     {user.userId && (
                       <span className="ml-2 text-xs text-(--fgColor-muted)">ID: {user.userId}</span>
@@ -583,7 +591,7 @@ export function UsersOverview({ userData, dailyCumulativeData, quotaArtifacts, u
 
       {userData.length > 0 && filteredUserData.length === 0 && (
         <div className="bg-(--bgColor-default) border border-(--borderColor-default) rounded-md px-6 py-8 text-center text-(--fgColor-muted)">
-          No users match the current filters
+          No {hasApps ? 'users or apps' : 'users'} match the current filters
         </div>
       )}
     </div>

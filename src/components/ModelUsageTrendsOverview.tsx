@@ -1,11 +1,12 @@
 'use client';
 
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 
 import { DailyConsumptionTable } from '@/components/DailyConsumptionTable';
 import { useAnalysisContext } from '@/context/AnalysisContext';
 import { ModelBucketDistributionCharts } from '@/components/charts/ModelBucketDistributionCharts';
 import { ModelDailyStackedChart } from '@/components/charts/ModelDailyStackedChart';
+import { paginateRows, TablePagination } from '@/components/primitives/TablePagination';
 import { formatCurrency, formatDecimalQuantity } from '@/utils/formatters';
 import { buildDailyModelUsageFromArtifacts } from '@/utils/ingestion/analytics';
 import { generateModelColors } from '@/utils/modelColors';
@@ -24,6 +25,13 @@ export function ModelUsageTrendsOverview() {
     billingArtifacts,
     modelDailyArtifacts,
   } = useAnalysisContext();
+  const [appPage, setAppPage] = useState(0);
+  const appRows = useMemo(() => (
+    [...(modelDailyArtifacts.appUsageByModel ?? [])].flatMap(([model, apps]) =>
+      [...apps].map(([appClientId, usage]) => ({ model, appClientId, ...usage }))
+    ).sort((left, right) => right.quantity - left.quantity)
+  ), [modelDailyArtifacts.appUsageByModel]);
+  const { pageItems: appPageRows, activePage: activeAppPage } = paginateRows(appRows, appPage);
   const { data, models } = useMemo(() => {
     if (!dailyBucketsArtifacts) {
       return { data: [], models: [] as string[] };
@@ -122,6 +130,37 @@ export function ModelUsageTrendsOverview() {
             </table>
           </div>
         </div>
+      )}
+
+      {appRows.length > 0 && (
+        <section className="bg-(--bgColor-default) border border-(--borderColor-default) rounded-md overflow-hidden">
+          <div className="px-5 py-4 border-b border-(--borderColor-default)">
+            <h3 className="text-sm font-medium text-(--fgColor-default)">GitHub App Usage by Model</h3>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="min-w-full" aria-label="GitHub App usage by model">
+              <thead className="border-b border-(--borderColor-default) bg-(--bgColor-muted)">
+                <tr>
+                  <th scope="col" className="px-5 py-3 text-left text-xs font-semibold text-(--fgColor-muted)">App client ID</th>
+                  <th scope="col" className="px-5 py-3 text-left text-xs font-semibold text-(--fgColor-muted)">Model</th>
+                  <th scope="col" className="px-5 py-3 text-right text-xs font-semibold text-(--fgColor-muted)">AI Credits</th>
+                  <th scope="col" className="px-5 py-3 text-right text-xs font-semibold text-(--fgColor-muted)">Net amount</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-(--borderColor-default)">
+                {appPageRows.map(({ appClientId, model, quantity, net }) => (
+                  <tr key={JSON.stringify([appClientId, model])} className="hover:bg-(--bgColor-muted) transition-colors">
+                    <td className="px-5 py-3 text-sm font-mono text-(--fgColor-default)">{appClientId}</td>
+                    <td className="px-5 py-3 text-sm text-(--fgColor-default)">{model}</td>
+                    <td className="px-5 py-3 text-sm text-right font-mono tabular-nums">{formatDecimalQuantity(quantity)}</td>
+                    <td className="px-5 py-3 text-sm text-right font-mono tabular-nums">{net === undefined ? '—' : formatCurrency(net)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <TablePagination ariaLabel="GitHub App model usage pagination" currentPage={activeAppPage} itemCount={appRows.length} onPageChange={setAppPage} />
+        </section>
       )}
 
       <section aria-labelledby="model-usage-trends-chart-title" className="min-h-[20rem] overflow-hidden rounded-md border border-(--borderColor-default) bg-(--bgColor-default)">

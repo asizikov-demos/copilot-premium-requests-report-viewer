@@ -4,12 +4,13 @@ import React from 'react';
 
 import { paginateRows, TablePagination } from '@/components/primitives/TablePagination';
 import type { BillingCostLabels } from '@/utils/billingLabels';
-import { formatCurrency, formatDecimalQuantity } from '@/utils/formatters';
+import { formatCurrency, formatDecimalQuantity, formatUsageAccount } from '@/utils/formatters';
 
 export interface AgentUsageTableRow {
   user: string;
   userKey?: string;
   userId?: string;
+  appClientId?: string;
   quantity: number;
   gross: number;
   included: number;
@@ -48,7 +49,7 @@ export function AgentUsersTable({
           <thead>
             <tr className="border-b border-(--borderColor-default)">
               <th className="px-5 py-3 text-left text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">
-                User
+                {rows.some((row) => row.appClientId !== undefined) ? 'User / app' : 'User'}
               </th>
               <th className={headerCellClassName}>{quantityColumnLabel}</th>
               {showCosts && (
@@ -64,7 +65,7 @@ export function AgentUsersTable({
             {visibleRows.map((user) => (
               <tr key={user.userKey ?? user.user} className="hover:bg-(--bgColor-muted) transition-colors">
                 <td className="px-5 py-3 whitespace-nowrap text-sm font-medium text-(--fgColor-default)">
-                  {user.user}
+                  {formatUsageAccount(user)}
                   {user.userId && <span className="ml-2 text-xs font-normal text-(--fgColor-muted)">ID: {user.userId}</span>}
                 </td>
                 <td className="px-5 py-3 whitespace-nowrap text-sm font-mono text-(--fgColor-default) text-right">

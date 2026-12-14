@@ -5,7 +5,7 @@ import { useMemo } from 'react';
 import { useAnalysisContext } from '@/context/AnalysisContext';
 import type { BillingUserTotals } from '@/utils/ingestion';
 import { getEffectiveAicQuantity } from '@/utils/aicFields';
-import { formatPercentageOneDecimal } from '@/utils/formatters';
+import { formatPercentageOneDecimal, formatUsageAccount } from '@/utils/formatters';
 
 import { UsersAicDistributionChart } from './charts/UsersAicDistributionChart';
 
@@ -13,6 +13,7 @@ interface RankedAicUser {
   user: string;
   userKey?: string;
   userId?: string;
+  appClientId?: string;
   aiCredits: number;
   shareOfTotal: number;
 }
@@ -29,16 +30,19 @@ function formatAiCredits(value: number): string {
 }
 
 function buildRankedAicUsers(users: BillingUserTotals[]): RankedAicUser[] {
-  const totalAiCredits = users.reduce((sum, user) => sum + getEffectiveAicQuantity(user), 0);
+  const getQuantity = (user: BillingUserTotals) =>
+    user.appClientId === undefined ? getEffectiveAicQuantity(user) : user.quantity;
+  const totalAiCredits = users.reduce((sum, user) => sum + getQuantity(user), 0);
 
   return users
     .map((user) => {
-      const aiCredits = getEffectiveAicQuantity(user);
+      const aiCredits = getQuantity(user);
 
       return {
         user: user.user,
         userKey: user.userKey,
         userId: user.userId,
+        appClientId: user.appClientId,
         aiCredits,
         shareOfTotal: totalAiCredits > 0 ? (aiCredits / totalAiCredits) * 100 : 0,
       };
@@ -80,12 +84,17 @@ function buildAicConcentrationRows(rankedUsers: RankedAicUser[]): AicConcentrati
 
 export function AiUsageOverview() {
   const { billingArtifacts } = useAnalysisContext();
+  const hasApps = billingArtifacts?.users.some((user) => user.appClientId !== undefined) ?? false;
+  const signedInUsers = useMemo(
+    () => billingArtifacts?.users.filter((user) => user.appClientId === undefined) ?? [],
+    [billingArtifacts?.users]
+  );
   const rankedUsers = useMemo(
     () => buildRankedAicUsers(billingArtifacts?.users ?? []),
     [billingArtifacts?.users]
   );
   const concentrationRows = useMemo(
-    () => buildAicConcentrationRows(rankedUsers),
+    () => buildAicConcentrationRows(rankedUsers.filter((user) => user.appClientId === undefined)),
     [rankedUsers]
   );
   const topSpendDriverUsers = useMemo(
@@ -111,7 +120,7 @@ export function AiUsageOverview() {
       <div>
         <h2 className="text-2xl font-semibold tracking-tight text-(--fgColor-default)">AI Usage</h2>
         <p className="text-sm text-(--fgColor-muted) mt-1">
-          AI Credits consumption patterns across users, including credit volume and gross usage.
+          AI Credits consumption patterns across {hasApps ? 'users and GitHub Apps' : 'users'}, including credit volume and gross usage.
         </p>
       </div>
 
@@ -123,7 +132,7 @@ export function AiUsageOverview() {
           </p>
         </div>
         <div className="p-5">
-          <UsersAicDistributionChart users={billingArtifacts.users} />
+          <UsersAicDistributionChart users={signedInUsers} />
         </div>
       </div>
 
@@ -131,7 +140,7 @@ export function AiUsageOverview() {
         <div className="px-5 py-4 border-b border-(--borderColor-default)">
           <h3 className="text-sm font-medium text-(--fgColor-default)">AI Credits Concentration</h3>
           <p className="text-xs text-(--fgColor-muted) mt-0.5">
-            Share of consumed AI Credits concentrated among the highest-consuming users
+            Share of consumed AI Credits concentrated among the highest-consuming users{hasApps ? ' (including app usage in total credits)' : ''}
           </p>
         </div>
         <div className="overflow-x-auto">
@@ -186,18 +195,18 @@ export function AiUsageOverview() {
         <div className="px-5 py-4 border-b border-(--borderColor-default)">
           <h3 className="text-sm font-medium text-(--fgColor-default)">Top AI Credit Consumers</h3>
           <p className="text-xs text-(--fgColor-muted) mt-0.5">
-            Top 10 users ranked by AI Credits consumption
+            Top 10 {hasApps ? 'users and apps' : 'users'} ranked by AI Credits consumption
           </p>
         </div>
         <div className="overflow-x-auto">
-          <table className="min-w-full" aria-label="Users ranked by AI Credits consumption">
+          <table className="min-w-full" aria-label={hasApps ? 'Users and apps ranked by AI Credits consumption' : 'Users ranked by AI Credits consumption'}>
             <thead>
               <tr className="border-b border-(--borderColor-default)">
                 <th className="w-16 px-4 py-3 text-left text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">
                   Rank
                 </th>
                 <th className="px-5 py-3 text-left text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">
-                  Username
+                  {hasApps ? 'User / app' : 'Username'}
                 </th>
                 <th className="px-5 py-3 text-right text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">
                   AI Credits
@@ -215,7 +224,7 @@ export function AiUsageOverview() {
                       {index + 1}
                     </td>
                     <td className="px-5 py-3 whitespace-nowrap text-sm font-medium text-(--fgColor-default)">
-                      {user.user}
+                      {formatUsageAccount(user)}
                       {user.userId && <span className="ml-2 text-xs font-normal text-(--fgColor-muted)">ID: {user.userId}</span>}
                     </td>
                     <td className="px-5 py-3 whitespace-nowrap text-sm font-mono tabular-nums font-semibold text-(--fgColor-default) text-right">

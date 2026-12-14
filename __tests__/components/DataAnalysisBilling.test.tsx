@@ -98,6 +98,42 @@ function makeUsageBasedRows(): CSVData[] {
 }
 
 describe('DataAnalysis billing summary', () => {
+  it('shows app attribution in account, organization, model and AI usage views', () => {
+    const result = createIngestionResultFromRawRows([
+      makeBillingRow({ organization: 'test-org-one', quantity: '2' }),
+      makeBillingRow({
+        organization: 'test-org-one', username: 'test-user-one', user_id: 'test-id-one',
+        app_client_id: 'test-app-one', quantity: '4', gross_amount: '0.5', net_amount: '0.37', input: '100',
+      }),
+      makeBillingRow({ organization: 'test-org-one', username: undefined, app_client_id: 'test-app-two', quantity: '3' }),
+    ]);
+    render(<DataAnalysis ingestionResult={result} filename="test-report.csv" onReset={jest.fn()} />);
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'Users' })[0]);
+    expect(within(screen.getByRole('table', { name: 'Copilot plan summary' })).getByRole('row', { name: 'Total 1 user' })).toBeInTheDocument();
+    fireEvent.click(within(screen.getByRole('table', { name: 'Users and apps' })).getByRole('button', { name: 'GitHub App: test-app-one' }));
+    expect(screen.getByText('GitHub App installation (no signed-in user)')).toBeInTheDocument();
+    expect(screen.getByText('Reported user IDs')).toBeInTheDocument();
+    expect(screen.getByText('test-id-one')).toBeInTheDocument();
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'Organizations' })[0]);
+    const organization = screen.getByRole('button', { name: 'test-org-one' }).closest('tr')!;
+    fireEvent.click(within(organization).getByRole('button', { name: 'View details' }));
+    expect(screen.getByText(/^1 user$/)).toBeInTheDocument();
+    expect(within(screen.getByRole('table', { name: 'Users and apps' })).getByRole('row', { name: /GitHub App: test-app-one.*\$0\.37/ })).toBeInTheDocument();
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'Models' })[0]);
+    const models = within(screen.getByRole('table', { name: 'GitHub App usage by model' }));
+    expect(models.getByRole('row', { name: 'test-app-one Coding Agent model 4.00 $0.37' })).toBeInTheDocument();
+    expect(models.getByRole('row', { name: 'test-app-two Coding Agent model 3.00 —' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'AI Usage' })[0]);
+    const ranked = within(screen.getByRole('table', { name: 'Users and apps ranked by AI Credits consumption' }));
+    expect(ranked.getByText('GitHub App: test-app-one')).toBeInTheDocument();
+    expect(within(screen.getByRole('table', { name: 'AI Credits concentration by top user groups' }))
+      .getByRole('row', { name: 'Top user 1 22.2% 2.00' })).toBeInTheDocument();
+  });
+
   it('formats overview and top-model AI Credits with the shared quantity formatter', () => {
     const quantity = 1234.567;
     const ingestionResult = createIngestionResultFromRawRows([

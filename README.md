@@ -47,13 +47,13 @@ usage dashboards. Reports may include an optional `user_id` column adjacent to `
 
 ### Example
 ```csv
-date,username,user_id,product,sku,model,quantity,unit_type,applied_cost_per_quantity,gross_amount,discount_amount,net_amount,total_monthly_quota,organization,repository,cost_center_name,aic_quantity,aic_gross_amount,input,output,cache_read,cache_write
-2026-06-01,test-user-one,test-id-one,copilot,copilot_ai_credit,Claude Sonnet 4.5,21.36,ai-credits,0.01,0.2136,0.2136,0,3900,test-org-one,,test-cost-center-one,0,0,1420,590,175000,4200
+date,username,user_id,app_client_id,product,sku,model,quantity,unit_type,applied_cost_per_quantity,gross_amount,discount_amount,net_amount,total_monthly_quota,organization,repository,cost_center_name,aic_quantity,aic_gross_amount,input,output,cache_read,cache_write
+2026-06-01,test-user-one,test-id-one,,copilot,copilot_ai_credit,Claude Sonnet 4.5,21.36,ai-credits,0.01,0.2136,0.2136,0,3900,test-org-one,,test-cost-center-one,0,0,1420,590,175000,4200
 ```
 
 **Minimum required columns:**
 - `date` (YYYY-MM-DD UTC day; internally normalized to midnight UTC)
-- `username`
+- `username` (may be omitted for rows with `app_client_id`)
 - `model`
 - `quantity`
 - `unit_type` (`ai-credit` or `ai-credits`) or a recognized AI-credit `sku`
@@ -62,6 +62,7 @@ date,username,user_id,product,sku,model,quantity,unit_type,applied_cost_per_quan
 - `applied_cost_per_quantity`, `gross_amount`, `discount_amount`, `net_amount`
 - `total_monthly_quota`
 - `user_id` (opaque string; when present, account usage is grouped by this stable ID while the username remains the display name)
+- `app_client_id` (opaque GitHub App client ID for server-to-server usage)
 - `product`, `sku`, `organization`, `repository`, `cost_center_name`
 - `aic_quantity`, `aic_gross_amount`
 
@@ -74,7 +75,9 @@ costs are retained. The export does not distinguish access through an Enterprise
 Cloud license from Copilot Standalone. Commercial fields and token counts can be
 omitted; the viewer does not invent missing billed amounts.
 
-When `user_id` is present, rows for that ID stay grouped across username changes. A row with a blank username and a user ID is shown under that ID; its missing quota or billing fields remain unknown or absent. Rows with both a blank username and no user ID remain in the unattributed usage bucket.
+When `user_id` is present, user rows for that ID stay grouped across username changes. A user row with a blank username is shown under its user ID. Rows with no username, user ID, or app client ID remain in the unattributed usage bucket.
+
+[GitHub Copilot server-to-server authentication](https://github.blog/changelog/2026-12-03-github-copilot-server-to-server-authentication-is-now-generally-available/) uses GitHub App installation tokens without a signed-in user. [Usage is billed to the organization where the app is installed](https://docs.github.com/copilot/how-tos/copilot-sdk/auth/server-to-server-tokens). The viewer groups these rows by `app_client_id` and shows them in account, organization, cost center, model, and billing views. Any supplied username or user ID is report metadata, not a signed-in identity. App usage is not assigned to a user's quota; exported credits and commercial amounts are not recalculated.
 
 ### Optional token columns
 
