@@ -44,7 +44,7 @@ export interface SpecialBillingBucketTotals {
 export interface NormalizedRow extends TokenCounts {
   date: string;            // Source date: YYYY-MM-DD or full ISO timestamp
   day: string;             // Precomputed YYYY-MM-DD (UTC preserved)
-  user: string;            // Display username, or user ID when username is blank
+  user: string;            // Display username, user ID, or app client ID
   userKey?: string;        // Stable identity key; absent for ordinary legacy usernames
   userId?: string;         // Opaque source user_id, preserved exactly as a string
   model: string;
@@ -67,6 +67,8 @@ export interface NormalizedRow extends TokenCounts {
   aicQuantity?: number;
   aicGrossAmount?: number;
   app_client_id?: string;
+  reportedUsername?: string;
+  reportedUserId?: string;
   image_input?: string;
   image_output?: string;
   isUnattributedUsage?: boolean;
@@ -75,6 +77,10 @@ export interface NormalizedRow extends TokenCounts {
 
 export function getUserIdentityKey(row: Pick<NormalizedRow, 'user' | 'userKey'>): string {
   return row.userKey ?? row.user;
+}
+
+export function hasUserAttribution(row: Pick<NormalizedRow, 'isUnattributedUsage' | 'app_client_id'>): boolean {
+  return !row.isUnattributedUsage && row.app_client_id === undefined;
 }
 
 /**
@@ -179,6 +185,9 @@ export interface UserAggregate {
   user: string;
   userKey?: string;
   userId?: string;
+  appClientId?: string;
+  reportedUsernames?: string[];
+  reportedUserIds?: string[];
   totalCredits: number;
   modelBreakdown: Record<string, number>;
   codingAgentCredits?: number;
@@ -249,6 +258,7 @@ export interface FeatureUsageArtifacts {
     spark: Set<string>;
     codeQuality: Set<string>;
   };
+  appTotals?: FeatureUsageArtifacts['featureTotals'];
   specialTotals: {
     unattributedCodeReview: number;
     unattributedCodeQuality: number;
@@ -265,6 +275,7 @@ export interface BillingUserTotals {
   user: string;
   userKey?: string;
   userId?: string;
+  appClientId?: string;
   quantity: number; // total AI Credits
   quotaValue?: number | 'unknown';
   gross?: number;

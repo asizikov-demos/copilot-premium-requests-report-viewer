@@ -90,7 +90,9 @@ export class DailyBucketsAggregator implements Aggregator<DailyBucketsArtifacts>
     }
 
     const userKey = getUserIdentityKey(row);
-    DailyBucketsAggregator.inc2Level(this.dailyUserTotals, day, userKey, quantity);
+    if (row.app_client_id === undefined) {
+      DailyBucketsAggregator.inc2Level(this.dailyUserTotals, day, userKey, quantity);
+    }
 
     // Accumulate per-model nested totals
     DailyBucketsAggregator.inc3Level(this.dailyUserModelTotals, day, userKey, model, quantity);

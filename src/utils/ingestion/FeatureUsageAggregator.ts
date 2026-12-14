@@ -14,7 +14,7 @@
  * This replaces on-render O(R) scans with incremental O(1) updates during ingestion.
  */
 import {
-  Aggregator, AggregatorContext, FeatureUsageArtifacts, getUserIdentityKey, NormalizedRow,
+  Aggregator, AggregatorContext, FeatureUsageArtifacts, getUserIdentityKey, hasUserAttribution, NormalizedRow,
 } from './types';
 import { isCodeQualityProduct, isCodeReviewModel, isCodingAgentModel, isSparkProduct } from '@/utils/productClassification';
 export class FeatureUsageAggregator implements Aggregator<FeatureUsageArtifacts> {
@@ -26,6 +26,7 @@ export class FeatureUsageAggregator implements Aggregator<FeatureUsageArtifacts>
   private codeQualityTotal = 0;
   private unattributedCodeReviewTotal = 0;
   private unattributedCodeQualityTotal = 0;
+  private appTotals?: FeatureUsageArtifacts['featureTotals'];
 
   private codeReviewUsers = new Set<string>();
   private codingAgentUsers = new Set<string>();
@@ -40,6 +41,7 @@ export class FeatureUsageAggregator implements Aggregator<FeatureUsageArtifacts>
     this.codeQualityTotal = 0;
     this.unattributedCodeReviewTotal = 0;
     this.unattributedCodeQualityTotal = 0;
+    this.appTotals = undefined;
     this.codeReviewUsers.clear();
     this.codingAgentUsers.clear();
     this.sparkUsers.clear();
@@ -50,34 +52,39 @@ export class FeatureUsageAggregator implements Aggregator<FeatureUsageArtifacts>
     void _ctx;
     const qty = row.quantity;
     const userKey = getUserIdentityKey(row);
+    const isUser = hasUserAttribution(row);
+    const appTotals = row.app_client_id === undefined ? undefined
+      : (this.appTotals ??= { codeReview: 0, codingAgent: 0, spark: 0, codeQuality: 0 });
 
     if (isCodeReviewModel(row.model)) {
       this.codeReviewTotal += qty;
-      if (!row.isUnattributedUsage) {
+      if (isUser) {
         this.codeReviewUsers.add(userKey);
+      } else if (appTotals) {
+        appTotals.codeReview += qty;
       } else {
         this.unattributedCodeReviewTotal += qty;
       }
     }
     if (isCodingAgentModel(row.model, row.sku)) {
       this.codingAgentTotal += qty;
-      if (!row.isUnattributedUsage) {
-        this.codingAgentUsers.add(userKey);
-      }
+      if (isUser) this.codingAgentUsers.add(userKey);
+      if (appTotals) appTotals.codingAgent += qty;
     }
 
     if (isSparkProduct(row.product, row.sku)) {
       this.sparkTotal += qty;
-      if (!row.isUnattributedUsage) {
-        this.sparkUsers.add(userKey);
-      }
+      if (isUser) this.sparkUsers.add(userKey);
+      if (appTotals) appTotals.spark += qty;
     }
 
     if (isCodeQualityProduct(row.product, row.sku)) {
       const codeQualityQty = row.billingQuantity ?? qty;
       this.codeQualityTotal += codeQualityQty;
-      if (!row.isUnattributedUsage && row.user) {
+      if (isUser && row.user) {
         this.codeQualityUsers.add(userKey);
+      } else if (appTotals) {
+        appTotals.codeQuality += codeQualityQty;
       } else {
         this.unattributedCodeQualityTotal += codeQualityQty;
       }
@@ -99,6 +106,7 @@ export class FeatureUsageAggregator implements Aggregator<FeatureUsageArtifacts>
         spark: this.sparkUsers,
         codeQuality: this.codeQualityUsers
       },
+      ...(this.appTotals ? { appTotals: this.appTotals } : {}),
       specialTotals: {
         unattributedCodeReview: this.unattributedCodeReviewTotal,
         unattributedCodeQuality: this.unattributedCodeQualityTotal

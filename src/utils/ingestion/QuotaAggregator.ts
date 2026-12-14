@@ -32,6 +32,7 @@ export class QuotaAggregator implements Aggregator<QuotaArtifacts> {
 
   onRow(row: NormalizedRow, _ctx: AggregatorContext): void {
     void _ctx;
+    if (row.app_client_id !== undefined) return;
     if (row.isUnattributedUsage && row.usageBucket) {
       this.specialBucketQuotas.set(row.usageBucket, 0);
       return;

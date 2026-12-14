@@ -14,7 +14,7 @@ import { dataVizColor } from '@/constants/primerTokens';
 import type { BillingCostLabels } from '@/utils/billingLabels';
 import { buildBillingMonthDates } from '@/utils/dateKeys';
 import { selectDetailTimeline } from '@/utils/ingestion/DetailAggregator';
-import { formatCurrency, formatDecimalQuantity, formatUtcDateLabel } from '@/utils/formatters';
+import { formatCurrency, formatDecimalQuantity, formatUsageAccount, formatUtcDateLabel } from '@/utils/formatters';
 import type { ProductCategory } from '@/utils/productClassification';
 
 const PRODUCT_CATEGORY_COLORS: Record<ProductCategory, string> = {
@@ -78,14 +78,16 @@ export function BillingGroupDetailsContent({
     () => selectDetailTimeline(details, reportMonth).dailyConsumption,
     [details, reportMonth]
   );
-  const userCount = details.userRows.length;
+  const userCount = details.userRows.filter((row) => row.appClientId === undefined).length;
+  const hasApps = details.userRows.some((row) => row.appClientId !== undefined);
+  const accountsLabel = hasApps ? 'Users and apps' : 'Users';
   const userRows = useMemo(() => showUsers ? details.userRows : [], [showUsers, details.userRows]);
 
   const filteredUserRows = useMemo(() => {
     const query = userSearch.trim().toLowerCase();
 
     return query === '' ? userRows : userRows.filter((row) =>
-      row.user.toLowerCase().includes(query) || row.userId?.toLowerCase().includes(query)
+      formatUsageAccount(row).toLowerCase().includes(query) || row.userId?.toLowerCase().includes(query)
     );
   }, [userRows, userSearch]);
   const { pageItems: paginatedUserRows, activePage: activeUserPage } = useMemo(
@@ -255,13 +257,13 @@ export function BillingGroupDetailsContent({
         <div className="bg-(--bgColor-default) border border-(--borderColor-default) rounded-md overflow-hidden">
           <div className="px-5 py-4 border-b border-(--borderColor-default) flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <h3 className="text-sm font-medium text-(--fgColor-default)">Users</h3>
+              <h3 className="text-sm font-medium text-(--fgColor-default)">{accountsLabel}</h3>
               <p className="text-xs text-(--fgColor-muted) mt-0.5">
-                Showing {filteredUserRows.length} of {userRows.length} {userRows.length === 1 ? 'user' : 'users'} in this {groupLabel}.
+                Showing {filteredUserRows.length} of {userRows.length} {hasApps ? 'accounts' : userRows.length === 1 ? 'user' : 'users'} in this {groupLabel}.
               </p>
             </div>
             <FormControl>
-              <FormControl.Label visuallyHidden>Search users</FormControl.Label>
+              <FormControl.Label visuallyHidden>Search {accountsLabel.toLowerCase()}</FormControl.Label>
               <TextInput
                 block
                 leadingVisual={SearchIcon}
@@ -270,17 +272,17 @@ export function BillingGroupDetailsContent({
                   setUserSearch(event.target.value);
                   setUserPage(0);
                 }}
-                placeholder="Filter by username..."
+                placeholder={hasApps ? 'Filter by user or app client ID...' : 'Filter by username...'}
                 className="min-w-56"
               />
             </FormControl>
           </div>
           {filteredUserRows.length > 0 ? (
             <div className="overflow-x-auto">
-              <table className="min-w-full" aria-label="Users">
+              <table className="min-w-full" aria-label={accountsLabel}>
                 <thead>
                   <tr className="border-b border-(--borderColor-default)">
-                    <th className="px-5 py-3 text-left text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">User</th>
+                    <th className="px-5 py-3 text-left text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">{hasApps ? 'User / app' : 'User'}</th>
                     <th className="px-5 py-3 text-right text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">{quantityColumnLabel}</th>
                     {hasAicGross && (
                       <th className="px-5 py-3 text-right text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">AI Credits Gross</th>
@@ -298,7 +300,7 @@ export function BillingGroupDetailsContent({
                   {paginatedUserRows.map((row) => (
                     <tr key={row.userKey ?? row.user} className="hover:bg-(--bgColor-muted) transition-colors duration-150">
                       <td className="px-5 py-3 text-sm font-medium text-(--fgColor-default)">
-                        {row.user}
+                        {formatUsageAccount(row)}
                         {row.userId && <span className="ml-2 text-xs font-normal text-(--fgColor-muted)">ID: {row.userId}</span>}
                       </td>
                       <td className="px-5 py-3 text-sm text-(--fgColor-muted) text-right font-mono tabular-nums">{formatDecimalQuantity(row.quantity)}</td>
@@ -325,7 +327,7 @@ export function BillingGroupDetailsContent({
             </div>
           ) : (
             <div className="flex items-center justify-center h-64 text-(--fgColor-muted) text-sm">
-              {userRows.length === 0 ? 'No data available' : `No users match "${userSearch}"`}
+              {userRows.length === 0 ? 'No data available' : `No ${hasApps ? 'users or apps' : 'users'} match "${userSearch}"`}
             </div>
           )}
         </div>

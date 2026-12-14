@@ -175,6 +175,7 @@ export function UserDetailsContent({
   const costCenterCosts = hasBillingData ? details.costCenterCosts : [];
 
   const userActualPlan = getQuotaTier(effectiveUserQuotaValue);
+  const appClientId = effectiveUserAggregate?.appClientId;
   const planName = userActualPlan === 'access' ? 'Copilot access'
     : userActualPlan === 'business' ? 'Copilot Business'
       : userActualPlan === 'enterprise' ? 'Copilot Enterprise' : 'Unknown';
@@ -194,7 +195,7 @@ export function UserDetailsContent({
 
   const handleCopyUser = async () => {
     try {
-      await navigator.clipboard.writeText(user);
+      await navigator.clipboard.writeText(appClientId ?? user);
     } catch (error) {
       console.error('Failed to copy user to clipboard:', error);
     }
@@ -205,9 +206,12 @@ export function UserDetailsContent({
       <UserDetailsHeader
         user={user}
         userId={effectiveUserAggregate?.userId}
+        appClientId={appClientId}
+        reportedUsernames={effectiveUserAggregate?.reportedUsernames}
+        reportedUserIds={effectiveUserAggregate?.reportedUserIds}
         planName={planName}
         summary={headerSummary}
-        showIncluded={showIncludedCredits}
+        showIncluded={appClientId === undefined && showIncludedCredits}
         onBack={onBack}
         onCopyUser={handleCopyUser}
       />

@@ -56,6 +56,7 @@ function collectFeatureUsers(
 
     const featureCredits = models.reduce((sum, model) => sum + u.modelBreakdown[model], 0);
     totalFeatureCredits += featureCredits;
+    if (u.appClientId !== undefined) continue;
     users.push({
       user: u.user,
       ...(u.userKey ? { userKey: u.userKey } : {}),
@@ -193,6 +194,7 @@ export function analyzeCodingAgentAdoptionFromArtifacts(usage: UsageArtifacts, q
     if (models.length === 0) continue;
 
     totalCodingAgentCredits += codingAgentCredits;
+    if (user.appClientId !== undefined) continue;
     codingAgentUsers.push({
       user: user.user,
       ...(user.userKey ? { userKey: user.userKey } : {}),
@@ -334,15 +336,15 @@ export function buildDailyModelUsageFromArtifacts(
  * Build FeatureUtilizationStats directly from FeatureUsageAggregator artifacts.
  */
 export function buildFeatureUtilizationFromArtifacts(featureUsage: FeatureUsageArtifacts): FeatureUtilizationStats {
-  const { featureTotals, featureUsers, specialTotals } = featureUsage;
+  const { featureTotals, featureUsers, specialTotals, appTotals } = featureUsage;
   const avg = (total: number, count: number) => (count > 0 ? total / count : 0);
   const codeReviewUsers = featureUsers.codeReview.size;
   const codingAgentUsers = featureUsers.codingAgent.size;
   const sparkUsers = featureUsers.spark.size;
   const codeQualityUsers = featureUsers.codeQuality.size;
   const codeReviewCredits = featureTotals.codeReview;
-  const attributedCodeReview = Math.max(0, codeReviewCredits - specialTotals.unattributedCodeReview);
-  const attributedCodeQuality = Math.max(0, featureTotals.codeQuality - specialTotals.unattributedCodeQuality);
+  const attributedCodeReview = Math.max(0, codeReviewCredits - specialTotals.unattributedCodeReview - (appTotals?.codeReview ?? 0));
+  const attributedCodeQuality = Math.max(0, featureTotals.codeQuality - specialTotals.unattributedCodeQuality - (appTotals?.codeQuality ?? 0));
   return {
     codeReview: {
       totalCredits: codeReviewCredits,
@@ -351,12 +353,12 @@ export function buildFeatureUtilizationFromArtifacts(featureUsage: FeatureUsageA
     },
     codingAgent: {
       totalCredits: featureTotals.codingAgent,
-      averagePerUser: avg(featureTotals.codingAgent, codingAgentUsers),
+      averagePerUser: avg(featureTotals.codingAgent - (appTotals?.codingAgent ?? 0), codingAgentUsers),
       userCount: codingAgentUsers
     },
     spark: {
       totalCredits: featureTotals.spark,
-      averagePerUser: avg(featureTotals.spark, sparkUsers),
+      averagePerUser: avg(featureTotals.spark - (appTotals?.spark ?? 0), sparkUsers),
       userCount: sparkUsers
     },
     codeQuality: {
@@ -375,7 +377,7 @@ export function buildConsumptionCategoriesFromArtifacts(
   usage: UsageArtifacts,
   quota: QuotaArtifacts
 ): InsightsOverviewData {
-  const categorized: UserConsumptionCategory[] = usage.users.map(u => {
+  const categorized: UserConsumptionCategory[] = usage.users.filter(u => u.appClientId === undefined).map(u => {
     const quotaVal = quota.quotaByUser.get(u.userKey ?? u.user) ?? 'unknown';
     return {
       user: u.user,

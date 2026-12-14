@@ -5,11 +5,14 @@ import { CopyIcon } from '@primer/octicons-react';
 import { ProgressBar } from '@primer/react';
 
 import type { UserHeaderSummary } from '@/utils/userHeaderSummary';
-import { formatCurrency } from '@/utils/formatters';
+import { formatCurrency, formatUsageAccount } from '@/utils/formatters';
 
 export interface UserDetailsHeaderProps {
   user: string;
   userId?: string;
+  appClientId?: string;
+  reportedUsernames?: string[];
+  reportedUserIds?: string[];
   planName: string;
   summary: UserHeaderSummary;
   showIncluded?: boolean;
@@ -50,10 +53,16 @@ function Stat({
 }
 
 export function UserDetailsHeader({
-  user, userId, planName, summary, showIncluded = true, onBack, onCopyUser,
+  user, userId, appClientId, reportedUsernames, reportedUserIds,
+  planName, summary, showIncluded = true, onBack, onCopyUser,
 }: UserDetailsHeaderProps) {
   const details = [
-    { label: 'Plan', value: planName },
+    ...(appClientId === undefined ? [{ label: 'Plan', value: planName }] : [
+      { label: 'App client ID', value: appClientId },
+      { label: 'Attribution', value: 'GitHub App installation (no signed-in user)' },
+      ...(reportedUsernames?.length ? [{ label: 'Reported usernames', value: reportedUsernames.join(', ') }] : []),
+      ...(reportedUserIds?.length ? [{ label: 'Reported user IDs', value: reportedUserIds.join(', ') }] : []),
+    ]),
     { label: 'Organizations', value: summary.organizations.join(', ') || '—' },
     { label: 'Cost centers', value: summary.costCenters.join(', ') || '—' },
     { label: 'Cloud agent', value: summary.cloudAgentUsed ? 'Used' : 'Not used' },
@@ -81,10 +90,10 @@ export function UserDetailsHeader({
             <button
               type="button"
               onClick={onCopyUser}
-              title="Click to copy username or user ID"
+              title={appClientId === undefined ? 'Click to copy username or user ID' : 'Click to copy app client ID'}
               className="text-2xl font-semibold tracking-tight text-(--fgColor-default) hover:text-(--fgColor-accent) transition-colors duration-150 rounded-sm inline-flex items-center gap-2 group"
             >
-              {user}
+              {formatUsageAccount({ user, appClientId })}
               {userId && <span className="text-sm font-normal text-(--fgColor-muted)">ID: {userId}</span>}
               <CopyIcon
                 size={16}

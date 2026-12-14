@@ -19,6 +19,7 @@ type BillingAccumulatorRow = Pick<
   | 'user'
   | 'userKey'
   | 'userId'
+  | 'app_client_id'
   | 'model'
   | 'quantity'
   | 'billingQuantity'
@@ -167,6 +168,7 @@ export class BillingAccumulator {
           user: billingRow.user,
           ...(billingRow.userKey ? { userKey: billingRow.userKey } : {}),
           ...(billingRow.userId ? { userId: billingRow.userId } : {}),
+          ...(billingRow.app_client_id ? { appClientId: billingRow.app_client_id } : {}),
           quantity: 0,
         };
         this.userMap.set(userKey, userEntry);
@@ -174,7 +176,7 @@ export class BillingAccumulator {
         userEntry.user = billingRow.user;
       }
       const incomingQuota = billingRow.quotaValue ?? 'unknown';
-      if (isSupportedUsageUnitType(billingRow.unitType, billingRow.sku)) {
+      if (billingRow.app_client_id === undefined && isSupportedUsageUnitType(billingRow.unitType, billingRow.sku)) {
         const readings = recordQuotaReading(this.quotaReadings.get(userKey), incomingQuota, billingRow.day);
         this.quotaReadings.set(userKey, readings);
         userEntry.quotaValue = resolveQuotaReadings(readings);
