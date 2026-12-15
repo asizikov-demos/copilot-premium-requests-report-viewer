@@ -183,7 +183,7 @@ describe('ingestStream date format normalization', () => {
       quantity: 2.5, gross: 0.5, discount: 0.125, net: 0.375,
     });
     expect(buildUserAicDistribution(billing.users)).toMatchObject({
-      totalAiCredits: 7.75, totalGrossCost: expect.closeTo(0.54),
+      totalAiCredits: 7.75, totalGrossCost: undefined,
     });
     expect(tokens.totals).toMatchObject({
       inputTokens: 120, outputTokens: 15, imageInputTokens: 3, imageOutputTokens: 8,

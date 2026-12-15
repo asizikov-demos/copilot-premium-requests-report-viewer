@@ -3,7 +3,6 @@ import type { CreditTotals, UserConsumption } from '@/types/consumption';
 import type { DailyConsumptionDatum } from '@/utils/dailyConsumption';
 import { buildBillingMonthDates, enumerateDatesInclusive } from '@/utils/dateKeys';
 import { addBillingFields, addPackedBillingFields } from '@/utils/ingestion/billingAccumulator';
-import { isImageGenerationUsage } from '@/utils/productClassification';
 import {
   accumulateProductCost, getPopulatedProductCosts,
   type createEmptyProductCostMap,
@@ -188,7 +187,7 @@ export class DetailAggregator implements Aggregator<CompactDetailArtifacts> {
       day.additional += row.netAmount ?? 0;
       this.dailyConsumption.set(row.day, day);
     }
-    const quantity = row.app_client_id !== undefined || isImageGenerationUsage(row.model, row.sku) ? row.quantity
+    const quantity = row.app_client_id !== undefined ? row.quantity
       : row.aicQuantity !== undefined || row.aicGrossAmount !== undefined ? getEffectiveAicQuantity(row)
       : row.usageUnit === 'ai_credit' ? row.billingQuantity : undefined;
     addCredits(this.credits, quantity);
@@ -197,11 +196,25 @@ export class DetailAggregator implements Aggregator<CompactDetailArtifacts> {
     this.creditsByModel.set(row.model, credits);
   }
 
+  private reportedConsumption(): UserConsumption {
+    const creditsByModel = new Map([...this.creditsByModel].map(([model, { rowCount }]) =>
+      [model, { quantity: 0, rowCount, reportedRows: rowCount }]));
+    for (const models of this.dailyModels.values()) {
+      for (const [model, { quantity }] of models) creditsByModel.get(model)!.quantity += quantity;
+    }
+    return {
+      credits: { ...this.credits, quantity: this.totals.quantity, reportedRows: this.credits.rowCount },
+      creditsByModel,
+    };
+  }
+
   finalize(): CompactDetailArtifacts {
+    const header = this.header.finalize();
     return {
       values: this.values,
-      hasBillingData: this.hasBillingData, header: this.header.finalize(),
-      consumption: { credits: this.credits, creditsByModel: this.creditsByModel },
+      hasBillingData: this.hasBillingData, header,
+      consumption: header.hasImageGenerationUsage ? this.reportedConsumption()
+        : { credits: this.credits, creditsByModel: this.creditsByModel },
       totals: this.totals, products: this.products, dailyProducts: this.dailyProducts,
       costCenters: this.costCenters, users: this.users, dailyModels: this.dailyModels,
       dailyConsumption: this.dailyConsumption,

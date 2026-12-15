@@ -278,6 +278,7 @@ export interface BillingUserTotals {
   appClientId?: string;
   quantity: number; // total AI Credits
   hasImageGenerationUsage?: true;
+  hasUnreportedImageGross?: true;
   quotaValue?: number | 'unknown';
   gross?: number;
   discount?: number;

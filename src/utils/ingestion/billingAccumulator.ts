@@ -178,6 +178,7 @@ export class BillingAccumulator {
       }
       if (isImageGenerationUsage(billingRow.model, billingRow.sku)) {
         userEntry.hasImageGenerationUsage = true;
+        if (billingRow.aicGrossAmount === undefined) userEntry.hasUnreportedImageGross = true;
       }
       const incomingQuota = billingRow.quotaValue ?? 'unknown';
       if (billingRow.app_client_id === undefined && isSupportedUsageUnitType(billingRow.unitType, billingRow.sku)) {
