@@ -19,6 +19,10 @@ interface ModelCommercialTotals {
   additionalUsage?: number;
 }
 
+function addCompleteAmount(previous: number | undefined, current: number | undefined): number | undefined {
+  return previous === undefined || current === undefined ? undefined : previous + current;
+}
+
 export interface ModelBucket {
   models: Map<string, { credits: number; grossAmount: number }>;
   users: Set<string>;
@@ -94,9 +98,15 @@ export class ModelDailyAggregator implements Aggregator<ModelDailyArtifacts> {
         : appClientId !== undefined || row.grossAmount === undefined ? 0 : Math.max(row.grossAmount - (row.discountAmount ?? 0), 0)
     );
     const dayModels = result.commercialByDay.get(row.day) ?? new Map<string, ModelCommercialTotals>();
-    const commercial = dayModels.get(row.model) ?? {};
-    if (grossAmount !== undefined) commercial.grossAmount = (commercial.grossAmount ?? 0) + grossAmount;
-    if (additionalUsage !== undefined) commercial.additionalUsage = (commercial.additionalUsage ?? 0) + additionalUsage;
+    const previous = dayModels.get(row.model);
+    // An absent field in an existing bucket means coverage is already incomplete.
+    const gross = addCompleteAmount(previous ? previous.grossAmount : 0, grossAmount);
+    const net = addCompleteAmount(previous ? previous.additionalUsage : 0, additionalUsage);
+    const commercial = previous ?? {};
+    if (gross !== undefined) commercial.grossAmount = gross;
+    else delete commercial.grossAmount;
+    if (net !== undefined) commercial.additionalUsage = net;
+    else delete commercial.additionalUsage;
     dayModels.set(row.model, commercial);
     result.commercialByDay.set(row.day, dayModels);
 

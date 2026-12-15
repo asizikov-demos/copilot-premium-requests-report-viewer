@@ -147,6 +147,25 @@ describe('DataAnalysis billing summary', () => {
     expect(skuTokens.getAllByRole('cell').slice(-2).map(cell => cell.textContent)).toEqual(['—', '0(0.0%)']);
   });
 
+  it('does not show partial image-model or daily costs as reported zero', () => {
+    const model = 'GPT Image 2.5 Flare';
+    const result = createIngestionResultFromRawRows([
+      makeBillingRow({ date: '2026-12-10', model, gross_amount: '0', net_amount: '0' }),
+      makeBillingRow({ date: '2026-12-11', model, quantity: '1' }),
+      makeBillingRow({ date: '2026-12-11', model: 'test-model-one', gross_amount: '0', net_amount: '0' }),
+    ]);
+    render(<DataAnalysis ingestionResult={result} filename="test-image-report.csv" onReset={jest.fn()} />);
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'Models' })[0]);
+    const models = within(screen.getByRole('table', { name: 'Top AI Credits models' }));
+    expect(models.getByRole('row', { name: /GPT Image 2\.5 Flare 3\.00 —/ })).toBeInTheDocument();
+    const daily = screen.getByRole('table', { name: 'Daily consumption' });
+    const costs = (day: string) => within(within(daily).getByRole('row', { name: new RegExp(day) }))
+      .getAllByRole('cell').slice(-2).map(cell => cell.textContent);
+    expect(costs('Dec 10, 2026')).toEqual(['$0.00', '$0.00']);
+    expect(costs('Dec 11, 2026')).toEqual(['—', '—']);
+  });
+
   it('shows app attribution in account, organization, model and AI usage views', () => {
     const result = createIngestionResultFromRawRows([
       makeBillingRow({ organization: 'test-org-one', quantity: '2' }),
