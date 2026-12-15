@@ -11,13 +11,13 @@ export interface UserAicGroup {
   users: number;
   totalAiCredits: number;
   averageAiCredits: number;
-  totalGrossCost: number;
-  averageGrossCost: number;
+  totalGrossCost: number | undefined;
+  averageGrossCost: number | undefined;
   minAiCredits: number;
   maxAiCredits: number;
   shareOfUsers: number;
   shareOfAiCredits: number;
-  shareOfGrossCost: number;
+  shareOfGrossCost: number | undefined;
 }
 
 interface UserAicDistribution {
@@ -25,12 +25,12 @@ interface UserAicDistribution {
   totalUsers: number;
   activeUsers: number;
   totalAiCredits: number;
-  totalGrossCost: number;
+  totalGrossCost: number | undefined;
 }
 
 interface UserAicPoint {
   aiCredits: number;
-  grossCost: number;
+  grossCost: number | undefined;
 }
 
 interface GroupDefinition {
@@ -116,16 +116,18 @@ function summarizeGroup(
   group: GroupBucket,
   totalUsers: number,
   totalAiCredits: number,
-  totalGrossCost: number
+  totalGrossCost: number | undefined
 ): UserAicGroup {
   let groupAiCredits = 0;
   let groupGrossCost = 0;
+  let groupGrossComplete = true;
   let minAiCredits = 0;
   let maxAiCredits = 0;
 
   group.points.forEach((point, index) => {
     groupAiCredits += point.aiCredits;
-    groupGrossCost += point.grossCost;
+    groupGrossComplete &&= point.grossCost !== undefined;
+    groupGrossCost += point.grossCost ?? 0;
 
     if (index === 0) {
       minAiCredits = point.aiCredits;
@@ -144,13 +146,14 @@ function summarizeGroup(
     users: group.points.length,
     totalAiCredits: groupAiCredits,
     averageAiCredits: group.points.length > 0 ? groupAiCredits / group.points.length : 0,
-    totalGrossCost: groupGrossCost,
-    averageGrossCost: group.points.length > 0 ? groupGrossCost / group.points.length : 0,
+    totalGrossCost: groupGrossComplete ? groupGrossCost : undefined,
+    averageGrossCost: groupGrossComplete ? groupGrossCost / (group.points.length || 1) : undefined,
     minAiCredits,
     maxAiCredits,
     shareOfUsers: totalUsers > 0 ? (group.points.length / totalUsers) * 100 : 0,
     shareOfAiCredits: totalAiCredits > 0 ? (groupAiCredits / totalAiCredits) * 100 : 0,
-    shareOfGrossCost: totalGrossCost > 0 ? (groupGrossCost / totalGrossCost) * 100 : 0,
+    shareOfGrossCost: totalGrossCost === undefined ? undefined
+      : totalGrossCost > 0 ? (groupGrossCost / totalGrossCost) * 100 : 0,
   };
 }
 
@@ -160,14 +163,14 @@ export function buildUserAicDistribution(users: BillingUserTotals[]): UserAicDis
 
     return {
       aiCredits,
-      grossCost: typeof user.aicGrossAmount === 'number'
-        ? user.aicGrossAmount
-        : user.hasImageGenerationUsage ? 0 : aiCredits * PRICING.AI_CREDIT_USD_VALUE,
+      grossCost: user.hasUnreportedImageGross ? undefined
+        : user.aicGrossAmount ?? (user.hasImageGenerationUsage ? undefined : aiCredits * PRICING.AI_CREDIT_USD_VALUE),
     };
   });
   const totalUsers = points.length;
   const totalAiCredits = points.reduce((sum, point) => sum + point.aiCredits, 0);
-  const totalGrossCost = points.reduce((sum, point) => sum + point.grossCost, 0);
+  const totalGrossCost = points.reduce<number | undefined>((sum, point) =>
+    sum === undefined || point.grossCost === undefined ? undefined : sum + point.grossCost, 0);
   const nearZeroUsers = points.filter((point) => point.aiCredits < NEAR_ZERO_AIC_QUANTITY);
   const activeBandUsers = points
     .filter((point) => point.aiCredits >= NEAR_ZERO_AIC_QUANTITY)

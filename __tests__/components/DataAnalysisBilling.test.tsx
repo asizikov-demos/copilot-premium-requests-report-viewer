@@ -101,7 +101,7 @@ describe('DataAnalysis billing summary', () => {
   it('shows separately billed image generation in model, token, and billing views', () => {
     const imageModel = 'gpt-image-2.5-flare';
     const result = createIngestionResultFromRawRows([
-      makeBillingRow({ date: '2026-12-10', model: 'test-model-one', input: '100' }),
+      makeBillingRow({ date: '2026-12-10', model: 'test-model-one', input: '100', gross_amount: '0.25' }),
       makeBillingRow({
         date: '2026-12-10', model: imageModel, quantity: '2.5',
         gross_amount: '0.5', discount_amount: '0.125', net_amount: '0.375',
@@ -129,6 +129,10 @@ describe('DataAnalysis billing summary', () => {
     fireEvent.click(screen.getAllByRole('button', { name: 'AI Usage' })[0]);
     expect(within(screen.getByRole('table', { name: 'Users ranked by AI Credits consumption' }))
       .getByRole('row', { name: /test-user-one 5\.75/ })).toBeInTheDocument();
+    const powerRow = within(screen.getByRole('table', { name: 'AI Credits user group heatmap' }))
+      .getByRole('row', { name: /^Power/ });
+    expect(within(powerRow).getAllByRole('cell').slice(-3).map(cell => cell.textContent)).toEqual(['—', '—', '—']);
+    expect(screen.queryByText('Gross cost by group')).not.toBeInTheDocument();
 
     fireEvent.click(screen.getAllByRole('button', { name: 'Users' })[0]);
     fireEvent.click(screen.getByRole('button', { name: 'test-user-one' }));
@@ -136,6 +140,7 @@ describe('DataAnalysis billing summary', () => {
     expect(within(screen.getByRole('region', { name: 'Token usage by type' })).getByRole('img'))
       .toHaveAccessibleName('Token volume distribution across 120 reported tokens');
     const tokens = within(screen.getByRole('table', { name: 'Model Consumption Breakdown' }));
+    expect(tokens.getByRole('row', { name: /^test-model-one/ })).toHaveTextContent('2(34.8%)');
     const imageRow = within(tokens.getByRole('row', { name: /gpt-image-2\.5-flare/ }));
     expect(imageRow.getAllByRole('cell').slice(-2).map(cell => cell.textContent)).toEqual(['0', '8(100.0%)']);
     const skuTokens = within(tokens.getByRole('row', { name: /Image Generation: test-model-one/ }));

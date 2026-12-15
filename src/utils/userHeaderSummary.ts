@@ -73,7 +73,7 @@ export class UserHeaderAccumulator {
       totalConsumed: this.totalConsumed,
       gross: this.gross, discount: this.discount, net: this.net,
       cloudAgentUsed: this.cloudAgentUsed, codeReviewUsed: this.codeReviewUsed,
-      ...(this.hasImageGeneration ? { hasImageGeneration: true } : {}),
+      ...(this.hasImageGeneration ? { hasImageGenerationUsage: true } : {}),
     };
   }
 }
@@ -85,7 +85,7 @@ export function summarizeUserHeader(
 ): UserHeaderSummary {
   let includedConsumed: number | null = null;
   let additionalConsumed: number | null = null;
-  if (hasBillingData && !data.hasImageGeneration) {
+  if (hasBillingData && !data.hasImageGenerationUsage) {
     includedConsumed = data.discount / PRICING.AI_CREDIT_USD_VALUE;
     additionalConsumed = data.net / PRICING.AI_CREDIT_USD_VALUE;
   } else if (!hasBillingData && quota !== 'unknown') {
