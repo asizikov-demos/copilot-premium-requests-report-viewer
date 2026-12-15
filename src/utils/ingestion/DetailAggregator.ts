@@ -3,6 +3,7 @@ import type { CreditTotals, UserConsumption } from '@/types/consumption';
 import type { DailyConsumptionDatum } from '@/utils/dailyConsumption';
 import { buildBillingMonthDates, enumerateDatesInclusive } from '@/utils/dateKeys';
 import { addBillingFields, addPackedBillingFields } from '@/utils/ingestion/billingAccumulator';
+import { isImageGenerationUsage } from '@/utils/productClassification';
 import {
   accumulateProductCost, getPopulatedProductCosts,
   type createEmptyProductCostMap,
@@ -185,7 +186,7 @@ export class DetailAggregator implements Aggregator<CompactDetailArtifacts> {
       day.additional += row.netAmount ?? 0;
       this.dailyConsumption.set(row.day, day);
     }
-    const quantity = row.app_client_id !== undefined ? row.quantity
+    const quantity = row.app_client_id !== undefined || isImageGenerationUsage(row.model, row.sku) ? row.quantity
       : row.aicQuantity !== undefined || row.aicGrossAmount !== undefined ? getEffectiveAicQuantity(row)
       : row.usageUnit === 'ai_credit' ? row.billingQuantity : undefined;
     addCredits(this.credits, quantity);

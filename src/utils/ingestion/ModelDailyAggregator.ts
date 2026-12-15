@@ -1,8 +1,8 @@
 import { PRICING } from '@/constants/pricing';
 import { accumulateAutoModeSavings, type AutoModeSavingsRow } from '@/utils/autoModeSavings';
 import type { DailyConsumptionDatum } from '@/utils/dailyConsumption';
+import { isImageGenerationUsage, type ProductCategory } from '@/utils/productClassification';
 import { accumulateProductCost, createEmptyProductCostMap, type ProductCost } from '@/utils/productCosts';
-import type { ProductCategory } from '@/utils/productClassification';
 
 import { addBillingFields, type BillingFieldTarget } from './billingAccumulator';
 import { getUserIdentityKey, hasUserAttribution, type Aggregator, type NormalizedRow } from './types';
@@ -15,8 +15,8 @@ export const MODEL_BUCKETS = [
 ] as const;
 
 interface ModelCommercialTotals {
-  grossAmount: number;
-  additionalUsage: number;
+  grossAmount?: number;
+  additionalUsage?: number;
 }
 
 export interface ModelBucket {
@@ -66,7 +66,8 @@ export class ModelDailyAggregator implements Aggregator<ModelDailyArtifacts> {
     result.hasCostCenters ||= Boolean(row.costCenter);
     result.models.add(row.model);
     accumulateProductCost(result.productCosts, row);
-    accumulateAutoModeSavings(result.autoModeSavings, row);
+    const isImageGeneration = isImageGenerationUsage(row.model, row.sku);
+    if (!isImageGeneration) accumulateAutoModeSavings(result.autoModeSavings, row);
     if (row.discountAmount !== undefined || row.netAmount !== undefined) {
       const day = result.dailyConsumption.get(row.day) ?? { date: row.day, included: 0, additional: 0 };
       day.included += row.discountAmount ?? 0;
@@ -85,17 +86,21 @@ export class ModelDailyAggregator implements Aggregator<ModelDailyArtifacts> {
       addBillingFields(usage, row, false);
     }
 
-    const grossAmount = row.aicGrossAmount ?? (appClientId === undefined ? row.quantity * PRICING.AI_CREDIT_USD_VALUE : 0);
+    const grossAmount = row.aicGrossAmount ?? (
+      isImageGeneration ? undefined : appClientId === undefined ? row.quantity * PRICING.AI_CREDIT_USD_VALUE : 0
+    );
     const additionalUsage = row.netAmount ?? (
-      appClientId !== undefined || row.grossAmount === undefined ? 0 : Math.max(row.grossAmount - (row.discountAmount ?? 0), 0)
+      isImageGeneration ? undefined
+        : appClientId !== undefined || row.grossAmount === undefined ? 0 : Math.max(row.grossAmount - (row.discountAmount ?? 0), 0)
     );
     const dayModels = result.commercialByDay.get(row.day) ?? new Map<string, ModelCommercialTotals>();
-    const commercial = dayModels.get(row.model) ?? { grossAmount: 0, additionalUsage: 0 };
-    commercial.grossAmount += grossAmount;
-    commercial.additionalUsage += additionalUsage;
+    const commercial = dayModels.get(row.model) ?? {};
+    if (grossAmount !== undefined) commercial.grossAmount = (commercial.grossAmount ?? 0) + grossAmount;
+    if (additionalUsage !== undefined) commercial.additionalUsage = (commercial.additionalUsage ?? 0) + additionalUsage;
     dayModels.set(row.model, commercial);
     result.commercialByDay.set(row.day, dayModels);
 
+    if (isImageGeneration) return;
     const index = MODEL_BUCKETS.findIndex(({ prefix }) => row.model.toLowerCase().startsWith(prefix.toLowerCase()));
     if (index < 0) return;
     const bucket = result.buckets[index];
@@ -103,7 +108,7 @@ export class ModelDailyAggregator implements Aggregator<ModelDailyArtifacts> {
     const model = row.model.slice(MODEL_BUCKETS[index].prefix.length).trim();
     const amounts = bucket.models.get(model) ?? { credits: 0, grossAmount: 0 };
     amounts.credits += row.quantity;
-    amounts.grossAmount += grossAmount;
+    amounts.grossAmount += grossAmount ?? 0;
     bucket.models.set(model, amounts);
   }
 

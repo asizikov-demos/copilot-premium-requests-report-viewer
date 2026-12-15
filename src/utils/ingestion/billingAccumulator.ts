@@ -1,4 +1,5 @@
 import { recordQuotaReading, resolveQuotaReadings, type QuotaReadings } from '@/utils/analytics/quota';
+import { isImageGenerationUsage } from '@/utils/productClassification';
 import { isSupportedUsageUnitType } from '@/utils/unitType';
 
 import {
@@ -175,6 +176,9 @@ export class BillingAccumulator {
         this.userMap.set(userKey, userEntry);
       } else {
         userEntry.user = resolveDisplayUser(userEntry, billingRow);
+      }
+      if (isImageGenerationUsage(billingRow.model, billingRow.sku)) {
+        userEntry.hasImageGenerationUsage = true;
       }
       const incomingQuota = billingRow.quotaValue ?? 'unknown';
       if (billingRow.app_client_id === undefined && isSupportedUsageUnitType(billingRow.unitType, billingRow.sku)) {

@@ -1,5 +1,5 @@
 import { PRICING } from '@/constants/pricing';
-import { isCodeReviewModel, isCodingAgentModel } from '@/utils/productClassification';
+import { isCodeReviewModel, isCodingAgentModel, isImageGenerationUsage } from '@/utils/productClassification';
 
 export interface UserHeaderSummary {
   organizations: string[];
@@ -9,7 +9,7 @@ export interface UserHeaderSummary {
   daysInPeriod: number | null;
   totalConsumed: number;
   /**
-   * Billed split when billing columns exist (discounted vs. net credits);
+   * Billed split when billing columns exist and usage excludes image generation;
    * otherwise a split against the quota. Null when neither is available.
    */
   includedConsumed: number | null;
@@ -49,6 +49,7 @@ export class UserHeaderAccumulator {
   private net = 0;
   private cloudAgentUsed = false;
   private codeReviewUsed = false;
+  private hasImageGeneration = false;
 
   add(row: HeaderUsage): void {
     this.reportMonth ??= row.day.slice(0, 7);
@@ -61,6 +62,7 @@ export class UserHeaderAccumulator {
     if (row.costCenter) this.costCenters.add(row.costCenter);
     this.cloudAgentUsed ||= isCodingAgentModel(row.model, row.sku);
     this.codeReviewUsed ||= isCodeReviewModel(row.model);
+    this.hasImageGeneration ||= isImageGenerationUsage(row.model, row.sku);
   }
 
   finalize() {
@@ -71,6 +73,7 @@ export class UserHeaderAccumulator {
       totalConsumed: this.totalConsumed,
       gross: this.gross, discount: this.discount, net: this.net,
       cloudAgentUsed: this.cloudAgentUsed, codeReviewUsed: this.codeReviewUsed,
+      ...(this.hasImageGeneration ? { hasImageGeneration: true } : {}),
     };
   }
 }
@@ -82,10 +85,10 @@ export function summarizeUserHeader(
 ): UserHeaderSummary {
   let includedConsumed: number | null = null;
   let additionalConsumed: number | null = null;
-  if (hasBillingData) {
+  if (hasBillingData && !data.hasImageGeneration) {
     includedConsumed = data.discount / PRICING.AI_CREDIT_USD_VALUE;
     additionalConsumed = data.net / PRICING.AI_CREDIT_USD_VALUE;
-  } else if (quota !== 'unknown') {
+  } else if (!hasBillingData && quota !== 'unknown') {
     includedConsumed = Math.min(data.totalConsumed, quota);
     additionalConsumed = Math.max(0, data.totalConsumed - quota);
   }
