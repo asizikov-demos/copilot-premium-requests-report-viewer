@@ -20,6 +20,7 @@ export const PRODUCT_CATEGORY_ORDER: ProductCategory[] = [
   'Coding Agent',
   'Code Review',
   'Code Quality',
+  'Image Generation',
 ];
 
 function createEmptyProductCost(category: ProductCategory): ProductCost {
@@ -37,7 +38,9 @@ function createEmptyProductCost(category: ProductCategory): ProductCost {
 
 export function createEmptyProductCostMap(): Map<ProductCategory, ProductCost> {
   return new Map<ProductCategory, ProductCost>(
-    PRODUCT_CATEGORY_ORDER.map((category) => [category, createEmptyProductCost(category)])
+    PRODUCT_CATEGORY_ORDER
+      .filter(category => category !== 'Image Generation')
+      .map(category => [category, createEmptyProductCost(category)])
   );
 }
 

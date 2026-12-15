@@ -98,6 +98,50 @@ function makeUsageBasedRows(): CSVData[] {
 }
 
 describe('DataAnalysis billing summary', () => {
+  it('shows separately billed image generation in model, token, and billing views', () => {
+    const imageModel = 'gpt-image-2.5-flare';
+    const result = createIngestionResultFromRawRows([
+      makeBillingRow({ date: '2026-12-10', model: 'test-model-one', input: '100' }),
+      makeBillingRow({
+        date: '2026-12-10', model: imageModel, quantity: '2.5',
+        gross_amount: '0.5', discount_amount: '0.125', net_amount: '0.375',
+        input: '20', image_input: '0', image_output: '8',
+      }),
+      makeBillingRow({
+        date: '2026-12-11', sku: 'image_generation_ai_credit', model: 'test-model-one',
+        quantity: '1.25', image_output: '0',
+      }),
+    ]);
+    render(<DataAnalysis ingestionResult={result} filename="test-image-report.csv" onReset={jest.fn()} />);
+
+    expect(screen.getByText('Image Generation').closest('tr')).toHaveTextContent('3.75');
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'Models' })[0]);
+    const topModels = within(screen.getByRole('table', { name: 'Top AI Credits models' }));
+    expect(topModels.getByRole('row', { name: /gpt-image-2\.5-flare 2\.50 \$0\.50/ })).toBeInTheDocument();
+    expect(topModels.getByRole('row', { name: /Image Generation: test-model-one 1\.25 —/ })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Dec 11, 2026' }));
+    const skuRow = within(screen.getByRole('table', { name: 'Dec 11, 2026 model consumption' }))
+      .getByRole('row', { name: /Image Generation: test-model-one/ });
+    expect(within(skuRow).getAllByRole('cell').slice(1).map(cell => cell.textContent))
+      .toEqual(['1.25', '—', '—', '—', '—']);
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'AI Usage' })[0]);
+    expect(within(screen.getByRole('table', { name: 'Users ranked by AI Credits consumption' }))
+      .getByRole('row', { name: /test-user-one 5\.75/ })).toBeInTheDocument();
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'Users' })[0]);
+    fireEvent.click(screen.getByRole('button', { name: 'test-user-one' }));
+    expect(screen.getByText('Consumed').parentElement).toHaveTextContent('5.8');
+    expect(within(screen.getByRole('region', { name: 'Token usage by type' })).getByRole('img'))
+      .toHaveAccessibleName('Token volume distribution across 120 reported tokens');
+    const tokens = within(screen.getByRole('table', { name: 'Model Consumption Breakdown' }));
+    const imageRow = within(tokens.getByRole('row', { name: /gpt-image-2\.5-flare/ }));
+    expect(imageRow.getAllByRole('cell').slice(-2).map(cell => cell.textContent)).toEqual(['0', '8(100.0%)']);
+    const skuTokens = within(tokens.getByRole('row', { name: /Image Generation: test-model-one/ }));
+    expect(skuTokens.getAllByRole('cell').slice(-2).map(cell => cell.textContent)).toEqual(['—', '0(0.0%)']);
+  });
+
   it('shows app attribution in account, organization, model and AI usage views', () => {
     const result = createIngestionResultFromRawRows([
       makeBillingRow({ organization: 'test-org-one', quantity: '2' }),

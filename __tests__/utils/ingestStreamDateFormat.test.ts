@@ -1,4 +1,5 @@
 import { PRICING } from '@/constants/pricing';
+import { buildUserAicDistribution } from '@/utils/analytics/userAicDistribution';
 import { selectBillingGroupDetails, selectUserDetails, type DetailPagesArtifacts } from '@/utils/ingestion/DetailPagesAggregator';
 import type { BillingPagesArtifacts } from '@/utils/ingestion/BillingPagesAggregator';
 import type { ModelDailyArtifacts } from '@/utils/ingestion/ModelDailyAggregator';
@@ -149,6 +150,64 @@ describe('ingestStream date format normalization', () => {
       image_input: '3',
       image_output: '4',
     });
+  });
+
+  it('streams image generation separately and preserves reported credits, costs, and token coverage', async () => {
+    const csv = [
+      'date,username,sku,model,quantity,organization,cost_center_name,gross_amount,discount_amount,net_amount,input,output,image_input,image_output',
+      '2026-12-10,test-user-one,copilot_ai_credit,Auto: test-model-one,4,test-org-one,test-cost-center-one,0.04,0.04,0,100,10,,',
+      '2026-12-10,test-user-one,copilot_ai_credit,GPT Image 2.5 Flare,2.5,test-org-one,test-cost-center-one,0.5,0.125,0.375,20,5,0,8',
+      '2026-12-11,test-user-one,image_generation_ai_credit,Auto: test-model-one,1.25,test-org-one,test-cost-center-one,,,,0,,,0',
+      '2026-12-11,test-user-one,image_generation_ai_credit,,0,test-org-one,test-cost-center-one,0,0,0,,,3,',
+    ].join('\n');
+    const { outputs, rowsProcessed, warnings } = await ingestCsv(
+      csv, [...createAggregators(REPORT_AGGREGATOR_IDS), createCapturingAggregator()], 120,
+    );
+    const imageModel = 'GPT Image 2.5 Flare';
+    const skuModel = 'Image Generation: Auto: test-model-one';
+    const billing = outputs.billing as BillingArtifacts;
+    const modelDaily = outputs.modelDaily as ModelDailyArtifacts;
+    const tokens = outputs.tokens as TokenArtifacts;
+    const details = outputs.detailPages as DetailPagesArtifacts;
+
+    expect(rowsProcessed).toBe(4);
+    expect(warnings).toEqual([]);
+    expect((outputs.capturedRows as NormalizedRow[])[2]).toMatchObject({ model: skuModel, sku: 'image_generation_ai_credit' });
+    expect((outputs.usage as UsageArtifacts).modelTotals).toEqual({
+      'Auto: test-model-one': 4, [imageModel]: 2.5, [skuModel]: 1.25, 'Image Generation': 0,
+    });
+    expect(billing.totals).toMatchObject({
+      aicQuantity: 7.75, gross: expect.closeTo(0.54), discount: expect.closeTo(0.165), net: 0.375,
+    });
+    expect(billing.billingByModel.get(imageModel)).toMatchObject({
+      quantity: 2.5, gross: 0.5, discount: 0.125, net: 0.375,
+    });
+    expect(buildUserAicDistribution(billing.users)).toMatchObject({
+      totalAiCredits: 7.75, totalGrossCost: expect.closeTo(0.54),
+    });
+    expect(tokens.totals).toMatchObject({
+      inputTokens: 120, outputTokens: 15, imageInputTokens: 3, imageOutputTokens: 8,
+    });
+    expect(tokens.byModel.get(imageModel)).toMatchObject({
+      imageInputTokens: 0, imageOutputTokens: 8, reportedRows: { imageInputTokens: 1, imageOutputTokens: 1 },
+    });
+    expect(tokens.byModel.get(skuModel)).toMatchObject({ imageOutputTokens: 0 });
+    expect(tokens.byModel.get(skuModel)?.imageInputTokens).toBeUndefined();
+    expect(modelDaily.commercialByDay.get('2026-12-11')?.get(skuModel)).toEqual({});
+    expect(modelDaily.commercialByDay.get('2026-12-11')?.get('Image Generation')).toEqual({
+      grossAmount: 0, additionalUsage: 0,
+    });
+    expect(modelDaily.buckets[0].models.get('test-model-one')?.credits).toBe(4);
+
+    const user = selectUserDetails(details, 'test-user-one');
+    expect(user.details.consumption.credits.quantity).toBe(7.75);
+    expect(user.details.consumption.creditsByModel.get(imageModel)?.quantity).toBe(2.5);
+    expect(user.tokens.byModel).toEqual(tokens.byModel);
+    for (const [kind, name] of [['organization', 'test-org-one'], ['costCenter', 'test-cost-center-one']] as const) {
+      expect(selectBillingGroupDetails(details, kind, name).details.productCosts).toContainEqual(
+        expect.objectContaining({ label: 'Image Generation', credits: 3.75, gross: 0.5, discount: 0.125, net: 0.375 }),
+      );
+    }
   });
 
   it('streams distinct app accounts without changing user, quota, or reported billing totals', async () => {

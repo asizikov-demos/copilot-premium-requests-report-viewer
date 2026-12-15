@@ -5,6 +5,7 @@
 
 import { parseQuotaValue } from '@/utils/analytics/quota';
 import type { CSVData } from '@/types/csv';
+import { resolveUsageModel } from '@/utils/productClassification';
 import { getUsageUnitKind } from '@/utils/unitType';
 
 import { normalizeDateToIso, type DateNormalizer } from './dateNormalization';
@@ -51,9 +52,11 @@ export function normalizeRow(
   const appClientId = typeof app_client_id === 'string' && app_client_id.trim() !== '' ? app_client_id : undefined;
   const sourceUsername = typeof username === 'string' ? username : undefined;
   const attribution = appClientId === undefined ? `user=${sourceUsername}` : `app_client_id=${appClientId}`;
+  const skuValue = typeof sku === 'string' ? sku : undefined;
+  const usageModel = resolveUsageModel(typeof model === 'string' ? model : undefined, skuValue);
 
   // Type guard and validate required fields
-  if (typeof date !== 'string' || (sourceUsername === undefined && appClientId === undefined) || typeof model !== 'string' || quantity == null) {
+  if (typeof date !== 'string' || (sourceUsername === undefined && appClientId === undefined) || usageModel === undefined || quantity == null) {
     return null;
   }
 
@@ -73,7 +76,6 @@ export function normalizeRow(
     : undefined;
   const displayUser = appClientId ?? (trimmedUsername || userId || '');
   const unitType = typeof unit_type === 'string' && unit_type.trim() !== '' ? unit_type.trim() : undefined;
-  const skuValue = typeof sku === 'string' ? sku : undefined;
   const usageUnit = getUsageUnitKind(unitType, skuValue);
   if (usageUnit === 'unknown') {
     warnings.push(`Unsupported usage unit at date=${date}: expected AI Credits, received ${unitType ?? skuValue ?? 'no unit or SKU'}`);
@@ -115,7 +117,7 @@ export function normalizeRow(
       reportedUsername: trimmedUsername || undefined,
       reportedUserId: userId,
     } : {}),
-    model,
+    model: usageModel,
     quantity: qty,
     billingQuantity: qty,
     quotaRaw: isUnattributedUsage

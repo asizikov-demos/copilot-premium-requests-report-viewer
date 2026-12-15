@@ -1,4 +1,4 @@
-import { getEffectiveAicQuantity } from '@/utils/aicFields';
+import { getBilledAccountCredits } from '@/utils/aicFields';
 import { PRICING } from '@/constants/pricing';
 import type { BillingUserTotals } from '@/utils/ingestion';
 
@@ -156,13 +156,13 @@ function summarizeGroup(
 
 export function buildUserAicDistribution(users: BillingUserTotals[]): UserAicDistribution {
   const points = users.map((user) => {
-    const aiCredits = getEffectiveAicQuantity(user);
+    const aiCredits = getBilledAccountCredits(user);
 
     return {
       aiCredits,
       grossCost: typeof user.aicGrossAmount === 'number'
         ? user.aicGrossAmount
-        : aiCredits * PRICING.AI_CREDIT_USD_VALUE,
+        : user.hasImageGenerationUsage ? 0 : aiCredits * PRICING.AI_CREDIT_USD_VALUE,
     };
   });
   const totalUsers = points.length;

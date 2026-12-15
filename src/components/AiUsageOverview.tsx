@@ -4,7 +4,7 @@ import { useMemo } from 'react';
 
 import { useAnalysisContext } from '@/context/AnalysisContext';
 import type { BillingUserTotals } from '@/utils/ingestion';
-import { getEffectiveAicQuantity } from '@/utils/aicFields';
+import { getBilledAccountCredits } from '@/utils/aicFields';
 import { formatPercentageOneDecimal, formatUsageAccount } from '@/utils/formatters';
 
 import { UsersAicDistributionChart } from './charts/UsersAicDistributionChart';
@@ -30,13 +30,11 @@ function formatAiCredits(value: number): string {
 }
 
 function buildRankedAicUsers(users: BillingUserTotals[]): RankedAicUser[] {
-  const getQuantity = (user: BillingUserTotals) =>
-    user.appClientId === undefined ? getEffectiveAicQuantity(user) : user.quantity;
-  const totalAiCredits = users.reduce((sum, user) => sum + getQuantity(user), 0);
+  const totalAiCredits = users.reduce((sum, user) => sum + getBilledAccountCredits(user), 0);
 
   return users
     .map((user) => {
-      const aiCredits = getQuantity(user);
+      const aiCredits = getBilledAccountCredits(user);
 
       return {
         user: user.user,
