@@ -115,6 +115,8 @@ the viewer prefixes the supplied model label with `Image Generation`, or shows
 `Image Generation` if the label is absent. Image token counts stay separate from
 text and cache token totals. The daily model billing table shows total AI Credits
 without inferring an included/additional credit split for image generation.
+The Models page marks a gross or net total unavailable if an image-generation
+row contributing to that total does not report the amount.
 In AI Usage, an unreported image-generation gross amount leaves the affected
 group's costs and the report's gross cost shares unavailable, not zero.
 

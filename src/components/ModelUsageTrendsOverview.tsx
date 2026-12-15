@@ -72,14 +72,18 @@ export function ModelUsageTrendsOverview() {
         return left.model.localeCompare(right.model);
       })
       .slice(0, 3)
-      .map((row) => ({
-        ...row,
-        aicGrossAmount: isImageGenerationUsage(row.model)
-          && ![...modelDailyArtifacts.commercialByDay.values()].some(day => day.get(row.model)?.grossAmount !== undefined)
-          ? undefined
-          : row.aicGrossAmount ?? 0,
-        share: totalConsumption > 0 ? (row.aicQuantity / totalConsumption) * 100 : 0,
-      }));
+      .map((row) => {
+        const imageGeneration = isImageGenerationUsage(row.model);
+        const missingGross = imageGeneration && [...modelDailyArtifacts.commercialByDay.values()].some(day => {
+          const totals = day.get(row.model);
+          return totals !== undefined && totals.grossAmount === undefined;
+        });
+        return {
+          ...row,
+          aicGrossAmount: imageGeneration ? (missingGross ? undefined : row.aicGrossAmount) : row.aicGrossAmount ?? 0,
+          share: totalConsumption > 0 ? (row.aicQuantity / totalConsumption) * 100 : 0,
+        };
+      });
 
     const topConsumption = topRows.reduce((sum, row) => sum + row.aicQuantity, 0);
 

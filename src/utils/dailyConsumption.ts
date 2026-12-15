@@ -47,10 +47,14 @@ function createMetrics(
   };
 }
 
-function sumReported(rows: ConsumptionMetrics[], field: 'grossAmount' | 'additionalUsage'): number | undefined {
-  if (!rows.length) return 0;
-  return rows.reduce<number | undefined>((total, row) =>
-    row[field] === undefined ? total : (total ?? 0) + row[field], undefined);
+function sumComplete(rows: ConsumptionMetrics[], field: 'grossAmount' | 'additionalUsage'): number | undefined {
+  let total = 0;
+  for (const row of rows) {
+    const value = row[field];
+    if (value === undefined) return undefined;
+    total += value;
+  }
+  return total;
 }
 
 export function buildDailyConsumptionRows(
@@ -81,8 +85,8 @@ export function buildDailyConsumptionRows(
       models: modelRows,
       ...createMetrics(
         datum.totalCredits,
-        sumReported(modelRows, 'grossAmount'),
-        sumReported(modelRows, 'additionalUsage'),
+        sumComplete(modelRows, 'grossAmount'),
+        sumComplete(modelRows, 'additionalUsage'),
         !modelRows.some(row => imageModels.has(row.model)),
       ),
     };
