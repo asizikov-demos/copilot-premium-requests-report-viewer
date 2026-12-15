@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { ReactElement } from 'react';
 
 import { DailyConsumptionChart } from '@/components/charts/DailyConsumptionChart';
@@ -14,6 +14,16 @@ jest.mock('recharts', () => {
 });
 
 describe('DailyConsumptionChart', () => {
+  it('labels an unavailable cost without turning it into a reported zero', async () => {
+    render(<DailyConsumptionChart data={[{ date: '2026-06-30', included: 0, additional: null }]} />);
+
+    fireEvent.focus(screen.getByRole('application'));
+
+    const tooltip = await screen.findByRole('status');
+    expect(within(tooltip).getByText('Unavailable')).toBeVisible();
+    expect(within(tooltip).getByText('$0.00')).toBeVisible();
+  });
+
   it('renders green included usage below red additional usage with USD axes and a legend', async () => {
     const { container } = render(
       <DailyConsumptionChart data={[{ date: '2026-06-30', included: 2, additional: 1 }]} />

@@ -1,6 +1,6 @@
 import { getEffectiveAicQuantity } from '@/utils/aicFields';
 import type { CreditTotals, UserConsumption } from '@/types/consumption';
-import type { DailyConsumptionDatum } from '@/utils/dailyConsumption';
+import { accumulateDailyConsumption, aggregateDailyConsumption, type DailyConsumptionDatum } from '@/utils/dailyConsumption';
 import { buildBillingMonthDates, enumerateDatesInclusive } from '@/utils/dateKeys';
 import { addBillingFields, addPackedBillingFields } from '@/utils/ingestion/billingAccumulator';
 import {
@@ -181,12 +181,7 @@ export class DetailAggregator implements Aggregator<CompactDetailArtifacts> {
       this.values[cache + 2] += row.cacheWriteTokens;
       this.values[cache + 3]++;
     }
-    if (row.discountAmount !== undefined || row.netAmount !== undefined) {
-      const day = this.dailyConsumption.get(row.day) ?? { date: row.day, included: 0, additional: 0 };
-      day.included += row.discountAmount ?? 0;
-      day.additional += row.netAmount ?? 0;
-      this.dailyConsumption.set(row.day, day);
-    }
+    accumulateDailyConsumption(this.dailyConsumption, row);
     const quantity = row.app_client_id !== undefined ? row.quantity
       : row.aicQuantity !== undefined || row.aicGrossAmount !== undefined ? getEffectiveAicQuantity(row)
       : row.usageUnit === 'ai_credit' ? row.billingQuantity : undefined;
@@ -284,7 +279,6 @@ export function selectDetailArtifacts(compact: CompactDetailArtifacts): DetailAr
 
 export function selectDetailTimeline(details: DetailArtifacts, reportMonth: string | undefined) {
   const dates = buildBillingMonthDates(reportMonth);
-  const byDay = new Map(details.dailyConsumption.map(day => [day.date, day]));
   let cumulative = 0;
   const userDailyData = details.models.length === 0 ? [] : dates.map(date => {
     const point: { date: string; totalCumulative: number; [model: string]: string | number } = {
@@ -300,7 +294,8 @@ export function selectDetailTimeline(details: DetailArtifacts, reportMonth: stri
   });
   return {
     userDailyData,
-    dailyConsumption: byDay.size === 0 ? [] : dates.map(date =>
-      byDay.get(date) ?? { date, included: 0, additional: 0 }),
+    dailyConsumption: details.hasBillingData
+      ? aggregateDailyConsumption(new Map(details.dailyConsumption.map(day => [day.date, day])), reportMonth)
+      : [],
   };
 }

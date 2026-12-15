@@ -1,6 +1,7 @@
 import { PRICING } from '@/constants/pricing';
 import type { DailyModelUsageDatum } from '@/utils/ingestion/analytics';
 import type { ModelDailyArtifacts } from '@/utils/ingestion/ModelDailyAggregator';
+import type { NormalizedRow } from '@/utils/ingestion/types';
 import { isImageGenerationUsage } from '@/utils/productClassification';
 
 import { buildBillingMonthDates } from './dateKeys';
@@ -20,8 +21,25 @@ export interface DailyConsumptionRow extends ConsumptionMetrics {
 
 export interface DailyConsumptionDatum {
   date: string;
-  included: number;
-  additional: number;
+  included: number | null;
+  additional: number | null;
+}
+
+function addDailyAmount(total: number | null, amount: number | undefined, isImageGeneration: boolean): number | null {
+  if (total === null || (isImageGeneration && amount === undefined)) return null;
+  return total + (amount ?? 0);
+}
+
+export function accumulateDailyConsumption(
+  byDay: Map<string, DailyConsumptionDatum>,
+  row: Pick<NormalizedRow, 'day' | 'model' | 'sku' | 'discountAmount' | 'netAmount'>,
+  isImageGeneration = isImageGenerationUsage(row.model, row.sku),
+): void {
+  if (!isImageGeneration && row.discountAmount === undefined && row.netAmount === undefined) return;
+  const day = byDay.get(row.day) ?? { date: row.day, included: 0, additional: 0 };
+  day.included = addDailyAmount(day.included, row.discountAmount, isImageGeneration);
+  day.additional = addDailyAmount(day.additional, row.netAmount, isImageGeneration);
+  byDay.set(row.day, day);
 }
 
 export function aggregateDailyConsumption(

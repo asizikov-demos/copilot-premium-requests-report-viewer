@@ -38,7 +38,8 @@ export function DailyConsumptionChart({ data, showIncluded = true }: DailyConsum
           label={{ value: 'USD', angle: -90, position: 'insideLeft', fill: fgColor.muted }}
         />
         <Tooltip
-          formatter={(value) => formatCurrency(Number(value))}
+          filterNull={false}
+          formatter={(value) => typeof value === 'number' ? formatCurrency(value) : 'Unavailable'}
           itemSorter={(item) => item.dataKey === 'included' ? 0 : 1}
           labelFormatter={utcDateLabelFormatter}
           contentStyle={chartTooltipContentStyle}

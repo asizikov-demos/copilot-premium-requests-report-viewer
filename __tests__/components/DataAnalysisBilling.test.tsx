@@ -150,11 +150,18 @@ describe('DataAnalysis billing summary', () => {
   it('does not show partial image-model or daily costs as reported zero', () => {
     const model = 'GPT Image 2.5 Flare';
     const result = createIngestionResultFromRawRows([
-      makeBillingRow({ date: '2026-12-10', model, gross_amount: '0', net_amount: '0' }),
+      makeBillingRow({ date: '2026-12-10', model, gross_amount: '0', discount_amount: '0', net_amount: '0' }),
       makeBillingRow({ date: '2026-12-11', model, quantity: '1' }),
       makeBillingRow({ date: '2026-12-11', model: 'test-model-one', gross_amount: '0', net_amount: '0' }),
     ]);
     render(<DataAnalysis ingestionResult={result} filename="test-image-report.csv" onReset={jest.fn()} />);
+
+    const chartData = JSON.parse(screen.getByTestId('daily-consumption-chart').textContent ?? '');
+    expect(chartData.slice(8, 11)).toEqual([
+      { date: '2026-12-09', included: 0, additional: 0 },
+      { date: '2026-12-10', included: 0, additional: 0 },
+      { date: '2026-12-11', included: null, additional: null },
+    ]);
 
     fireEvent.click(screen.getAllByRole('button', { name: 'Models' })[0]);
     const models = within(screen.getByRole('table', { name: 'Top AI Credits models' }));
