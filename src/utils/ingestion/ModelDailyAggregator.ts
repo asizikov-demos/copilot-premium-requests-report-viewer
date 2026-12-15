@@ -1,6 +1,6 @@
 import { PRICING } from '@/constants/pricing';
 import { accumulateAutoModeSavings, type AutoModeSavingsRow } from '@/utils/autoModeSavings';
-import type { DailyConsumptionDatum } from '@/utils/dailyConsumption';
+import { accumulateDailyConsumption, type DailyConsumptionDatum } from '@/utils/dailyConsumption';
 import { isImageGenerationUsage, type ProductCategory } from '@/utils/productClassification';
 import { accumulateProductCost, createEmptyProductCostMap, type ProductCost } from '@/utils/productCosts';
 
@@ -72,12 +72,7 @@ export class ModelDailyAggregator implements Aggregator<ModelDailyArtifacts> {
     accumulateProductCost(result.productCosts, row);
     const isImageGeneration = isImageGenerationUsage(row.model, row.sku);
     if (!isImageGeneration) accumulateAutoModeSavings(result.autoModeSavings, row);
-    if (row.discountAmount !== undefined || row.netAmount !== undefined) {
-      const day = result.dailyConsumption.get(row.day) ?? { date: row.day, included: 0, additional: 0 };
-      day.included += row.discountAmount ?? 0;
-      day.additional += row.netAmount ?? 0;
-      result.dailyConsumption.set(row.day, day);
-    }
+    accumulateDailyConsumption(result.dailyConsumption, row, isImageGeneration);
 
     const appClientId = row.app_client_id;
     if (appClientId !== undefined) {
