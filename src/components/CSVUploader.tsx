@@ -8,6 +8,8 @@ import { getBasePath } from '@/constants/deployment';
 import { REPORT_AGGREGATOR_IDS, streamFile } from '@/utils/ingestion/streamFile';
 import type { IngestionResult } from '@/utils/ingestion/types';
 
+import { DomainMovedModal } from './DomainMovedModal';
+
 const SAMPLE_DATA_FILENAME = 'ai-credits-example.csv';
 
 /**
@@ -182,6 +184,7 @@ export function CSVUploader({ onDataLoad, onError, error }: CSVUploaderProps) {
 
   return (
     <div className="w-full max-w-2xl mx-auto py-8">
+      <DomainMovedModal />
       <Stack gap="normal">
         <Stack gap="tight" className="text-center mb-2">
           <Heading as="h2" variant="medium">GitHub Copilot AI Usage</Heading>
