@@ -79,7 +79,7 @@ When a branch already has an open PR and you push additional commits:
 
 PR artifacts are Markdown or HTML reports published to the pull request's **Artifacts** tab; they are separate from the PR description, comments, and workflow artifacts. Publish one only when the user requests it.
 
-- Prefer the configured GitHub MCP publishing tool when requested. It requires GitHub MCP Server v2.3.0 or later with the `pull_request_artifacts` feature enabled. Confirm the publishing tool is actually available; do not assume the feature is enabled.
+- Prefer the configured GitHub MCP publishing tool when requested. The GitHub account must have the **Pull Request Artifacts** feature preview enabled, and MCP requires GitHub MCP Server v2.3.0 or later with `pull_request_artifacts` enabled. For a local server, use `--features=pull_request_artifacts` or set `GITHUB_FEATURES=pull_request_artifacts`. Confirm the publishing tool is actually available; do not assume the feature is enabled. See the [GitHub artifact publishing guide](https://docs.github.com/en/pull-requests/reference/pull-request-artifacts).
 - If MCP publishing is unavailable, explain the blocker and ask before switching methods, especially when the user explicitly requested MCP.
 - If the user authorizes GitHub CLI publishing, install the `github/gh-pr-artifact` extension if needed, then publish with `gh pr-artifact publish <PR-URL> --name <artifact-name> --body-file <report.md>`. For screenshots or videos, reference each local file in the Markdown report and pass it with `--attach <path>`.
 - Keep artifact content limited to the requested evidence and selected visuals. Do not publish unselected design options. Do not add temporary reports or candidate assets to the PR branch unless the user asks.
