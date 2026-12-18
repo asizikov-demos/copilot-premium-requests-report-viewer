@@ -7,8 +7,8 @@ jest.mock('@/context/AnalysisContext', () => ({
     billingArtifacts: {
       hasAnyAicData: true,
       users: [
-        { user: 'test-user-one', userKey: 'user_id:test-id-one', userId: 'test-id-one', quantity: 2, aicQuantity: 2 },
-        { user: 'test-user-one', userKey: 'user_id:test-id-two', userId: 'test-id-two', quantity: 3, aicQuantity: 3 },
+        { user: 'test-user-one', userKey: 'user_id:test-id-one', userId: 'test-id-one', quantity: 2.123, aicQuantity: 2.123 },
+        { user: 'test-user-one', userKey: 'user_id:test-id-two', userId: 'test-id-two', quantity: 1234.5, aicQuantity: 1234.5 },
       ],
     },
   }),
@@ -24,4 +24,16 @@ it('distinguishes accounts sharing a username in the ranked consumers table', ()
   expect(within(rows[1]).getByText('ID: test-id-two')).toBeInTheDocument();
   expect(rows[2]).toHaveTextContent('test-user-one');
   expect(within(rows[2]).getByText('ID: test-id-one')).toBeInTheDocument();
+});
+
+it('formats AI Credit quantities in both tables with two decimal places', () => {
+  render(<AiUsageOverview />);
+
+  const concentration = within(screen.getByRole('table', { name: 'AI Credits concentration by top user groups' }));
+  const topFive = concentration.getByRole('row', { name: /Top 5 users/ });
+  expect(within(topFive).getByText('1,236.62')).toBeInTheDocument();
+
+  const consumers = within(screen.getByRole('table', { name: 'Users ranked by AI Credits consumption' }));
+  expect(consumers.getByText('1,234.50')).toBeInTheDocument();
+  expect(consumers.getByText('2.12')).toBeInTheDocument();
 });
