@@ -18,9 +18,16 @@ export const GITHUB_PAGES_BASE_PATH = '/copilot-premium-requests-report-viewer';
 
 /**
  * Get the base path based on the current environment.
- * Returns empty string for development, configured base path for production.
+ * Returns empty string for development. In production, NEXT_PUBLIC_BASE_PATH
+ * overrides the GitHub Pages base path; "/" (or "") selects a root deployment.
  */
 export function getBasePath(): string {
-  const isProd = process.env.NODE_ENV === 'production';
-  return isProd ? GITHUB_PAGES_BASE_PATH : '';
+  if (process.env.NODE_ENV !== 'production') {
+    return '';
+  }
+  const override = process.env.NEXT_PUBLIC_BASE_PATH;
+  if (override === undefined) {
+    return GITHUB_PAGES_BASE_PATH;
+  }
+  return override === '/' ? '' : override;
 }

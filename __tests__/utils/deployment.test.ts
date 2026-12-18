@@ -10,6 +10,7 @@ describe('deployment configuration', () => {
       writable: true,
       configurable: true,
     });
+    delete process.env.NEXT_PUBLIC_BASE_PATH;
   });
 
   describe('getBasePath', () => {
@@ -38,6 +39,26 @@ describe('deployment configuration', () => {
         configurable: true,
       });
       expect(getBasePath()).toBe(GITHUB_PAGES_BASE_PATH);
+    });
+
+    it('should treat a "/" NEXT_PUBLIC_BASE_PATH override as a root deployment in production', () => {
+      Object.defineProperty(process.env, 'NODE_ENV', {
+        value: 'production',
+        writable: true,
+        configurable: true,
+      });
+      process.env.NEXT_PUBLIC_BASE_PATH = '/';
+      expect(getBasePath()).toBe('');
+    });
+
+    it('should ignore NEXT_PUBLIC_BASE_PATH outside production', () => {
+      Object.defineProperty(process.env, 'NODE_ENV', {
+        value: 'development',
+        writable: true,
+        configurable: true,
+      });
+      process.env.NEXT_PUBLIC_BASE_PATH = '/test-base';
+      expect(getBasePath()).toBe('');
     });
 
     it('should return base path with leading slash and no trailing slash', () => {
