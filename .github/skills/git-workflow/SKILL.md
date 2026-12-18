@@ -75,6 +75,16 @@ When a branch already has an open PR and you push additional commits:
 5. If the PR body does not already contain a summary table, add one without removing the rest of the description.
 6. Before running `gh pr edit`, verify the updated body still contains the important sections from the original PR description.
 
+## PR Artifacts (When Requested)
+
+PR artifacts are Markdown or HTML reports published to the pull request's **Artifacts** tab; they are separate from the PR description, comments, and workflow artifacts. Publish one only when the user requests it.
+
+- Prefer the configured GitHub MCP publishing tool when requested. It requires GitHub MCP Server v2.3.0 or later with the `pull_request_artifacts` feature enabled. Confirm the publishing tool is actually available; do not assume the feature is enabled.
+- If MCP publishing is unavailable, explain the blocker and ask before switching methods, especially when the user explicitly requested MCP.
+- If the user authorizes GitHub CLI publishing, install the `github/gh-pr-artifact` extension if needed, then publish with `gh pr-artifact publish <PR-URL> --name <artifact-name> --body-file <report.md>`. For screenshots or videos, reference each local file in the Markdown report and pass it with `--attach <path>`.
+- Keep artifact content limited to the requested evidence and selected visuals. Do not publish unselected design options. Do not add temporary reports or candidate assets to the PR branch unless the user asks.
+- Verify the artifact appears on the target PR, inspect its contents and attachments, and confirm any associated commit is the revision the artifact describes.
+
 
 ## History Rewrites
 
