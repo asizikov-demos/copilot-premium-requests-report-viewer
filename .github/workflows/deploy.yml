@@ -1,4 +1,4 @@
-name: Deploy Copilot Premium Request Viewer to GitHub Pages
+name: Deploy AI Usage Report Viewer
 
 on:
   push:

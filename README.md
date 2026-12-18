@@ -1,4 +1,4 @@
-# Copilot Billing Report Viewer
+# AI Usage Report Viewer
 
 Analyze GitHub Copilot AI Credit billing exports. See per-user consumption, quota tracking, model and token breakdowns, and billed costs — all processed locally in your browser.
 
