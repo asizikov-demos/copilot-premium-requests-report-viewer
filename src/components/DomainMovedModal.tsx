@@ -1,22 +1,13 @@
 'use client';
 
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useState } from 'react';
 import { Dialog, Link, Text } from '@primer/react';
 
 import { NEW_APP_URL, isOriginalGitHubPagesDeployment } from '@/constants/deployment';
 
-const DISMISSED_STORAGE_KEY = 'domainMovedNoticeDismissed';
+import styles from './DomainMovedModal.module.css';
 
-// Re-point Primer's primary button variables at the accent (blue) tokens so the
-// call to action keeps Primer's sizing, focus ring and states.
-const ACCENT_BUTTON_STYLE = {
-  '--button-primary-bgColor-rest': 'var(--bgColor-accent-emphasis)',
-  '--button-primary-bgColor-hover': 'color-mix(in srgb, var(--bgColor-accent-emphasis) 90%, black)',
-  '--button-primary-bgColor-active': 'color-mix(in srgb, var(--bgColor-accent-emphasis) 80%, black)',
-  '--button-primary-borderColor-rest': 'var(--borderColor-accent-emphasis)',
-  '--button-primary-borderColor-hover': 'var(--borderColor-accent-emphasis)',
-  '--button-primary-fgColor-rest': 'var(--fgColor-onEmphasis)',
-} as CSSProperties;
+const DISMISSED_STORAGE_KEY = 'domainMovedNoticeDismissed';
 
 function readDismissed(): boolean {
   try {
@@ -71,7 +62,7 @@ export function DomainMovedModal() {
           content: 'Take me there',
           onClick: goToNewDomain,
           autoFocus: true,
-          style: ACCENT_BUTTON_STYLE,
+          className: styles.accentButton,
         },
       ]}
     >

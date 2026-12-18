@@ -39,7 +39,7 @@ describe('DomainMovedModal', () => {
     expect(await screen.findByRole('dialog', { name: 'This app has moved' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Stay here' })).toBeInTheDocument();
     const takeMeThere = screen.getByRole('button', { name: 'Take me there' });
-    expect(takeMeThere.style.getPropertyValue('--button-primary-bgColor-rest')).toBe('var(--bgColor-accent-emphasis)');
+    expect(takeMeThere).toHaveClass('accentButton');
   });
 
   it('closes on "Stay here" and stays dismissed on the next visit', async () => {

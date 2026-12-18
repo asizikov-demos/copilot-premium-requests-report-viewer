@@ -1,0 +1,11 @@
+/* Re-point Primer's primary button variables at the accent tokens so the call
+   to action keeps Primer's sizing, focus ring and states. Primer has no accent
+   hover/active token, so those states mix the accent with --fgColor-default. */
+.accentButton {
+  --button-primary-bgColor-rest: var(--bgColor-accent-emphasis);
+  --button-primary-bgColor-hover: color-mix(in srgb, var(--bgColor-accent-emphasis) 90%, var(--fgColor-default));
+  --button-primary-bgColor-active: color-mix(in srgb, var(--bgColor-accent-emphasis) 80%, var(--fgColor-default));
+  --button-primary-borderColor-rest: var(--borderColor-accent-emphasis);
+  --button-primary-borderColor-hover: var(--borderColor-accent-emphasis);
+  --button-primary-fgColor-rest: var(--fgColor-onEmphasis);
+}
