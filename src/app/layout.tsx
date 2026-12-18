@@ -3,8 +3,24 @@ import "./globals.css";
 import { PrimerProviders } from "./providers";
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://ai-usage.cloud-eng.nl/"),
   title: "AI Usage Report Viewer",
   description: "Upload your CSV file to analyze AI Credit consumption and quota usage",
+  openGraph: {
+    type: "website",
+    images: [
+      {
+        url: "/social-preview.png",
+        width: 1200,
+        height: 630,
+        alt: "AI Usage Report Viewer for understanding Copilot usage",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    images: ["/social-preview.png"],
+  },
 };
 
 export default function RootLayout({
