@@ -12,6 +12,15 @@ jest.mock('@/constants/deployment', () => ({
 
 const mockIsOriginal = jest.mocked(isOriginalGitHubPagesDeployment);
 
+// Primer's Dialog observes its size; JSDOM has no ResizeObserver.
+beforeAll(() => {
+  global.ResizeObserver = class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  };
+});
+
 describe('DomainMovedModal', () => {
   beforeEach(() => {
     window.localStorage.clear();
