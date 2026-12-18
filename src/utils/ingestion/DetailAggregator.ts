@@ -11,7 +11,7 @@ import {
 import { UserHeaderAccumulator } from '@/utils/userHeaderSummary';
 
 import { TOKEN_FIELDS } from './tokenFields';
-import { getUserIdentityKey, type Aggregator, type NormalizedRow } from './types';
+import { getUserIdentityKey, resolveDisplayUser, type Aggregator, type NormalizedRow } from './types';
 
 interface CostTotals {
   quantity: number;
@@ -139,9 +139,7 @@ export class DetailAggregator implements Aggregator<CompactDetailArtifacts> {
         ...(row.userId ? { userId: row.userId } : {}),
         ...(row.app_client_id ? { appClientId: row.app_client_id } : {}),
       };
-      if (costs.userId && costs.user === costs.userId && row.user !== row.userId) {
-        costs.user = row.user;
-      }
+      costs.user = resolveDisplayUser(costs, row);
       addCosts(costs, row);
       this.users.set(userKey, costs);
     }
