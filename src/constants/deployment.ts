@@ -16,6 +16,24 @@
  */
 export const GITHUB_PAGES_BASE_PATH = '/copilot-premium-requests-report-viewer';
 
+/** Host of the original GitHub Pages deployment (not forks). */
+const GITHUB_PAGES_HOSTNAME = 'asizikov-demos.github.io';
+
+/** Canonical home of the app after it moved off GitHub Pages. */
+export const NEW_APP_URL = 'https://ai-usage.cloud-eng.nl/';
+
+/**
+ * True only on the original GitHub Pages deployment. Local, Azure, custom-domain
+ * and forked deployments (other hosts or paths) must never be redirected.
+ */
+export function isOriginalGitHubPagesDeployment(location: Pick<Location, 'hostname' | 'pathname'>): boolean {
+  if (location.hostname !== GITHUB_PAGES_HOSTNAME) {
+    return false;
+  }
+  return location.pathname === GITHUB_PAGES_BASE_PATH
+    || location.pathname.startsWith(`${GITHUB_PAGES_BASE_PATH}/`);
+}
+
 /**
  * Get the base path based on the current environment.
  * Returns empty string for development. In production, NEXT_PUBLIC_BASE_PATH

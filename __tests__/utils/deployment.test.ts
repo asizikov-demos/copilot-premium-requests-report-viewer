@@ -1,4 +1,4 @@
-import { getBasePath, GITHUB_PAGES_BASE_PATH } from '@/constants/deployment';
+import { getBasePath, GITHUB_PAGES_BASE_PATH, isOriginalGitHubPagesDeployment } from '@/constants/deployment';
 
 describe('deployment configuration', () => {
   const originalEnv = process.env.NODE_ENV;
@@ -77,6 +77,19 @@ describe('deployment configuration', () => {
       
       // Should not end with slash
       expect(basePath).not.toMatch(/\/$/);
+    });
+  });
+
+  describe('isOriginalGitHubPagesDeployment', () => {
+    it.each([
+      ['asizikov-demos.github.io', '/copilot-premium-requests-report-viewer/', true],
+      ['asizikov-demos.github.io', '/copilot-premium-requests-report-viewer', true],
+      ['asizikov-demos.github.io', '/other-repo/', false],
+      ['test-user-one.github.io', '/copilot-premium-requests-report-viewer/', false],
+      ['localhost', '/', false],
+      ['ai-usage.cloud-eng.nl', '/', false],
+    ])('%s%s -> %s', (hostname, pathname, expected) => {
+      expect(isOriginalGitHubPagesDeployment({ hostname, pathname })).toBe(expected);
     });
   });
 
