@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
+import { NEW_APP_URL } from "@/constants/deployment";
+
 import "./globals.css";
 import { PrimerProviders } from "./providers";
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://ai-usage.cloud-eng.nl/"),
+  metadataBase: new URL(NEW_APP_URL),
   title: "AI Usage Report Viewer",
   description: "Upload your CSV file to analyze AI Credit consumption and quota usage",
   openGraph: {
