@@ -3,7 +3,7 @@ import "./globals.css";
 import { PrimerProviders } from "./providers";
 
 export const metadata: Metadata = {
-  title: "Copilot Billing Report Viewer",
+  title: "AI Usage Report Viewer",
   description: "Upload your CSV file to analyze AI Credit consumption and quota usage",
 };
 

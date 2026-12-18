@@ -46,7 +46,7 @@ export default function Home() {
             <div className="flex min-w-0 items-center gap-3">
               <MarkGithubIcon size={24} className="shrink-0 fill-(--header-fgColor-logo)" />
               <h1 className="truncate text-lg font-semibold tracking-tight text-(--header-fgColor-logo)">
-                Copilot Billing Report Viewer
+                AI Usage Report Viewer
               </h1>
             </div>
             <div className="flex shrink-0 items-center gap-2 print:hidden">
