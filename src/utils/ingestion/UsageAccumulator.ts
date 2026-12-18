@@ -1,5 +1,6 @@
 import {
   getSpecialUsageBucketLabel,
+  resolveDisplayUser,
   type NormalizedRow,
   type SpecialUsageBucketAggregate,
   type SpecialUsageBucketKey,
@@ -106,8 +107,10 @@ export class UsageAccumulator {
     const metadata = this.userMetadata.get(userKey) ?? {
       user, userKey: row.userKey, userId, appClientId: row.app_client_id, costCenters: new Set<string>(),
     };
-    if (!metadata.user || (metadata.userId && metadata.user === metadata.userId && user !== userId)) {
+    if (!metadata.user) {
       metadata.user = user;
+    } else {
+      metadata.user = resolveDisplayUser(metadata, { user, userId });
     }
     metadata.userId ??= userId;
     if (row.reportedUsername) (metadata.reportedUsernames ??= new Set()).add(row.reportedUsername);

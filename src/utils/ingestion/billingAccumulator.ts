@@ -10,6 +10,7 @@ import {
   SpecialBillingBucketTotals,
   SpecialUsageBucketKey,
   UNASSIGNED_BILLING_GROUP,
+  resolveDisplayUser,
   type NormalizedRow,
 } from './types';
 
@@ -172,8 +173,8 @@ export class BillingAccumulator {
           quantity: 0,
         };
         this.userMap.set(userKey, userEntry);
-      } else if (userEntry.userId && userEntry.user === userEntry.userId && billingRow.user !== billingRow.userId) {
-        userEntry.user = billingRow.user;
+      } else {
+        userEntry.user = resolveDisplayUser(userEntry, billingRow);
       }
       const incomingQuota = billingRow.quotaValue ?? 'unknown';
       if (billingRow.app_client_id === undefined && isSupportedUsageUnitType(billingRow.unitType, billingRow.sku)) {

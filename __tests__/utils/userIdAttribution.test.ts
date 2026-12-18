@@ -9,6 +9,7 @@ import {
   normalizeRow,
 } from '@/utils/ingestion';
 import { selectUserDetails, type DetailPagesArtifacts } from '@/utils/ingestion/DetailPagesAggregator';
+import { resolveDisplayUser } from '@/utils/ingestion/types';
 import { ingestRows } from '../helpers/aggregateRows';
 import { normalizeRows } from '../helpers/normalizeRows';
 
@@ -23,6 +24,21 @@ function parseCsvRows(csv: string) {
 }
 
 describe('stable user ID attribution', () => {
+  it('reconciles display names only when the stored name is a user ID placeholder', () => {
+    expect(resolveDisplayUser(
+      { user: 'test-id-one', userId: 'test-id-one' },
+      { user: 'test-user-one', userId: 'test-id-one' },
+    )).toBe('test-user-one');
+    expect(resolveDisplayUser(
+      { user: 'test-user-one', userId: 'test-id-one' },
+      { user: 'test-user-two', userId: 'test-id-one' },
+    )).toBe('test-user-one');
+    expect(resolveDisplayUser(
+      { user: 'test-id-one', userId: 'test-id-one' },
+      { user: 'test-id-one', userId: 'test-id-one' },
+    )).toBe('test-id-one');
+  });
+
   it('maps user_id by header, preserves string IDs, and merges aliases across every account artifact', () => {
     const userId = 'test-id-9007199254740993';
     const rows = parseCsvRows([
