@@ -6,9 +6,9 @@ Analyze GitHub Copilot AI Credit billing exports. See per-user consumption, quot
 
 Try the Sample Data option on the upload screen to see how it works without needing to upload your own report.
 
-**Live App:** https://gh.io/pru-view
+**Live App:** https://ai-usage.cloud-eng.nl/
 
-![Screenshot of the upload screen](readme/03-sample-data.png)
+![Screenshot of the AI Usage Report Viewer upload screen](readme/03-app-overview.png)
 
 ## Features
 
