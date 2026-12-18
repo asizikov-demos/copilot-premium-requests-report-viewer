@@ -3,9 +3,9 @@
 import { useMemo } from 'react';
 
 import { useAnalysisContext } from '@/context/AnalysisContext';
-import type { BillingUserTotals } from '@/utils/ingestion';
 import { getBilledAccountCredits } from '@/utils/aicFields';
-import { formatPercentageOneDecimal, formatUsageAccount } from '@/utils/formatters';
+import { formatDecimalQuantity, formatPercentageOneDecimal, formatUsageAccount } from '@/utils/formatters';
+import type { BillingUserTotals } from '@/utils/ingestion';
 
 import { UsersAicDistributionChart } from './charts/UsersAicDistributionChart';
 
@@ -23,10 +23,6 @@ interface AicConcentrationRow {
   users: number;
   shareOfAicCredits: number;
   aiCredits: number;
-}
-
-function formatAiCredits(value: number): string {
-  return value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
 function buildRankedAicUsers(users: BillingUserTotals[]): RankedAicUser[] {
@@ -173,7 +169,7 @@ export function AiUsageOverview() {
                       {formatPercentageOneDecimal(row.shareOfAicCredits)}
                     </td>
                     <td className="px-5 py-3 whitespace-nowrap text-sm font-mono tabular-nums font-semibold text-(--fgColor-default) text-right">
-                      {formatAiCredits(row.aiCredits)}
+                      {formatDecimalQuantity(row.aiCredits)}
                     </td>
                   </tr>
                 ))
@@ -226,7 +222,7 @@ export function AiUsageOverview() {
                       {user.userId && <span className="ml-2 text-xs font-normal text-(--fgColor-muted)">ID: {user.userId}</span>}
                     </td>
                     <td className="px-5 py-3 whitespace-nowrap text-sm font-mono tabular-nums font-semibold text-(--fgColor-default) text-right">
-                      {formatAiCredits(user.aiCredits)}
+                      {formatDecimalQuantity(user.aiCredits)}
                     </td>
                     <td className="px-5 py-3 whitespace-nowrap text-sm font-mono tabular-nums text-(--fgColor-muted) text-right">
                       {formatPercentageOneDecimal(user.shareOfTotal)}

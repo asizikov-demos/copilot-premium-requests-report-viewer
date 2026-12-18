@@ -7,6 +7,7 @@ import { classifyProductCategory, type ProductCategory } from '@/utils/productCl
 import {
   getSpecialUsageBucketLabel, UNASSIGNED_BILLING_GROUP,
   getUserIdentityKey, hasUserAttribution,
+  resolveDisplayUser,
   type Aggregator, type AggregatorContext, type NormalizedRow,
 } from './types';
 
@@ -72,9 +73,7 @@ export class BillingPagesAggregator implements Aggregator<BillingPagesArtifacts>
       ...(row.app_client_id ? { appClientId: row.app_client_id } : {}),
       quantity: 0, gross: 0, included: 0, additional: 0,
     };
-    if (totals.userId && totals.user === totals.userId && row.user !== row.userId) {
-      totals.user = row.user;
-    }
+    totals.user = resolveDisplayUser(totals, row);
     totals.quantity += row.quantity;
     totals.gross += row.grossAmount ?? row.aicGrossAmount ?? 0;
     totals.included += row.discountAmount ?? 0;

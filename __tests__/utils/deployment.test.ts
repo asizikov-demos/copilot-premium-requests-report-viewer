@@ -1,4 +1,4 @@
-import { getBasePath, GITHUB_PAGES_BASE_PATH } from '@/constants/deployment';
+import { getBasePath, GITHUB_PAGES_BASE_PATH, isOriginalGitHubPagesDeployment } from '@/constants/deployment';
 
 describe('deployment configuration', () => {
   const originalEnv = process.env.NODE_ENV;
@@ -10,6 +10,7 @@ describe('deployment configuration', () => {
       writable: true,
       configurable: true,
     });
+    delete process.env.NEXT_PUBLIC_BASE_PATH;
   });
 
   describe('getBasePath', () => {
@@ -40,6 +41,26 @@ describe('deployment configuration', () => {
       expect(getBasePath()).toBe(GITHUB_PAGES_BASE_PATH);
     });
 
+    it('should treat a "/" NEXT_PUBLIC_BASE_PATH override as a root deployment in production', () => {
+      Object.defineProperty(process.env, 'NODE_ENV', {
+        value: 'production',
+        writable: true,
+        configurable: true,
+      });
+      process.env.NEXT_PUBLIC_BASE_PATH = '/';
+      expect(getBasePath()).toBe('');
+    });
+
+    it('should ignore NEXT_PUBLIC_BASE_PATH outside production', () => {
+      Object.defineProperty(process.env, 'NODE_ENV', {
+        value: 'development',
+        writable: true,
+        configurable: true,
+      });
+      process.env.NEXT_PUBLIC_BASE_PATH = '/test-base';
+      expect(getBasePath()).toBe('');
+    });
+
     it('should return base path with leading slash and no trailing slash', () => {
       Object.defineProperty(process.env, 'NODE_ENV', {
         value: 'production',
@@ -56,6 +77,19 @@ describe('deployment configuration', () => {
       
       // Should not end with slash
       expect(basePath).not.toMatch(/\/$/);
+    });
+  });
+
+  describe('isOriginalGitHubPagesDeployment', () => {
+    it.each([
+      ['asizikov-demos.github.io', '/copilot-premium-requests-report-viewer/', true],
+      ['asizikov-demos.github.io', '/copilot-premium-requests-report-viewer', true],
+      ['asizikov-demos.github.io', '/other-repo/', false],
+      ['test-user-one.github.io', '/copilot-premium-requests-report-viewer/', false],
+      ['localhost', '/', false],
+      ['ai-usage.cloud-eng.nl', '/', false],
+    ])('%s%s -> %s', (hostname, pathname, expected) => {
+      expect(isOriginalGitHubPagesDeployment({ hostname, pathname })).toBe(expected);
     });
   });
 

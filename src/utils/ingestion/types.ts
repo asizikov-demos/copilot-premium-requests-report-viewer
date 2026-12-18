@@ -79,6 +79,13 @@ export function getUserIdentityKey(row: Pick<NormalizedRow, 'user' | 'userKey'>)
   return row.userKey ?? row.user;
 }
 
+export function resolveDisplayUser(
+  entry: Pick<NormalizedRow, 'user' | 'userId'>,
+  row: Pick<NormalizedRow, 'user' | 'userId'>,
+): string {
+  return entry.userId && entry.user === entry.userId && row.user !== row.userId ? row.user : entry.user;
+}
+
 export function hasUserAttribution(row: Pick<NormalizedRow, 'isUnattributedUsage' | 'app_client_id'>): boolean {
   return !row.isUnattributedUsage && row.app_client_id === undefined;
 }
