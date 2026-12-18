@@ -45,6 +45,13 @@ describe('product classification', () => {
     expect(classifyProductCategory('Claude Sonnet 4.6', 'code_quality', 'code_quality_ai_credit')).toBe('Code Quality');
   });
 
+  test('recognizes image generation independently of the session model and other features', () => {
+    expect(classifyProductCategory('test-model-one', 'copilot', 'copilot_image_generation_ai_credit')).toBe('Image Generation');
+    expect(classifyProductCategory('GPT Image 2.5 Flare', 'copilot', 'coding_agent_ai_credit')).toBe('Image Generation');
+    expect(isCodingAgentModel('GPT Image 2.5 Flare', 'coding_agent_ai_credit')).toBe(false);
+    expect(isCodeReviewModel('Image Generation: Code Review')).toBe(false);
+  });
+
   test('maps product categories to display labels', () => {
     expect(getProductDisplayLabel('Coding Agent')).toBe('Cloud Agent');
     expect(getProductDisplayLabel('Spark')).toBe('Spark');

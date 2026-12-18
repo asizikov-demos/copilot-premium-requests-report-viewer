@@ -54,7 +54,7 @@ date,username,user_id,app_client_id,product,sku,model,quantity,unit_type,applied
 **Minimum required columns:**
 - `date` (YYYY-MM-DD UTC day; internally normalized to midnight UTC)
 - `username` (may be omitted for rows with `app_client_id`)
-- `model`
+- `model` (may be omitted for rows with a recognized image-generation SKU)
 - `quantity`
 - `unit_type` (`ai-credit` or `ai-credits`) or a recognized AI-credit `sku`
 
@@ -99,6 +99,28 @@ their overlap is not specified; they are not added to the existing token distrib
 Token-only exports are supported without inventing monetary values.
 
 Token counts do not change AI Credits, quotas, or monetary calculations.
+
+### Image generation
+
+[Copilot image generation](https://github.blog/changelog/2026-12-10-image-generation-in-copilot-ga/)
+uses GPT Image 2.5 Flare and is [billed separately from the session model](https://docs.github.com/copilot/concepts/agent-capabilities/agent-powered-workflows-and-operations/image-generation).
+Both text and image tokens count toward AI Credits. See GitHub's
+[image-generation pricing reference](https://docs.github.com/copilot/reference/copilot-billing/models-and-pricing#image-generation-models)
+for rates; the viewer uses the report's credit quantity and billed amounts, not
+token-based estimates.
+
+The viewer shows image generation separately when the model label or an
+image-generation AI Credit SKU identifies it. When only the SKU distinguishes it,
+the viewer prefixes the supplied model label with `Image Generation`, or shows
+`Image Generation` if the label is absent. Image token counts stay separate from
+text and cache token totals. The daily model billing table shows total AI Credits
+without inferring an included/additional credit split for image generation.
+The Models page marks a gross or net total unavailable if an image-generation
+row contributing to that total does not report the amount. Daily Consumption
+(USD) charts likewise mark each incomplete discount or net total unavailable
+in the tooltip, while preserving reported zeroes.
+In AI Usage, an unreported image-generation gross amount leaves the affected
+group's costs and the report's gross cost shares unavailable, not zero.
 
 ### Single-month analytics
 

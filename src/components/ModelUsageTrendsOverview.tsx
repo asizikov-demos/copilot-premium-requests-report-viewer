@@ -10,11 +10,12 @@ import { paginateRows, TablePagination } from '@/components/primitives/TablePagi
 import { formatCurrency, formatDecimalQuantity } from '@/utils/formatters';
 import { buildDailyModelUsageFromArtifacts } from '@/utils/ingestion/analytics';
 import { generateModelColors } from '@/utils/modelColors';
+import { isImageGenerationUsage } from '@/utils/productClassification';
 
 interface TopAicModelRow {
   model: string;
   aicQuantity: number;
-  aicGrossAmount: number;
+  aicGrossAmount?: number;
   share: number;
 }
 
@@ -56,9 +57,9 @@ export function ModelUsageTrendsOverview() {
       .map(([model, credits]) => ({
         model,
         aicQuantity: credits,
-        aicGrossAmount: billingArtifacts?.billingByModel.get(model)?.aicGrossAmount ?? 0,
+        aicGrossAmount: billingArtifacts?.billingByModel.get(model)?.aicGrossAmount,
       }))
-      .filter((row) => row.aicQuantity > 0 || row.aicGrossAmount > 0);
+      .filter(row => row.aicQuantity > 0 || (row.aicGrossAmount ?? 0) > 0);
 
     const totalConsumption = rows.reduce((sum, row) => sum + row.aicQuantity, 0);
 
@@ -71,10 +72,18 @@ export function ModelUsageTrendsOverview() {
         return left.model.localeCompare(right.model);
       })
       .slice(0, 3)
-      .map((row) => ({
-        ...row,
-        share: totalConsumption > 0 ? (row.aicQuantity / totalConsumption) * 100 : 0,
-      }));
+      .map((row) => {
+        const imageGeneration = isImageGenerationUsage(row.model);
+        const missingGross = imageGeneration && [...modelDailyArtifacts.commercialByDay.values()].some(day => {
+          const totals = day.get(row.model);
+          return totals !== undefined && totals.grossAmount === undefined;
+        });
+        return {
+          ...row,
+          aicGrossAmount: imageGeneration ? (missingGross ? undefined : row.aicGrossAmount) : row.aicGrossAmount ?? 0,
+          share: totalConsumption > 0 ? (row.aicQuantity / totalConsumption) * 100 : 0,
+        };
+      });
 
     const topConsumption = topRows.reduce((sum, row) => sum + row.aicQuantity, 0);
 
@@ -82,7 +91,7 @@ export function ModelUsageTrendsOverview() {
       rows: topRows,
       topShare: totalConsumption > 0 ? (topConsumption / totalConsumption) * 100 : 0,
     };
-  }, [usageArtifacts, billingArtifacts]);
+  }, [usageArtifacts, billingArtifacts, modelDailyArtifacts.commercialByDay]);
   const { rows: topAicModelRows, topShare: topAicModelShare } = topAicModelAnalysis;
 
   return (
@@ -122,7 +131,7 @@ export function ModelUsageTrendsOverview() {
                     <td className="px-5 py-3 text-sm font-mono font-semibold text-(--fgColor-default) text-right">
                       {formatDecimalQuantity(row.aicQuantity)}
                     </td>
-                    <td className="px-5 py-3 text-sm font-mono text-(--fgColor-muted) text-right">{formatCurrency(row.aicGrossAmount)}</td>
+                    <td className="px-5 py-3 text-sm font-mono text-(--fgColor-muted) text-right">{row.aicGrossAmount === undefined ? '—' : formatCurrency(row.aicGrossAmount)}</td>
                     <td className="px-5 py-3 text-sm font-mono text-(--fgColor-muted) text-right">{row.share.toFixed(1)}%</td>
                   </tr>
                 ))}

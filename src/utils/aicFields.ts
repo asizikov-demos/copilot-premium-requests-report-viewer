@@ -1,4 +1,5 @@
 import { PRICING } from '@/constants/pricing';
+import type { BillingUserTotals } from '@/utils/ingestion/types';
 
 interface AicFields {
   aicQuantity?: number;
@@ -12,4 +13,11 @@ export function getEffectiveAicQuantity(row: AicFields): number {
     : 0;
 
   return Math.max(quantity, quantityDerivedFromGross);
+}
+
+export function getBilledAccountCredits(account: BillingUserTotals): number {
+  // Do not apply the legacy gross-to-credit fallback to totals that include image generation.
+  return account.appClientId !== undefined || account.hasImageGenerationUsage
+    ? account.quantity
+    : getEffectiveAicQuantity(account);
 }

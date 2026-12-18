@@ -39,8 +39,8 @@ const GROUP_STYLES: Record<UserAicGroupKey, GroupStyle> = {
   },
 };
 
-function getHeatmapCellClass(value: number, maxValue: number): string {
-  if (value === 0 || maxValue === 0) return 'bg-(--bgColor-muted)';
+function getHeatmapCellClass(value: number | undefined, maxValue: number): string {
+  if (value === undefined || value === 0 || maxValue === 0) return 'bg-(--bgColor-muted)';
 
   const intensity = value / maxValue;
 
@@ -72,7 +72,7 @@ function DistributionBar({
         {groups.map((group) => {
           const share = group[metric];
 
-          if (share <= 0) return null;
+          if (share === undefined || share <= 0) return null;
 
           return (
             <div
@@ -98,9 +98,9 @@ export function UsersAicDistributionChart({ users }: UsersAicDistributionChartPr
   const distribution = useMemo(() => buildUserAicDistribution(users), [users]);
   const maxUsers = Math.max(...distribution.groups.map((group) => group.users), 0);
   const maxUserShare = Math.max(...distribution.groups.map((group) => group.shareOfUsers), 0);
-  const maxAverageGrossCost = Math.max(...distribution.groups.map((group) => group.averageGrossCost), 0);
-  const maxTotalGrossCost = Math.max(...distribution.groups.map((group) => group.totalGrossCost), 0);
-  const maxGrossCostShare = Math.max(...distribution.groups.map((group) => group.shareOfGrossCost), 0);
+  const maxAverageGrossCost = Math.max(...distribution.groups.map((group) => group.averageGrossCost ?? 0), 0);
+  const maxTotalGrossCost = Math.max(...distribution.groups.map((group) => group.totalGrossCost ?? 0), 0);
+  const maxGrossCostShare = Math.max(...distribution.groups.map((group) => group.shareOfGrossCost ?? 0), 0);
 
   if (users.length === 0) {
     return (
@@ -114,7 +114,11 @@ export function UsersAicDistributionChart({ users }: UsersAicDistributionChartPr
     <div className="space-y-5">
       <div className="space-y-4 rounded-md border border-(--borderColor-default) bg-(--bgColor-default) p-4">
         <DistributionBar groups={distribution.groups} metric="shareOfUsers" title="Users by group" />
-        <DistributionBar groups={distribution.groups} metric="shareOfGrossCost" title="Gross cost by group" />
+        {distribution.totalGrossCost === undefined ? (
+          <p className="text-sm text-(--fgColor-muted)">
+            Gross cost shares are unavailable because some image generation rows have no reported gross amount.
+          </p>
+        ) : <DistributionBar groups={distribution.groups} metric="shareOfGrossCost" title="Gross cost by group" />}
         <div className="flex flex-wrap gap-x-4 gap-y-2 text-xs text-(--fgColor-muted)">
           {distribution.groups.map((group) => (
             <span key={group.key} className="inline-flex items-center gap-2">
@@ -166,13 +170,13 @@ export function UsersAicDistributionChart({ users }: UsersAicDistributionChartPr
                   <span className="rounded-sm bg-(--bgColor-default) px-1 text-(--fgColor-default)">{formatPercentageOneDecimal(group.shareOfUsers)}</span>
                 </td>
                 <td className={`px-5 py-3 whitespace-nowrap text-sm font-mono tabular-nums text-right ${getHeatmapCellClass(group.averageGrossCost, maxAverageGrossCost)}`}>
-                  <span className="rounded-sm bg-(--bgColor-default) px-1 text-(--fgColor-default)">{formatCurrency(group.averageGrossCost)}</span>
+                  <span className="rounded-sm bg-(--bgColor-default) px-1 text-(--fgColor-default)">{group.averageGrossCost === undefined ? '—' : formatCurrency(group.averageGrossCost)}</span>
                 </td>
                 <td className={`px-5 py-3 whitespace-nowrap text-sm font-mono tabular-nums font-semibold text-right ${getHeatmapCellClass(group.totalGrossCost, maxTotalGrossCost)}`}>
-                  <span className="rounded-sm bg-(--bgColor-default) px-1 text-(--fgColor-default)">{formatCurrency(group.totalGrossCost)}</span>
+                  <span className="rounded-sm bg-(--bgColor-default) px-1 text-(--fgColor-default)">{group.totalGrossCost === undefined ? '—' : formatCurrency(group.totalGrossCost)}</span>
                 </td>
                 <td className={`px-5 py-3 whitespace-nowrap text-sm font-mono tabular-nums text-right ${getHeatmapCellClass(group.shareOfGrossCost, maxGrossCostShare)}`}>
-                  <span className="rounded-sm bg-(--bgColor-default) px-1 text-(--fgColor-default)">{formatPercentageOneDecimal(group.shareOfGrossCost)}</span>
+                  <span className="rounded-sm bg-(--bgColor-default) px-1 text-(--fgColor-default)">{group.shareOfGrossCost === undefined ? '—' : formatPercentageOneDecimal(group.shareOfGrossCost)}</span>
                 </td>
               </tr>
             ))}

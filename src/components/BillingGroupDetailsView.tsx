@@ -23,6 +23,7 @@ const PRODUCT_CATEGORY_COLORS: Record<ProductCategory, string> = {
   'Coding Agent': dataVizColor('teal'),
   'Code Review': dataVizColor('purple'),
   'Code Quality': dataVizColor('green'),
+  'Image Generation': dataVizColor('orange'),
 };
 interface BillingGroupDailyChartDatum {
   date: string;

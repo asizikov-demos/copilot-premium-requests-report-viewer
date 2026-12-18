@@ -170,6 +170,27 @@ describe('single-month model and daily page parity', () => {
       .toEqual(['test-model-one', 'test-model-two', 'test-model-three']);
   });
 
+  it.each([false, true])('keeps independent gross and net coverage in either row order (reversed=%s)', reverse => {
+    const day = '2026-12-10';
+    const model = 'GPT Image 2.5 Flare';
+    const imageRows = [
+      { day, model, quantity: 1, aicGrossAmount: 0, netAmount: 0 },
+      { day, model, quantity: 2, netAmount: 0.25 },
+    ];
+    const artifacts = makeModelDailyArtifacts(reverse ? imageRows.reverse() : imageRows);
+    const dayModels = artifacts.commercialByDay.get(day)!;
+    expect(dayModels.get(model)).toEqual({ additionalUsage: 0.25 });
+
+    dayModels.set('test-model-one', { grossAmount: 0, additionalUsage: 0 });
+    const [daily] = buildDailyConsumptionRows(
+      [{ date: day, totalCredits: 4, [model]: 3, 'test-model-one': 1 }],
+      [model, 'test-model-one'],
+      artifacts.commercialByDay,
+    );
+    expect(daily).toMatchObject({ grossAmount: undefined, additionalUsage: 0.25 });
+    expect(daily.models[1]).toMatchObject({ grossAmount: 0, additionalUsage: 0 });
+  });
+
   it('retains aggregate cardinality rather than rows and survives the worker serialization boundary', () => {
     const aggregator = new ModelDailyAggregator();
     const row = makeNormalizedRow({ model: 'Auto: test-model-one', quantity: 2, grossAmount: 0 });

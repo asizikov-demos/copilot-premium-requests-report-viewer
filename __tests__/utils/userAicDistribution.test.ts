@@ -1,6 +1,9 @@
-import type { BillingUserTotals } from '@/utils/ingestion';
 import { PRICING } from '@/constants/pricing';
 import { buildUserAicDistribution, NEAR_ZERO_AIC_QUANTITY } from '@/utils/analytics/userAicDistribution';
+import type { BillingArtifacts, BillingUserTotals } from '@/utils/ingestion';
+
+import { ingestRows } from '../helpers/aggregateRows';
+import { normalizeRows } from '../helpers/normalizeRows';
 
 function makeBillingUser(user: string, aiCredits: number): BillingUserTotals {
   return {
@@ -64,5 +67,25 @@ describe('user AI Credits distribution', () => {
     expect(distribution.totalAiCredits).toBe(200);
     expect(distribution.totalGrossCost).toBe(2);
     expect(distribution.groups.find((group) => group.label === 'Power')?.users).toBe(1);
+  });
+
+  test('distinguishes missing image costs from explicit zero in a billed report', () => {
+    const base = { date: '2026-12-10', sku: 'copilot_ai_credit' };
+    const { outputs } = ingestRows(normalizeRows([
+      { ...base, username: 'test-user-text', model: 'test-model-one', quantity: '8', gross_amount: '0.08' },
+      { ...base, username: 'test-user-missing', model: 'GPT Image 2.5 Flare', quantity: '0.5' },
+      { ...base, username: 'test-user-zero', model: 'GPT Image 2.5 Flare', quantity: '4', gross_amount: '0' },
+    ]));
+    const distribution = buildUserAicDistribution((outputs.billing as BillingArtifacts).users);
+
+    expect(distribution.totalAiCredits).toBe(12.5);
+    expect(distribution.totalGrossCost).toBeUndefined();
+    expect(distribution.groups.find(group => group.key === 'nearZero')).toMatchObject({
+      users: 1, totalGrossCost: undefined, averageGrossCost: undefined, shareOfGrossCost: undefined,
+    });
+    expect(distribution.groups.find(group => group.key === 'heavy')).toMatchObject({
+      users: 1, totalGrossCost: 0, averageGrossCost: 0, shareOfGrossCost: undefined,
+    });
+    expect(distribution.groups.find(group => group.key === 'power')?.totalGrossCost).toBe(0.08);
   });
 });

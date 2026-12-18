@@ -36,6 +36,33 @@ const filters: { user?: string; organization?: string; costCenter?: string }[] =
 const precomputed = aggregateRows(new DetailPagesAggregator(), rows);
 
 describe('precomputed detail views', () => {
+  it.each([false, true])('preserves incomplete image costs in user and group charts (image first: %s)', imageFirst => {
+    const scope = { day: '2026-07-12', organization: 'test-org-one', costCenter: 'test-cost-center-one' };
+    const text = makeNormalizedRow({ ...scope, discountAmount: 1, netAmount: 0 });
+    const image = makeNormalizedRow({ ...scope, model: 'GPT Image 2.5 Flare', discountAmount: 2 });
+    const otherUser = makeNormalizedRow({ ...scope, user: 'test-user-two', netAmount: 4 });
+    const details = aggregateRows(new DetailPagesAggregator(), [
+      ...(imageFirst ? [image, text] : [text, image]), otherUser,
+    ]);
+    const user = selectUserDetails(details, 'test-user-one');
+    const other = selectUserDetails(details, 'test-user-two');
+    const org = selectBillingGroupDetails(details, 'organization', 'test-org-one');
+    const center = selectBillingGroupDetails(details, 'costCenter', 'test-cost-center-one');
+    for (const scope of [user, org, center]) {
+      expect(selectDetailTimeline(scope.details, '2026-07').dailyConsumption[11])
+        .toEqual({ date: '2026-07-12', included: 3, additional: null });
+    }
+    expect(selectDetailTimeline(other.details, '2026-07').dailyConsumption[11])
+      .toEqual({ date: '2026-07-12', included: 0, additional: 4 });
+  });
+
+  it('does not create a USD chart for image usage in a token-only detail export', () => {
+    const row = makeNormalizedRow({ day: '2026-07-12', model: 'GPT Image 2.5 Flare', imageOutputTokens: 1 });
+    const artifacts = aggregateRows(new DetailPagesAggregator(), [row]);
+    const { details } = selectUserDetails(artifacts, 'test-user-one');
+    expect(selectDetailTimeline(details, '2026-07').dailyConsumption).toEqual([]);
+  });
+
   it('keeps detail billing sums aligned with the canonical billing accumulator', () => {
     const billingRows = [
       makeNormalizedRow({
