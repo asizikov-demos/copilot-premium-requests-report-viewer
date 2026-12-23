@@ -18,6 +18,12 @@ test('loads the bundled sample report with correct totals', async ({ page }) => 
 
   await page.getByRole('button', { name: 'Users', exact: true }).click();
   await expect(page.getByText('Showing 91 of 91 users')).toBeVisible();
+
+  // The browser runs behind UTC, so a local-time conversion would label the 1st as Sep 30.
+  await page.getByRole('button', { name: 'Models', exact: true }).click();
+  const dailyRows = page.getByRole('table', { name: 'Daily consumption' }).getByRole('button', { expanded: false });
+  await expect(dailyRows.first()).toHaveText('Oct 1, 2025');
+  await expect(dailyRows.filter({ hasText: 'Sep 30, 2025' })).toHaveCount(0);
 });
 
 test('keeps a multi-byte name intact across the 1 MiB read boundary', async ({ page }, testInfo) => {
