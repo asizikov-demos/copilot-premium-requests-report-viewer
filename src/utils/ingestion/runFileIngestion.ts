@@ -1,10 +1,10 @@
 import { ingestStream } from './orchestrator';
-import { createAggregators } from './registry';
+import { createAggregators, type AggregatorId } from './registry';
 import type { IngestionRequest, IngestionResponse } from './workerProtocol';
 
-export function runFileIngestion(
-  request: IngestionRequest,
-  respond: (response: IngestionResponse) => void,
+export function runFileIngestion<Id extends AggregatorId>(
+  request: IngestionRequest<Id>,
+  respond: (response: IngestionResponse<Id>) => void,
   signal?: AbortSignal,
 ): void {
   try {

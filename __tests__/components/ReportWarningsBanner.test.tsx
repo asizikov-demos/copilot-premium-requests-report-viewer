@@ -5,8 +5,10 @@ import { PrimerProviders } from '@/app/providers';
 import type { IngestionResult } from '@/utils/ingestion';
 import { UNREADABLE_TEXT_WARNING } from '@/utils/ingestion/diagnostics';
 
+import { ingestRows } from '../helpers/aggregateRows';
+
 const mockResult = (warnings: string[], skippedRows?: IngestionResult['skippedRows']): IngestionResult => ({
-  outputs: {},
+  outputs: ingestRows([]).outputs,
   rowsProcessed: 2,
   durationMs: 0,
   warnings,

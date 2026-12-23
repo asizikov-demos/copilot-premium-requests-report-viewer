@@ -25,7 +25,7 @@ describe('AnalysisProvider artifacts', () => {
     expect(screen.getByText('test-empty.csv')).toBeInTheDocument();
   });
 
-  it.each(['featureUsage', 'billingPages', 'modelDaily', 'detailPages', 'quota', 'usage', 'dailyBuckets'])(
+  it.each(['featureUsage', 'billingPages', 'modelDaily', 'detailPages', 'quota', 'usage', 'dailyBuckets'] as const)(
     'rejects incomplete reports when %s could not be finalized',
     (id) => {
       const ingestionResult = ingestRows([]);

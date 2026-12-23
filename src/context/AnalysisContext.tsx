@@ -4,17 +4,18 @@ import React, { createContext, useContext, useMemo, useState, ReactNode } from '
 
 import { useArtifactAnalysis } from '@/hooks/useArtifactAnalysis';
 import type { DetailPagesArtifacts } from '@/utils/ingestion/DetailPagesAggregator';
-import { 
-  IngestionResult, 
-  QuotaArtifacts, 
-  UsageArtifacts, 
+import type {
+  IngestionResult,
+  QuotaArtifacts,
+  UsageArtifacts,
   DailyBucketsArtifacts,
   FeatureUsageArtifacts,
   BillingArtifacts,
   TokenArtifacts,
   ModelDailyArtifacts,
-  type BillingPagesArtifacts,
+  BillingPagesArtifacts,
 } from '@/utils/ingestion';
+import { requireReportOutputs } from '@/utils/ingestion/reportOutputs';
 
 // Types
 type ViewType = 'overview' | 'users' | 'costCenters' | 'organizations' | 'codingAgent' | 'insights' | 'modelTrends' | 'aiUsage';
@@ -61,46 +62,6 @@ interface AnalysisContextValue {
   onReset: () => void;
 }
 
-const REQUIRED_OUTPUTS = [
-  'detailPages', 'billingPages', 'quota', 'usage', 'dailyBuckets', 'modelDaily',
-] as const;
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
-}
-
-function isFeatureUsageArtifacts(value: unknown): value is FeatureUsageArtifacts {
-  if (!isRecord(value)) {
-    return false;
-  }
-
-  const { featureTotals, featureUsers, specialTotals } = value;
-
-  return (
-    isRecord(featureTotals) &&
-    typeof featureTotals.codeReview === 'number' &&
-    typeof featureTotals.codingAgent === 'number' &&
-    typeof featureTotals.spark === 'number' &&
-    typeof featureTotals.codeQuality === 'number' &&
-    isRecord(featureUsers) &&
-    featureUsers.codeReview instanceof Set &&
-    featureUsers.codingAgent instanceof Set &&
-    featureUsers.spark instanceof Set &&
-    featureUsers.codeQuality instanceof Set &&
-    isRecord(specialTotals) &&
-    typeof specialTotals.unattributedCodeReview === 'number' &&
-    typeof specialTotals.unattributedCodeQuality === 'number'
-  );
-}
-
-function requireFeatureUsageArtifacts(value: unknown): FeatureUsageArtifacts {
-  if (!isFeatureUsageArtifacts(value)) {
-    throw new Error('Missing or invalid featureUsage output in ingestion result');
-  }
-
-  return value;
-}
-
 // Exporting the raw context as well (in addition to hook) enables optional consumption
 // in components that want to gracefully fallback when provider is absent in tests.
 export const AnalysisContext = createContext<AnalysisContextValue | null>(null);
@@ -111,22 +72,17 @@ export function AnalysisProvider({ ingestionResult, filename, onReset, children 
 
   // Extract aggregator outputs
   const artifacts = useMemo(() => {
-    const outputs = ingestionResult.outputs;
-    for (const id of REQUIRED_OUTPUTS) {
-      if (!isRecord(outputs[id])) {
-        throw new Error(`Missing or invalid ${id} output in ingestion result`);
-      }
-    }
+    const outputs = requireReportOutputs(ingestionResult.outputs);
     return {
-      detailPagesArtifacts: outputs.detailPages as DetailPagesArtifacts,
-      billingPagesArtifacts: outputs.billingPages as BillingPagesArtifacts,
-      quotaArtifacts: outputs.quota as QuotaArtifacts,
-      usageArtifacts: outputs.usage as UsageArtifacts,
-      dailyBucketsArtifacts: outputs.dailyBuckets as DailyBucketsArtifacts,
-      featureUsageArtifacts: requireFeatureUsageArtifacts(outputs.featureUsage),
-      tokenArtifacts: outputs.tokens as TokenArtifacts | null | undefined,
-      billingArtifacts: (outputs.billing ?? undefined) as BillingArtifacts | undefined,
-      modelDailyArtifacts: outputs.modelDaily as ModelDailyArtifacts,
+      detailPagesArtifacts: outputs.detailPages,
+      billingPagesArtifacts: outputs.billingPages,
+      quotaArtifacts: outputs.quota,
+      usageArtifacts: outputs.usage,
+      dailyBucketsArtifacts: outputs.dailyBuckets,
+      featureUsageArtifacts: outputs.featureUsage,
+      tokenArtifacts: outputs.tokens,
+      billingArtifacts: outputs.billing ?? undefined,
+      modelDailyArtifacts: outputs.modelDaily,
     };
   }, [ingestionResult]);
 

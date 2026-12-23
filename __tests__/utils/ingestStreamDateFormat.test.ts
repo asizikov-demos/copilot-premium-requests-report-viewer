@@ -9,13 +9,16 @@ import { ingestStream } from '@/utils/ingestion/orchestrator';
 import { createAggregators } from '@/utils/ingestion/registry';
 import { REPORT_AGGREGATOR_IDS } from '@/utils/ingestion/streamFile';
 import type {
-  Aggregator, BillingArtifacts, FeatureUsageArtifacts, IngestionResult, NormalizedRow, QuotaArtifacts, TokenArtifacts, UsageArtifacts,
+  Aggregator, AggregatorOutputs, BillingArtifacts, FeatureUsageArtifacts, IngestionResult, NormalizedRow, QuotaArtifacts,
+  TokenArtifacts, UsageArtifacts,
 } from '@/utils/ingestion/types';
 import { TokenAggregator } from '@/utils/ingestion/TokenAggregator';
 
 import { createStreamingFile, installTextDecoder } from '../helpers/streamingFile';
 
-function createCapturingAggregator(): Aggregator<NormalizedRow[]> {
+type CapturingAggregator = Aggregator<NormalizedRow[], 'capturedRows'>;
+
+function createCapturingAggregator(): CapturingAggregator {
   const rows: NormalizedRow[] = [];
 
   return {
@@ -27,11 +30,13 @@ function createCapturingAggregator(): Aggregator<NormalizedRow[]> {
   };
 }
 
+function ingestCsv(csv: string, aggregators?: undefined, chunkSize?: number): Promise<IngestionResult<AggregatorOutputs<CapturingAggregator>>>;
+function ingestCsv<A extends Aggregator>(csv: string, aggregators: readonly A[], chunkSize?: number): Promise<IngestionResult<AggregatorOutputs<A>>>;
 function ingestCsv(
   csv: string,
-  aggregators: Aggregator[] = [createCapturingAggregator()],
+  aggregators: readonly Aggregator[] = [createCapturingAggregator()],
   chunkSize?: number
-): Promise<IngestionResult> {
+): Promise<IngestionResult<AggregatorOutputs<Aggregator>>> {
   return new Promise((resolve, reject) => {
     void ingestStream(createStreamingFile(csv), aggregators, {
       chunkSize,
@@ -412,7 +417,7 @@ describe('CSV input validation', () => {
       Uint8Array.of(0xfc),
       `\n${row('6/2/26', '2')},test-cost-center-雪`,
     );
-    const result = await new Promise<IngestionResult>((resolve, reject) => {
+    const result = await new Promise<IngestionResult<AggregatorOutputs<CapturingAggregator>>>((resolve, reject) => {
       void ingestStream(file, [createCapturingAggregator()], {
         chunkSize: 1,
         onComplete: resolve,

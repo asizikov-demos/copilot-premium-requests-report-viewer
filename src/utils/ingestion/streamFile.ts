@@ -1,10 +1,8 @@
-import type { AggregatorId } from './registry';
+import type { AggregatorId, OutputsFor } from './registry';
 import type { IngestionProgress, IngestionResult } from './types';
 import type { IngestionRequest, IngestionResponse } from './workerProtocol';
 
-export const REPORT_AGGREGATOR_IDS = [
-  'quota', 'usage', 'dailyBuckets', 'featureUsage', 'billing', 'billingPages', 'tokens', 'modelDaily', 'detailPages',
-] as const satisfies readonly AggregatorId[];
+export { REPORT_AGGREGATOR_IDS } from './reportOutputs';
 
 export interface StreamFileOptions {
   signal?: AbortSignal;
@@ -14,13 +12,13 @@ export interface StreamFileOptions {
 }
 
 /** Each call owns a fresh worker and aggregates; the File is never read into memory here. */
-export async function streamFile(
+export async function streamFile<Id extends AggregatorId>(
   file: File,
-  aggregatorIds: readonly AggregatorId[],
+  aggregatorIds: readonly Id[],
   options: StreamFileOptions = {},
-): Promise<IngestionResult> {
+): Promise<IngestionResult<OutputsFor<Id>>> {
   options.signal?.throwIfAborted();
-  const request: IngestionRequest = {
+  const request: IngestionRequest<Id> = {
     file,
     aggregatorIds,
     chunkSize: options.chunkSize,
@@ -62,7 +60,9 @@ export async function streamFile(
       cleanup();
       reject(new Error(message));
     };
-    worker.onmessage = (event: MessageEvent<IngestionResponse>) => {
+    // Trust boundary: the worker runs this module's own protocol, so the structured clone is taken to
+    // match IngestionResponse. requireReportOutputs checks the only runtime variance: null outputs.
+    worker.onmessage = (event: MessageEvent<IngestionResponse<Id>>) => {
       const response = event.data;
       if (response.type === 'progress') {
         options.onProgress?.(response.progress);

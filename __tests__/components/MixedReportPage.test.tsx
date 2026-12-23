@@ -18,7 +18,7 @@ jest.mock('@/components/CSVUploader', () => ({
   }) => (
     <div>
       <button onClick={() => onDataLoad({
-        outputs: {},
+        outputs: ingestRows([]).outputs,
         rowsProcessed: 2,
         durationMs: 0,
         warnings: [],
