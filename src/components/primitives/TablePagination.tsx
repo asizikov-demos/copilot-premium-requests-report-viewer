@@ -1,6 +1,6 @@
 import { Pagination } from '@primer/react';
 
-export const DEFAULT_TABLE_PAGE_SIZE = 50;
+const DEFAULT_TABLE_PAGE_SIZE = 50;
 
 interface PaginationState {
   activePage: number;
