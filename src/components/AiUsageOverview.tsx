@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useId, useMemo } from 'react';
 
 import { useAnalysisContext } from '@/context/AnalysisContext';
 import type { BillingUserTotals } from '@/utils/ingestion';
@@ -8,6 +8,7 @@ import { getEffectiveAicQuantity } from '@/utils/aicFields';
 import { formatDecimalQuantity, formatPercentageOneDecimal, formatUsageAccount } from '@/utils/formatters';
 
 import { UsersAicDistributionChart } from './charts/UsersAicDistributionChart';
+import { Table, TableBody, TableCell, TableEmptyRow, TableHead, TableHeader, TableRow, TableRowHeader } from './primitives/Table';
 
 interface RankedAicUser {
   user: string;
@@ -79,6 +80,8 @@ function buildAicConcentrationRows(rankedUsers: RankedAicUser[]): AicConcentrati
 }
 
 export function AiUsageOverview() {
+  const concentrationId = useId();
+  const topConsumersId = useId();
   const { billingArtifacts } = useAnalysisContext();
   const hasApps = billingArtifacts?.users.some((user) => user.appClientId !== undefined) ?? false;
   const signedInUsers = useMemo(
@@ -134,113 +137,105 @@ export function AiUsageOverview() {
 
       <div className="bg-(--bgColor-default) border border-(--borderColor-default) rounded-md overflow-hidden">
         <div className="px-5 py-4 border-b border-(--borderColor-default)">
-          <h3 className="text-sm font-medium text-(--fgColor-default)">AI Credits Concentration</h3>
+          <h3 id={concentrationId} className="text-sm font-medium text-(--fgColor-default)">AI Credits Concentration</h3>
           <p className="text-xs text-(--fgColor-muted) mt-0.5">
             Share of consumed AI Credits concentrated among the highest-consuming users{hasApps ? ' (including app usage in total credits)' : ''}
           </p>
         </div>
-        <div className="overflow-x-auto">
-          <table className="min-w-full" aria-label="AI Credits concentration by top user groups">
-            <thead>
-              <tr className="border-b border-(--borderColor-default)">
-                <th className="px-5 py-3 text-left text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">
-                  Concentration
-                </th>
-                <th className="px-5 py-3 text-right text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">
-                  Users
-                </th>
-                <th className="px-5 py-3 text-right text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">
-                  Share of AI Credits
-                </th>
-                <th className="px-5 py-3 text-right text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">
-                  AI Credits
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-(--borderColor-default)">
-              {concentrationRows.length > 0 ? (
-                concentrationRows.map((row) => (
-                  <tr key={row.concentration} className="hover:bg-(--bgColor-muted) transition-colors">
-                    <td className="px-5 py-3 whitespace-nowrap text-sm font-medium text-(--fgColor-default)">
-                      {row.concentration}
-                    </td>
-                    <td className="px-5 py-3 whitespace-nowrap text-sm font-mono tabular-nums text-(--fgColor-muted) text-right">
-                      {row.users.toLocaleString()}
-                    </td>
-                    <td className="px-5 py-3 whitespace-nowrap text-sm font-mono tabular-nums text-(--fgColor-muted) text-right">
-                      {formatPercentageOneDecimal(row.shareOfAicCredits)}
-                    </td>
-                    <td className="px-5 py-3 whitespace-nowrap text-sm font-mono tabular-nums font-semibold text-(--fgColor-default) text-right">
-                      {formatDecimalQuantity(row.aiCredits)}
-                    </td>
-                  </tr>
-                ))
-              ) : (
-                <tr>
-                  <td colSpan={4} className="px-5 py-8 text-center text-sm text-(--fgColor-muted)">
-                    No AI Credits consumption is available for the current users
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
+        <Table aria-labelledby={concentrationId}>
+          <TableHead>
+            <TableRow>
+              <TableHeader>
+                Concentration
+              </TableHeader>
+              <TableHeader kind="number">
+                Users
+              </TableHeader>
+              <TableHeader kind="number">
+                Share of AI Credits
+              </TableHeader>
+              <TableHeader kind="number">
+                AI Credits
+              </TableHeader>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {concentrationRows.length > 0 ? (
+              concentrationRows.map((row) => (
+                <TableRow key={row.concentration}>
+                  <TableRowHeader>
+                    {row.concentration}
+                  </TableRowHeader>
+                  <TableCell kind="number">
+                    {row.users.toLocaleString()}
+                  </TableCell>
+                  <TableCell kind="number">
+                    {formatPercentageOneDecimal(row.shareOfAicCredits)}
+                  </TableCell>
+                  <TableCell kind="number" className="font-semibold text-(--fgColor-default)">
+                    {formatDecimalQuantity(row.aiCredits)}
+                  </TableCell>
+                </TableRow>
+              ))
+            ) : (
+              <TableEmptyRow columnCount={4}>
+                No AI Credits consumption is available for the current users
+              </TableEmptyRow>
+            )}
+          </TableBody>
+        </Table>
       </div>
 
       <div className="bg-(--bgColor-default) border border-(--borderColor-default) rounded-md overflow-hidden">
         <div className="px-5 py-4 border-b border-(--borderColor-default)">
-          <h3 className="text-sm font-medium text-(--fgColor-default)">Top AI Credit Consumers</h3>
+          <h3 id={topConsumersId} className="text-sm font-medium text-(--fgColor-default)">Top AI Credit Consumers</h3>
           <p className="text-xs text-(--fgColor-muted) mt-0.5">
             Top 10 {hasApps ? 'users and apps' : 'users'} ranked by AI Credits consumption
           </p>
         </div>
-        <div className="overflow-x-auto">
-          <table className="min-w-full" aria-label={hasApps ? 'Users and apps ranked by AI Credits consumption' : 'Users ranked by AI Credits consumption'}>
-            <thead>
-              <tr className="border-b border-(--borderColor-default)">
-                <th className="w-16 px-4 py-3 text-left text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">
-                  Rank
-                </th>
-                <th className="px-5 py-3 text-left text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">
-                  {hasApps ? 'User / app' : 'Username'}
-                </th>
-                <th className="px-5 py-3 text-right text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">
-                  AI Credits
-                </th>
-                <th className="px-5 py-3 text-right text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">
-                  Share
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-(--borderColor-default)">
-              {topSpendDriverUsers.length > 0 ? (
-                topSpendDriverUsers.map((user, index) => (
-                  <tr key={user.userKey ?? user.user} className="hover:bg-(--bgColor-muted) transition-colors">
-                    <td className="w-16 px-4 py-3 whitespace-nowrap text-sm font-mono tabular-nums text-(--fgColor-muted) text-left">
-                      {index + 1}
-                    </td>
-                    <td className="px-5 py-3 whitespace-nowrap text-sm font-medium text-(--fgColor-default)">
-                      {formatUsageAccount(user)}
-                      {user.userId && <span className="ml-2 text-xs font-normal text-(--fgColor-muted)">ID: {user.userId}</span>}
-                    </td>
-                    <td className="px-5 py-3 whitespace-nowrap text-sm font-mono tabular-nums font-semibold text-(--fgColor-default) text-right">
-                      {formatDecimalQuantity(user.aiCredits)}
-                    </td>
-                    <td className="px-5 py-3 whitespace-nowrap text-sm font-mono tabular-nums text-(--fgColor-muted) text-right">
-                      {formatPercentageOneDecimal(user.shareOfTotal)}
-                    </td>
-                  </tr>
-                ))
-              ) : (
-                <tr>
-                  <td colSpan={4} className="px-5 py-8 text-center text-sm text-(--fgColor-muted)">
-                    No AI Credits consumption is available for the current users
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
+        <Table aria-labelledby={topConsumersId}>
+          <TableHead>
+            <TableRow>
+              <TableHeader className="w-16">
+                Rank
+              </TableHeader>
+              <TableHeader>
+                {hasApps ? 'User / app' : 'Username'}
+              </TableHeader>
+              <TableHeader kind="number">
+                AI Credits
+              </TableHeader>
+              <TableHeader kind="number">
+                Share
+              </TableHeader>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {topSpendDriverUsers.length > 0 ? (
+              topSpendDriverUsers.map((user, index) => (
+                <TableRow key={user.userKey ?? user.user}>
+                  <TableCell className="w-16 font-mono tabular-nums">
+                    {index + 1}
+                  </TableCell>
+                  <TableRowHeader>
+                    {formatUsageAccount(user)}
+                    {user.userId && <span className="ml-2 text-xs font-normal text-(--fgColor-muted)">ID: {user.userId}</span>}
+                  </TableRowHeader>
+                  <TableCell kind="number" className="font-semibold text-(--fgColor-default)">
+                    {formatDecimalQuantity(user.aiCredits)}
+                  </TableCell>
+                  <TableCell kind="number">
+                    {formatPercentageOneDecimal(user.shareOfTotal)}
+                  </TableCell>
+                </TableRow>
+              ))
+            ) : (
+              <TableEmptyRow columnCount={4}>
+                No AI Credits consumption is available for the current users
+              </TableEmptyRow>
+            )}
+          </TableBody>
+        </Table>
       </div>
     </div>
   );
