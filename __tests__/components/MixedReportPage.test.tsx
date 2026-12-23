@@ -4,6 +4,8 @@ import Home from '@/app/page';
 import { PrimerProviders } from '@/app/providers';
 import type { IngestionResult } from '@/utils/ingestion';
 
+import { ingestRows } from '../helpers/aggregateRows';
+
 jest.mock('@/components/CSVUploader', () => ({
   CSVUploader: ({
     onDataLoad,
@@ -24,13 +26,26 @@ jest.mock('@/components/CSVUploader', () => ({
         Load mixed report
       </button>
       <button onClick={() => onError('Invalid CSV')}>Load invalid report</button>
+      <button onClick={() => onDataLoad(ingestRows([]), 'test-crash.csv')}>Load crashing report</button>
+      <button onClick={() => {
+        const result = ingestRows([]);
+        result.outputs.usage = null;
+        onDataLoad(result, 'test-incomplete.csv');
+      }}>Load incomplete report</button>
       {error && <p role="alert">{error}</p>}
     </div>
   ),
 }));
 
 jest.mock('@/components/DataAnalysis', () => ({
-  DataAnalysis: () => <div>AI-credit analysis</div>,
+  DataAnalysis: (props: { ingestionResult: IngestionResult; filename: string; onReset: () => void }) => {
+    if (props.filename === 'test-crash.csv') throw new Error('Private report details');
+    if (props.filename === 'test-incomplete.csv') {
+      const { DataAnalysis } = jest.requireActual<typeof import('@/components/DataAnalysis')>('@/components/DataAnalysis');
+      return <DataAnalysis {...props} />;
+    }
+    return <div>AI-credit analysis</div>;
+  },
 }));
 
 describe('mixed billing export', () => {
@@ -52,6 +67,28 @@ describe('mixed billing export', () => {
     fireEvent.click(screen.getByRole('button', { name: 'New Report' }));
     expect(screen.getByRole('button', { name: 'Load mixed report' })).toBeInTheDocument();
   });
+
+  it.each(['Load incomplete report', 'Load crashing report'])(
+    'recovers to the uploader when a report cannot render: %s',
+    (loadButton) => {
+      render(<PrimerProviders><Home /></PrimerProviders>, { onCaughtError: () => {} });
+
+      fireEvent.click(screen.getByRole('button', { name: loadButton }));
+      expect(screen.getByRole('region', { name: 'Could not display this report' })).toHaveFocus();
+      expect(screen.queryByText('Private report details')).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'New Report' })).toBeEnabled();
+      const toggle = screen.getByRole('button', { name: 'Light / GitHub Dimmed theme' });
+      const originalTheme = toggle.getAttribute('aria-pressed');
+      fireEvent.click(toggle);
+      expect(toggle.getAttribute('aria-pressed')).not.toBe(originalTheme);
+      fireEvent.click(toggle);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Back to uploader' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Load mixed report' }));
+      expect(screen.getByText('AI-credit analysis')).toBeInTheDocument();
+      expect(screen.queryByRole('heading', { name: 'Could not display this report' })).not.toBeInTheDocument();
+    },
+  );
 
   it('keeps the theme toggle and loaded report state when switching themes or resetting', () => {
     localStorage.clear();

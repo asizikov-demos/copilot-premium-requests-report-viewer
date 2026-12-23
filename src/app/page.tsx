@@ -10,6 +10,7 @@ import { ReportWarningsBanner } from '@/components/ReportWarningsBanner';
 import { IngestionResult } from '@/utils/ingestion';
 
 import { useAppTheme } from './providers';
+import { ReportErrorBoundary } from './ReportErrorBoundary';
 import styles from './page.module.css';
 
 export default function Home() {
@@ -81,7 +82,9 @@ export default function Home() {
         {!isDataLoaded ? (
           <CSVUploader onDataLoad={handleDataLoad} onError={handleError} error={error} />
         ) : ingestionResult ? (
-          <DataAnalysis ingestionResult={ingestionResult} filename={filename} onReset={handleReset} />
+          <ReportErrorBoundary onReset={handleReset}>
+            <DataAnalysis ingestionResult={ingestionResult} filename={filename} onReset={handleReset} />
+          </ReportErrorBoundary>
         ) : null}
       </div>
 

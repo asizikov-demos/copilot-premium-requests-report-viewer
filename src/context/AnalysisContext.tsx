@@ -61,6 +61,10 @@ interface AnalysisContextValue {
   onReset: () => void;
 }
 
+const REQUIRED_OUTPUTS = [
+  'detailPages', 'billingPages', 'quota', 'usage', 'dailyBuckets', 'modelDaily',
+] as const;
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
 }
@@ -108,9 +112,11 @@ export function AnalysisProvider({ ingestionResult, filename, onReset, children 
   // Extract aggregator outputs
   const artifacts = useMemo(() => {
     const outputs = ingestionResult.outputs;
-    if (!outputs.billingPages) throw new Error('Missing billingPages output in ingestion result');
-    if (!outputs.modelDaily) throw new Error('Missing modelDaily output in ingestion result');
-    if (!outputs.detailPages) throw new Error('Missing detailPages output in ingestion result');
+    for (const id of REQUIRED_OUTPUTS) {
+      if (!isRecord(outputs[id])) {
+        throw new Error(`Missing or invalid ${id} output in ingestion result`);
+      }
+    }
     return {
       detailPagesArtifacts: outputs.detailPages as DetailPagesArtifacts,
       billingPagesArtifacts: outputs.billingPages as BillingPagesArtifacts,
@@ -119,7 +125,7 @@ export function AnalysisProvider({ ingestionResult, filename, onReset, children 
       dailyBucketsArtifacts: outputs.dailyBuckets as DailyBucketsArtifacts,
       featureUsageArtifacts: requireFeatureUsageArtifacts(outputs.featureUsage),
       tokenArtifacts: outputs.tokens as TokenArtifacts | null | undefined,
-      billingArtifacts: outputs.billing as BillingArtifacts | undefined,
+      billingArtifacts: (outputs.billing ?? undefined) as BillingArtifacts | undefined,
       modelDailyArtifacts: outputs.modelDaily as ModelDailyArtifacts,
     };
   }, [ingestionResult]);
