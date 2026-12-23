@@ -117,17 +117,9 @@ export function TableFoot({ children }: { children: ReactNode }) {
   );
 }
 
-interface TableRowProps extends ComponentPropsWithoutRef<'tr'> {
-  /** `detail` rows hold expanded content, such as a nested compact table, and do not highlight on hover. */
-  kind?: 'data' | 'detail';
-}
-
-export function TableRow({ kind = 'data', className = '', ...props }: TableRowProps) {
+export function TableRow({ className = '', ...props }: ComponentPropsWithoutRef<'tr'>) {
   const section = useContext(SectionContext);
-  const rowClassName =
-    section !== 'body' ? '' :
-    kind === 'detail' ? 'bg-(--bgColor-muted)' :
-    'hover:bg-(--bgColor-muted) transition-colors duration-150';
+  const rowClassName = section === 'body' ? 'hover:bg-(--bgColor-muted) transition-colors duration-150' : '';
   return <tr className={`${rowClassName} ${className}`} {...props} />;
 }
 
@@ -209,6 +201,24 @@ export function TableEmptyRow({ columnCount, children }: TableEmptyRowProps) {
   return (
     <tr>
       <td colSpan={columnCount} className="whitespace-normal p-8 text-center text-(--fgColor-muted)">
+        {children}
+      </td>
+    </tr>
+  );
+}
+
+interface TableDetailRowProps {
+  columnCount: number;
+  /** Target of the disclosure button's `aria-controls`. */
+  id?: string;
+  children: ReactNode;
+}
+
+/** Full-width row without padding for expanded content, such as a nested `Table density="compact"`. */
+export function TableDetailRow({ columnCount, id, children }: TableDetailRowProps) {
+  return (
+    <tr className="bg-(--bgColor-muted)">
+      <td id={id} colSpan={columnCount} className="p-0">
         {children}
       </td>
     </tr>

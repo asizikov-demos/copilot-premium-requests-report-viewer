@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
@@ -5,6 +6,7 @@ import {
   Table,
   TableBody,
   TableCell,
+  TableDetailRow,
   TableEmptyRow,
   TableFoot,
   TableHead,
@@ -114,6 +116,56 @@ describe('Table', () => {
 
     const emptyCell = screen.getByRole('cell', { name: 'No models in this report.' });
     expect(emptyCell).toHaveAttribute('colspan', '2');
+  });
+
+  it('expands a row into a full-width cell holding a named nested table', async () => {
+    const user = userEvent.setup();
+
+    function ExpandableDays() {
+      const [expanded, setExpanded] = useState(false);
+      return (
+        <Table aria-label="Daily consumption">
+          <TableHead>
+            <TableRow>
+              <TableHeader>Date</TableHeader>
+              <TableHeader kind="number">AI Credits</TableHeader>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            <TableRow>
+              <TableRowHeader>
+                <button type="button" aria-expanded={expanded} aria-controls="test-day-details" onClick={() => setExpanded(!expanded)}>
+                  Oct 1, 2025
+                </button>
+              </TableRowHeader>
+              <TableCell kind="number">12</TableCell>
+            </TableRow>
+            {expanded && (
+              <TableDetailRow columnCount={2} id="test-day-details">
+                <Table aria-label="Models on Oct 1, 2025" density="compact">
+                  <TableBody>
+                    <TableRow>
+                      <TableRowHeader>test-model-a</TableRowHeader>
+                      <TableCell kind="number">12</TableCell>
+                    </TableRow>
+                  </TableBody>
+                </Table>
+              </TableDetailRow>
+            )}
+          </TableBody>
+        </Table>
+      );
+    }
+
+    render(<ExpandableDays />);
+    await user.click(screen.getByRole('button', { name: 'Oct 1, 2025' }));
+
+    const details = document.getElementById('test-day-details')!;
+    expect(screen.getByRole('button', { name: 'Oct 1, 2025' })).toHaveAttribute('aria-expanded', 'true');
+    expect(details).toHaveRole('cell');
+    expect(details).toHaveAttribute('colspan', '2');
+    const nested = within(details).getByRole('table', { name: 'Models on Oct 1, 2025' });
+    expect(within(nested).getByRole('rowheader', { name: 'test-model-a' })).toHaveAttribute('scope', 'row');
   });
 
   describe('horizontal scrolling', () => {
