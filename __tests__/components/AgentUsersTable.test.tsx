@@ -18,7 +18,6 @@ describe('AgentUsersTable', () => {
         tableTitle="Agent Users"
         rows={[row('test-user-one', 4.25)]}
         showCosts={false}
-        quantityColumnLabel="AI Credits"
         costLabels={getBillingCostLabels()}
       />
     );
@@ -33,7 +32,6 @@ describe('AgentUsersTable', () => {
         tableTitle="Code Review Users"
         rows={[{ ...row('test-user-one', 12.34), gross: .1234, included: .1, additional: .0234 }]}
         showCosts
-        quantityColumnLabel="AI Credits"
         costLabels={getBillingCostLabels()}
       />
     );
@@ -51,7 +49,6 @@ describe('AgentUsersTable', () => {
         tableTitle="Agent Users"
         rows={rows}
         showCosts={false}
-        quantityColumnLabel="AI Credits"
         costLabels={getBillingCostLabels()}
       />
     );

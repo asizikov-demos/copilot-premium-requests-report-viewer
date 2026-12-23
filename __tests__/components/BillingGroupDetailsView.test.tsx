@@ -56,9 +56,7 @@ function renderView(onBack = jest.fn()) {
       groupsLabel="organizations"
       detailIdPrefix="organization-daily-details"
       rows={rows}
-      quantityColumnLabel="AI Credits"
       costLabels={getBillingCostLabels()}
-      hasAicGross={false}
       onBack={onBack}
     />
   );
@@ -82,9 +80,7 @@ describe('BillingGroupDetailsView', () => {
       detailIdPrefix: 'test-group-daily-details',
       rows,
       periodRows,
-      quantityColumnLabel: 'AI Credits',
       costLabels: getBillingCostLabels(),
-      hasAicGross: false,
       onBack: jest.fn(),
     };
     const { rerender } = render(<BillingGroupDetailsView {...props} />);
@@ -118,9 +114,7 @@ describe('BillingGroupDetailsView', () => {
         groupsLabel="organizations"
         detailIdPrefix="organization-daily-details"
         rows={rows}
-        quantityColumnLabel="AI Credits"
         costLabels={getBillingCostLabels()}
-        hasAicGross={false}
         onBack={jest.fn()}
       />
     );
@@ -131,7 +125,7 @@ describe('BillingGroupDetailsView', () => {
     renderView();
 
     expect(screen.getByRole('button', { name: /test-org-one/ })).toBeInTheDocument();
-    expect(screen.getByText(/2 users/)).toBeInTheDocument();
+    expect(screen.getByText('2 users')).toBeInTheDocument();
     expect(within(screen.getByRole('table', { name: 'Summary' })).getByText('6.00')).toBeInTheDocument();
   });
 
@@ -177,9 +171,7 @@ describe('BillingGroupDetailsView', () => {
         groupsLabel="cost centers"
         detailIdPrefix="cost-center-daily-details"
         rows={rows.map((row) => ({ ...row, costCenter: 'test-cost-center-one' }))}
-        quantityColumnLabel="AI Credits"
         costLabels={getBillingCostLabels()}
-        hasAicGross={false}
         onBack={onBack}
       />
     );
@@ -204,20 +196,11 @@ describe('BillingGroupDetailsView', () => {
           groupsLabel="cost centers"
           detailIdPrefix="cost-center-daily-details"
           rows={rows}
-          quantityColumnLabel="AI Credits"
           costLabels={getBillingCostLabels()}
-          hasAicGross={false}
-          showUsers
           onBack={jest.fn()}
         />
       );
     }
-
-    it('is hidden unless enabled', () => {
-      renderView();
-
-      expect(screen.queryByRole('table', { name: 'Users' })).not.toBeInTheDocument();
-    });
 
     it('aggregates spend per user sorted by net descending', () => {
       renderWithUsers();
@@ -248,10 +231,7 @@ describe('BillingGroupDetailsView', () => {
               usageBucket: 'unattributed_ai_credit',
             }),
           ]}
-          quantityColumnLabel="AI Credits"
           costLabels={getBillingCostLabels()}
-          hasAicGross={false}
-          showUsers
           onBack={jest.fn()}
         />
       );
@@ -289,10 +269,7 @@ describe('BillingGroupDetailsView', () => {
           groupsLabel="cost centers"
           detailIdPrefix="cost-center-daily-details"
           rows={paginatedRows}
-          quantityColumnLabel="AI Credits"
           costLabels={getBillingCostLabels()}
-          hasAicGross={false}
-          showUsers
           onBack={jest.fn()}
         />
       );

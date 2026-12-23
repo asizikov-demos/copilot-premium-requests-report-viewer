@@ -67,7 +67,7 @@ export function UsersOverview({ userData, dailyCumulativeData, quotaArtifacts, u
   const [selectedUser, setSelectedUser] = useState<string | null>(null);
   const isMobile = useIsMobile();
 
-  type ColumnKey = 'plan' | 'totalCredits' | 'aicGrossAmount' | 'gross' | 'discount' | 'net';
+  type ColumnKey = 'plan' | 'totalCredits' | 'gross' | 'discount' | 'net';
 
   const userCosts = billingArtifacts?.userMap;
   const hasApps = userData.some((user) => user.appClientId !== undefined);
@@ -101,7 +101,7 @@ export function UsersOverview({ userData, dailyCumulativeData, quotaArtifacts, u
     }
 
     if (column === 'totalCredits') return userCredits.get(getUserKey(row)) ?? row.totalCredits;
-    if (column === 'gross' || column === 'discount' || column === 'net' || column === 'aicGrossAmount') {
+    if (column === 'gross' || column === 'discount' || column === 'net') {
       return userCosts?.get(getUserKey(row))?.[column] ?? 0;
     }
     return 0;
@@ -405,8 +405,6 @@ export function UsersOverview({ userData, dailyCumulativeData, quotaArtifacts, u
                 dailyCumulativeData={dailyCumulativeData}
                 users={chartUsers}
                 title={heatmapTitle}
-                valueAxisLabel="AI Credits Used"
-                valueUnitLabel="AI Credits"
                 formatValue={formatHeatmapAiCredits}
               />
             </div>

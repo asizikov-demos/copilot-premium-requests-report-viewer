@@ -18,10 +18,9 @@ type ResponsiveHeight = number | `${number}%`;
 interface CodingAgentUsageChartProps {
   data: CodingAgentUsageDatum[];
   height?: ResponsiveHeight;
-  valueUnitLabel?: string;
 }
 
-export function CodingAgentUsageChart({ data, height = '100%', valueUnitLabel = 'AI Credits' }: CodingAgentUsageChartProps) {
+export function CodingAgentUsageChart({ data, height = '100%' }: CodingAgentUsageChartProps) {
   const dailyLabel = 'Daily AI Credits';
   const cumulativeLabel = 'Cumulative AI Credits';
 
@@ -38,7 +37,7 @@ export function CodingAgentUsageChart({ data, height = '100%', valueUnitLabel = 
         <Tooltip 
           labelFormatter={utcDateLabelFormatter}
           formatter={(value, name) => [
-            `${Number(value).toFixed(1)} ${valueUnitLabel}`,
+            `${Number(value).toFixed(1)} AI Credits`,
             name === dailyLabel ? 'Daily' : 'Cumulative'
           ]}
           contentStyle={chartTooltipContentStyle}

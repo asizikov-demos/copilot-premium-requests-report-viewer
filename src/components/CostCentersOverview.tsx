@@ -1,19 +1,18 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 
 import { BillingGroupDetailsView } from '@/components/BillingGroupDetailsView';
 import { BillingGroupTable, createDetailsColumn, useBillingGroupRows } from '@/components/BillingGroupTable';
 import { useAnalysisContext } from '@/context/AnalysisContext';
-import { useUsageBasedBillingScope } from '@/hooks/useUsageBasedBillingScope';
+import { getBillingCostLabels } from '@/utils/billingLabels';
 
 export function CostCentersOverview() {
   const { billingPagesArtifacts, billingArtifacts } = useAnalysisContext();
-  const { scopedBillingArtifacts, quantityColumnLabel, costLabels } =
-    useUsageBasedBillingScope(billingArtifacts);
+  const costLabels = useMemo(() => getBillingCostLabels(), []);
   const [selectedCostCenter, setSelectedCostCenter] = useState<string | null>(null);
 
-  const costCenterRows = useBillingGroupRows(billingPagesArtifacts.costCenters, scopedBillingArtifacts?.costCenterTotals);
+  const costCenterRows = useBillingGroupRows(billingPagesArtifacts.costCenters, billingArtifacts?.costCenterTotals);
 
   const hasCosts = costCenterRows.some(r => r.gross > 0 || r.net > 0);
 
@@ -25,10 +24,7 @@ export function CostCentersOverview() {
         groupsLabel="cost centers"
         detailIdPrefix="cost-center-daily-details"
         groupKind="costCenter"
-        quantityColumnLabel={quantityColumnLabel}
         costLabels={costLabels}
-        hasAicGross={false}
-        showUsers
         onBack={() => setSelectedCostCenter(null)}
       />
     );
@@ -41,9 +37,7 @@ export function CostCentersOverview() {
       nameColumnLabel="Cost Center"
       rows={costCenterRows}
       hasCosts={hasCosts}
-      hasAicGross={false}
       detailIdPrefix="cost-center-details"
-      quantityColumnLabel={quantityColumnLabel}
       grossColumnLabel={costLabels.gross}
       discountColumnLabel={costLabels.discount}
       netColumnLabel={costLabels.net}

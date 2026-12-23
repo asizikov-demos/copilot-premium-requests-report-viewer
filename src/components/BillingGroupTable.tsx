@@ -16,7 +16,6 @@ export interface BillingGroupRow {
   gross: number;
   discount: number;
   net: number;
-  aicGrossAmount: number;
   products: ProductCost[];
 }
 
@@ -31,7 +30,6 @@ export function useBillingGroupRows(
       gross: totals?.gross ?? 0,
       discount: totals?.discount ?? 0,
       net: totals?.net ?? 0,
-      aicGrossAmount: totals?.aicGrossAmount ?? 0,
     };
   }).sort((a, b) => b.net - a.net), [groups, billingTotals]);
 }
@@ -65,9 +63,7 @@ interface BillingGroupTableProps<T extends BillingGroupRow> {
   nameColumnLabel: string;
   rows: T[];
   hasCosts: boolean;
-  hasAicGross: boolean;
   detailIdPrefix: string;
-  quantityColumnLabel?: string;
   grossColumnLabel?: string;
   discountColumnLabel?: string;
   netColumnLabel?: string;
@@ -81,9 +77,7 @@ export function BillingGroupTable<T extends BillingGroupRow>({
   nameColumnLabel,
   rows,
   hasCosts,
-  hasAicGross,
   detailIdPrefix,
-  quantityColumnLabel = 'AI Credits',
   grossColumnLabel = 'Gross',
   discountColumnLabel = 'Discount',
   netColumnLabel = 'Net',
@@ -91,7 +85,7 @@ export function BillingGroupTable<T extends BillingGroupRow>({
   endColumns = [],
 }: BillingGroupTableProps<T>) {
   const [expandedGroup, setExpandedGroup] = useState<string | null>(null);
-  const detailColSpan = 2 + extraColumns.length + endColumns.length + (hasAicGross ? 1 : 0) + (hasCosts ? 3 : 0);
+  const detailColSpan = 2 + extraColumns.length + endColumns.length + (hasCosts ? 3 : 0);
 
   return (
     <div className="space-y-6">
@@ -110,10 +104,7 @@ export function BillingGroupTable<T extends BillingGroupRow>({
                     {column.header}
                   </th>
                 ))}
-                <th className="px-6 py-3 text-right text-xs font-bold text-(--fgColor-muted) uppercase tracking-wider">{quantityColumnLabel}</th>
-                {hasAicGross && (
-                  <th className="px-6 py-3 text-right text-xs font-bold text-(--fgColor-muted) uppercase tracking-wider">AI Credits Gross</th>
-                )}
+                <th className="px-6 py-3 text-right text-xs font-bold text-(--fgColor-muted) uppercase tracking-wider">AI Credits</th>
                 {hasCosts && (
                   <>
                     <th className="px-6 py-3 text-right text-xs font-bold text-(--fgColor-muted) uppercase tracking-wider">{grossColumnLabel}</th>
@@ -163,11 +154,6 @@ export function BillingGroupTable<T extends BillingGroupRow>({
                       <td className="px-6 py-3.5 text-sm text-(--fgColor-muted) text-right font-mono">
                         {formatDecimalQuantity(row.credits)}
                       </td>
-                      {hasAicGross && (
-                        <td className="px-6 py-3.5 text-sm text-(--fgColor-muted) text-right font-mono">
-                          {formatCurrency(row.aicGrossAmount)}
-                        </td>
-                      )}
                       {hasCosts && (
                         <>
                           <td className="px-6 py-3.5 text-sm text-(--fgColor-muted) text-right font-mono">
@@ -195,10 +181,7 @@ export function BillingGroupTable<T extends BillingGroupRow>({
                               <thead>
                                 <tr className="border-b border-(--borderColor-default)">
                                   <th className="px-10 py-2 text-left text-xs font-bold text-(--fgColor-muted) uppercase tracking-wider">Product</th>
-                                  <th className="px-6 py-2 text-right text-xs font-bold text-(--fgColor-muted) uppercase tracking-wider">{quantityColumnLabel}</th>
-                                  {hasAicGross && (
-                                    <th className="px-6 py-2 text-right text-xs font-bold text-(--fgColor-muted) uppercase tracking-wider">AI Credits Gross</th>
-                                  )}
+                                  <th className="px-6 py-2 text-right text-xs font-bold text-(--fgColor-muted) uppercase tracking-wider">AI Credits</th>
                                   {hasCosts && (
                                     <>
                                       <th className="px-6 py-2 text-right text-xs font-bold text-(--fgColor-muted) uppercase tracking-wider">{grossColumnLabel}</th>
@@ -215,11 +198,6 @@ export function BillingGroupTable<T extends BillingGroupRow>({
                                     <td className="px-6 py-2.5 text-sm text-(--fgColor-muted) text-right font-mono">
                                       {formatDecimalQuantity(product.credits)}
                                     </td>
-                                    {hasAicGross && (
-                                      <td className="px-6 py-2.5 text-sm text-(--fgColor-muted) text-right font-mono">
-                                        {formatCurrency(product.aicGrossAmount)}
-                                      </td>
-                                    )}
                                     {hasCosts && (
                                       <>
                                         <td className="px-6 py-2.5 text-sm text-(--fgColor-muted) text-right font-mono">

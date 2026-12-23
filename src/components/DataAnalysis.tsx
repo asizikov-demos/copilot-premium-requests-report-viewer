@@ -95,7 +95,6 @@ function DataAnalysisInner() {
   } = useAnalysisContext();
 
   const aicMetricsAvailable = billingArtifacts?.hasAnyAicData === true;
-  const quantityColumnLabel = 'AI Credits';
   const costLabels = getBillingCostLabels();
   const unitCostLabel = `1 AI Credit = ${formatCurrency(PRICING.AI_CREDIT_USD_VALUE)}`;
 
@@ -155,7 +154,6 @@ function DataAnalysisInner() {
   const hasModelCosts = modelRows.some(
     (row) => row.gross > 0 || row.discount > 0 || row.net > 0
   );
-  const showModelQuantity = true;
   const modelChartData = useMemo(() => (
     modelRows.map((item) => ({
       fullModel: item.model,
@@ -163,8 +161,6 @@ function DataAnalysisInner() {
     }))
   ), [modelRows]);
   const modelChartTotal = modelRows.reduce((sum, model) => sum + model.credits, 0);
-  const modelChartTitle = 'AI Credits by Model';
-  const modelChartUnitLabel = 'AI Credits';
   const modelChartTotalDisplay = formatDecimalQuantity(modelChartTotal);
 
   const productCosts = useMemo(() => aggregateProductCosts(modelDailyArtifacts.productCosts), [modelDailyArtifacts]);
@@ -375,7 +371,7 @@ function DataAnalysisInner() {
                       <thead>
                         <tr className="border-b border-(--borderColor-default)">
                           <th className="px-6 py-3 text-left text-xs font-bold text-(--fgColor-muted) uppercase tracking-wider">Product</th>
-                          <th className="px-6 py-3 text-right text-xs font-bold text-(--fgColor-muted) uppercase tracking-wider">{quantityColumnLabel}</th>
+                          <th className="px-6 py-3 text-right text-xs font-bold text-(--fgColor-muted) uppercase tracking-wider">AI Credits</th>
                           {showProductCosts && (
                             <>
                               <th className="px-6 py-3 text-right text-xs font-bold text-(--fgColor-muted) uppercase tracking-wider">Gross</th>
@@ -441,7 +437,7 @@ function DataAnalysisInner() {
                       <thead>
                         <tr className="border-b border-(--borderColor-default)">
                           <th className="px-6 py-3 text-left text-xs font-bold text-(--fgColor-muted) uppercase tracking-wider">Model</th>
-                          <th className="px-6 py-3 text-right text-xs font-bold text-(--fgColor-muted) uppercase tracking-wider">{quantityColumnLabel}</th>
+                          <th className="px-6 py-3 text-right text-xs font-bold text-(--fgColor-muted) uppercase tracking-wider">AI Credits</th>
                           <th className="px-6 py-3 text-right text-xs font-bold text-(--fgColor-muted) uppercase tracking-wider">Cost Before Auto</th>
                           <th className="px-6 py-3 text-right text-xs font-bold text-(--fgColor-muted) uppercase tracking-wider">Savings</th>
                         </tr>
@@ -472,8 +468,8 @@ function DataAnalysisInner() {
               <div className="overflow-hidden rounded-md border border-(--borderColor-default) bg-(--bgColor-default) opacity-0 animate-scale-in" style={{ animationDelay: '200ms' }}>
                 <div className="border-b border-(--borderColor-default) px-6 py-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="text-lg font-semibold text-(--fgColor-default)">{modelChartTitle}</h3>
-                    <span className="text-xs text-(--fgColor-muted) font-medium">Total: {modelChartTotalDisplay} {modelChartUnitLabel}</span>
+                    <h3 className="text-lg font-semibold text-(--fgColor-default)">AI Credits by Model</h3>
+                    <span className="text-xs text-(--fgColor-muted) font-medium">Total: {modelChartTotalDisplay} AI Credits</span>
                   </div>
                   <p className="mt-1 text-xs text-(--fgColor-muted)">
                     Tile area represents each model&apos;s share of AI Credits. Hover or focus a tile for exact usage.
@@ -493,9 +489,7 @@ function DataAnalysisInner() {
                     <thead>
                       <tr className="border-b border-(--borderColor-default)">
                         <th className="px-6 py-3 text-left text-xs font-bold text-(--fgColor-muted) uppercase tracking-wider">Model</th>
-                        {showModelQuantity && (
-                          <th className="px-6 py-3 text-right text-xs font-bold text-(--fgColor-muted) uppercase tracking-wider">{quantityColumnLabel}</th>
-                        )}
+                        <th className="px-6 py-3 text-right text-xs font-bold text-(--fgColor-muted) uppercase tracking-wider">AI Credits</th>
                         {hasModelCosts && (
                           <>
                             <th className="px-6 py-3 text-right text-xs font-bold text-(--fgColor-muted) uppercase tracking-wider">{costLabels.gross}</th>
@@ -515,11 +509,9 @@ function DataAnalysisInner() {
                                 {item.model}
                               </div>
                             </td>
-                            {showModelQuantity && (
-                              <td className="px-6 py-3.5 text-sm text-(--fgColor-muted) text-right font-mono">
-                                {item.credits.toFixed(2)}
-                              </td>
-                            )}
+                            <td className="px-6 py-3.5 text-sm text-(--fgColor-muted) text-right font-mono">
+                              {item.credits.toFixed(2)}
+                            </td>
                             {hasModelCosts && (
                               <>
                                 <td className="px-6 py-3.5 text-sm text-(--fgColor-muted) text-right font-mono">

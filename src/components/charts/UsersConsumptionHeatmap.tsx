@@ -10,8 +10,6 @@ export interface UsersConsumptionHeatmapProps {
   dailyCumulativeData: { date: string; [user: string]: string | number }[];
   users: string[];
   title?: string;
-  valueAxisLabel?: string;
-  valueUnitLabel?: string;
   formatValue?: (value: number) => string;
 }
 
@@ -76,8 +74,6 @@ export function UsersConsumptionHeatmap({
   dailyCumulativeData,
   users,
   title,
-  valueAxisLabel = 'AI Credits Used',
-  valueUnitLabel = 'AI Credits',
   formatValue = (value) => Math.round(value).toString()
 }: UsersConsumptionHeatmapProps) {
   const { heatmapData, binSize } = useMemo(() => {
@@ -180,7 +176,7 @@ export function UsersConsumptionHeatmap({
             className="text-xs font-medium"
             fill={fgColor.muted}
           >
-            {valueAxisLabel}
+            AI Credits Used
           </text>
 
           {/* Heatmap cells */}
@@ -204,7 +200,7 @@ export function UsersConsumptionHeatmap({
                     strokeWidth={0.5}
                   />
                   <title>
-                    {utcDateTickFormatter(cell.date)}: {formatBinLabel(cell.bin)} {valueUnitLabel}
+                    {utcDateTickFormatter(cell.date)}: {formatBinLabel(cell.bin)} AI Credits
                     {'\n'}{cell.count} users ({cell.percentage.toFixed(1)}%)
                   </title>
                 </g>

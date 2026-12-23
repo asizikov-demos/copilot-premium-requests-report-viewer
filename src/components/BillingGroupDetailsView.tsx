@@ -40,11 +40,8 @@ export interface BillingGroupDetailsViewProps {
   /** Prefix for the generated daily breakdown detail element ids. */
   detailIdPrefix: string;
   groupKind: 'organization' | 'costCenter';
-  quantityColumnLabel: string;
   costLabels: BillingCostLabels;
-  hasAicGross: boolean;
   /** Renders a searchable per-user spend table for the group. */
-  showUsers?: boolean;
   onBack: () => void;
 }
 
@@ -62,10 +59,7 @@ export function BillingGroupDetailsContent({
   detailIdPrefix,
   data,
   reportMonth,
-  quantityColumnLabel,
   costLabels,
-  hasAicGross,
-  showUsers = false,
   onBack,
 }: BillingGroupDetailsViewProps & { data: { details: DetailArtifacts }; reportMonth?: string }) {
   const [expandedDate, setExpandedDate] = useState<string | null>(null);
@@ -81,7 +75,7 @@ export function BillingGroupDetailsContent({
   const userCount = details.userRows.filter((row) => row.appClientId === undefined).length;
   const hasApps = details.userRows.some((row) => row.appClientId !== undefined);
   const accountsLabel = hasApps ? 'Users and apps' : 'Users';
-  const userRows = useMemo(() => showUsers ? details.userRows : [], [showUsers, details.userRows]);
+  const userRows = details.userRows;
 
   const filteredUserRows = useMemo(() => {
     const query = userSearch.trim().toLowerCase();
@@ -118,7 +112,7 @@ export function BillingGroupDetailsContent({
   }, [dailyRows, reportMonth, productLabels]);
 
   const showCosts = totals.gross > 0 || totals.net > 0;
-  const detailColSpan = 2 + (hasAicGross ? 1 : 0) + (showCosts ? 3 : 0);
+  const detailColSpan = 2 + (showCosts ? 3 : 0);
 
   const handleCopyGroupName = async () => {
     try {
@@ -169,7 +163,7 @@ export function BillingGroupDetailsContent({
         <table className="min-w-full" aria-label="Summary">
           <thead>
             <tr className="border-b border-(--borderColor-default)">
-              <th className="px-5 py-3 text-left text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">{quantityColumnLabel}</th>
+              <th className="px-5 py-3 text-left text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">AI Credits</th>
               <th className="px-5 py-3 text-right text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">{costLabels.gross}</th>
               <th className="px-5 py-3 text-right text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">{costLabels.discountSummary}</th>
               <th className="px-5 py-3 text-right text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">{costLabels.netSummary}</th>
@@ -213,10 +207,7 @@ export function BillingGroupDetailsContent({
               <thead>
                 <tr className="border-b border-(--borderColor-default)">
                   <th className="px-5 py-3 text-left text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">Product</th>
-                  <th className="px-5 py-3 text-right text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">{quantityColumnLabel}</th>
-                  {hasAicGross && (
-                    <th className="px-5 py-3 text-right text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">AI Credits Gross</th>
-                  )}
+                  <th className="px-5 py-3 text-right text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">AI Credits</th>
                   {showCosts && (
                     <>
                       <th className="px-5 py-3 text-right text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">{costLabels.gross}</th>
@@ -231,9 +222,6 @@ export function BillingGroupDetailsContent({
                   <tr key={product.label} className="hover:bg-(--bgColor-muted) transition-colors duration-150">
                     <td className="px-5 py-3 text-sm font-medium text-(--fgColor-default)">{product.label}</td>
                     <td className="px-5 py-3 text-sm text-(--fgColor-muted) text-right font-mono tabular-nums">{formatDecimalQuantity(product.credits)}</td>
-                    {hasAicGross && (
-                      <td className="px-5 py-3 text-sm text-(--fgColor-muted) text-right font-mono tabular-nums">{formatCurrency(product.aicGrossAmount)}</td>
-                    )}
                     {showCosts && (
                       <>
                         <td className="px-5 py-3 text-sm text-(--fgColor-muted) text-right font-mono tabular-nums">{formatCurrency(product.gross)}</td>
@@ -253,90 +241,82 @@ export function BillingGroupDetailsContent({
         )}
       </div>
 
-      {showUsers && (
-        <div className="bg-(--bgColor-default) border border-(--borderColor-default) rounded-md overflow-hidden">
-          <div className="px-5 py-4 border-b border-(--borderColor-default) flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <h3 className="text-sm font-medium text-(--fgColor-default)">{accountsLabel}</h3>
-              <p className="text-xs text-(--fgColor-muted) mt-0.5">
-                Showing {filteredUserRows.length} of {userRows.length} {hasApps ? 'accounts' : userRows.length === 1 ? 'user' : 'users'} in this {groupLabel}.
-              </p>
-            </div>
-            <FormControl>
-              <FormControl.Label visuallyHidden>Search {accountsLabel.toLowerCase()}</FormControl.Label>
-              <TextInput
-                block
-                leadingVisual={SearchIcon}
-                value={userSearch}
-                onChange={(event) => {
-                  setUserSearch(event.target.value);
-                  setUserPage(0);
-                }}
-                placeholder={hasApps ? 'Filter by user or app client ID...' : 'Filter by username...'}
-                className="min-w-56"
-              />
-            </FormControl>
+      <div className="bg-(--bgColor-default) border border-(--borderColor-default) rounded-md overflow-hidden">
+        <div className="px-5 py-4 border-b border-(--borderColor-default) flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h3 className="text-sm font-medium text-(--fgColor-default)">{accountsLabel}</h3>
+            <p className="text-xs text-(--fgColor-muted) mt-0.5">
+              Showing {filteredUserRows.length} of {userRows.length} {hasApps ? 'accounts' : userRows.length === 1 ? 'user' : 'users'} in this {groupLabel}.
+            </p>
           </div>
-          {filteredUserRows.length > 0 ? (
-            <div className="overflow-x-auto">
-              <table className="min-w-full" aria-label={accountsLabel}>
-                <thead>
-                  <tr className="border-b border-(--borderColor-default)">
-                    <th className="px-5 py-3 text-left text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">{hasApps ? 'User / app' : 'User'}</th>
-                    <th className="px-5 py-3 text-right text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">{quantityColumnLabel}</th>
-                    {hasAicGross && (
-                      <th className="px-5 py-3 text-right text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">AI Credits Gross</th>
-                    )}
+          <FormControl>
+            <FormControl.Label visuallyHidden>Search {accountsLabel.toLowerCase()}</FormControl.Label>
+            <TextInput
+              block
+              leadingVisual={SearchIcon}
+              value={userSearch}
+              onChange={(event) => {
+                setUserSearch(event.target.value);
+                setUserPage(0);
+              }}
+              placeholder={hasApps ? 'Filter by user or app client ID...' : 'Filter by username...'}
+              className="min-w-56"
+            />
+          </FormControl>
+        </div>
+        {filteredUserRows.length > 0 ? (
+          <div className="overflow-x-auto">
+            <table className="min-w-full" aria-label={accountsLabel}>
+              <thead>
+                <tr className="border-b border-(--borderColor-default)">
+                  <th className="px-5 py-3 text-left text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">{hasApps ? 'User / app' : 'User'}</th>
+                  <th className="px-5 py-3 text-right text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">AI Credits</th>
+                  {showCosts && (
+                    <>
+                      <th className="px-5 py-3 text-right text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">{costLabels.gross}</th>
+                      <th className="px-5 py-3 text-right text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">{costLabels.discount}</th>
+                      <th className="px-5 py-3 text-right text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">{costLabels.net}</th>
+                    </>
+                  )}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-(--borderColor-default)">
+                {paginatedUserRows.map((row) => (
+                  <tr key={row.userKey ?? row.user} className="hover:bg-(--bgColor-muted) transition-colors duration-150">
+                    <td className="px-5 py-3 text-sm font-medium text-(--fgColor-default)">
+                      {formatUsageAccount(row)}
+                      {row.userId && <span className="ml-2 text-xs font-normal text-(--fgColor-muted)">ID: {row.userId}</span>}
+                    </td>
+                    <td className="px-5 py-3 text-sm text-(--fgColor-muted) text-right font-mono tabular-nums">{formatDecimalQuantity(row.quantity)}</td>
                     {showCosts && (
                       <>
-                        <th className="px-5 py-3 text-right text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">{costLabels.gross}</th>
-                        <th className="px-5 py-3 text-right text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">{costLabels.discount}</th>
-                        <th className="px-5 py-3 text-right text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">{costLabels.net}</th>
+                        <td className="px-5 py-3 text-sm text-(--fgColor-muted) text-right font-mono tabular-nums">{formatCurrency(row.gross)}</td>
+                        <td className="px-5 py-3 text-sm text-(--fgColor-success) text-right font-mono tabular-nums">-{formatCurrency(row.discount)}</td>
+                        <td className="px-5 py-3 text-sm font-semibold text-(--fgColor-default) text-right font-mono tabular-nums">{formatCurrency(row.net)}</td>
                       </>
                     )}
                   </tr>
-                </thead>
-                <tbody className="divide-y divide-(--borderColor-default)">
-                  {paginatedUserRows.map((row) => (
-                    <tr key={row.userKey ?? row.user} className="hover:bg-(--bgColor-muted) transition-colors duration-150">
-                      <td className="px-5 py-3 text-sm font-medium text-(--fgColor-default)">
-                        {formatUsageAccount(row)}
-                        {row.userId && <span className="ml-2 text-xs font-normal text-(--fgColor-muted)">ID: {row.userId}</span>}
-                      </td>
-                      <td className="px-5 py-3 text-sm text-(--fgColor-muted) text-right font-mono tabular-nums">{formatDecimalQuantity(row.quantity)}</td>
-                      {hasAicGross && (
-                        <td className="px-5 py-3 text-sm text-(--fgColor-muted) text-right font-mono tabular-nums">{formatCurrency(row.aicGrossAmount)}</td>
-                      )}
-                      {showCosts && (
-                        <>
-                          <td className="px-5 py-3 text-sm text-(--fgColor-muted) text-right font-mono tabular-nums">{formatCurrency(row.gross)}</td>
-                          <td className="px-5 py-3 text-sm text-(--fgColor-success) text-right font-mono tabular-nums">-{formatCurrency(row.discount)}</td>
-                          <td className="px-5 py-3 text-sm font-semibold text-(--fgColor-default) text-right font-mono tabular-nums">{formatCurrency(row.net)}</td>
-                        </>
-                      )}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              <TablePagination
-                ariaLabel="Users pagination"
-                currentPage={activeUserPage}
-                itemCount={filteredUserRows.length}
-                onPageChange={setUserPage}
-              />
-            </div>
-          ) : (
-            <div className="flex items-center justify-center h-64 text-(--fgColor-muted) text-sm">
-              {userRows.length === 0 ? 'No data available' : `No ${hasApps ? 'users or apps' : 'users'} match "${userSearch}"`}
-            </div>
-          )}
-        </div>
-      )}
+                ))}
+              </tbody>
+            </table>
+            <TablePagination
+              ariaLabel="Users pagination"
+              currentPage={activeUserPage}
+              itemCount={filteredUserRows.length}
+              onPageChange={setUserPage}
+            />
+          </div>
+        ) : (
+          <div className="flex items-center justify-center h-64 text-(--fgColor-muted) text-sm">
+            {userRows.length === 0 ? 'No data available' : `No ${hasApps ? 'users or apps' : 'users'} match "${userSearch}"`}
+          </div>
+        )}
+      </div>
 
       <section aria-labelledby="daily-product-consumption-title" className="overflow-hidden rounded-md border border-(--borderColor-default) bg-(--bgColor-default)">
         <div className="border-b border-(--borderColor-default) px-5 py-4">
           <h3 id="daily-product-consumption-title" className="text-sm font-medium text-(--fgColor-default)">Daily Consumption</h3>
-          <p className="mt-1 text-xs text-(--fgColor-muted)">Daily {quantityColumnLabel.toLowerCase()} stacked by product.</p>
+          <p className="mt-1 text-xs text-(--fgColor-muted)">Daily ai credits stacked by product.</p>
         </div>
         <div className="p-5">
           {chartData.length > 0 ? (
@@ -345,7 +325,7 @@ export function BillingGroupDetailsContent({
                 data={chartData}
                 models={productLabels}
                 modelColors={productColors}
-                valueUnitLabel={quantityColumnLabel.toLowerCase()}
+                valueUnitLabel="ai credits"
               />
             </div>
           ) : (
@@ -367,10 +347,7 @@ export function BillingGroupDetailsContent({
               <thead>
                 <tr className="border-b border-(--borderColor-default)">
                   <th className="px-5 py-3 text-left text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">Date</th>
-                  <th className="px-5 py-3 text-right text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">{quantityColumnLabel}</th>
-                  {hasAicGross && (
-                    <th className="px-5 py-3 text-right text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">AI Credits Gross</th>
-                  )}
+                  <th className="px-5 py-3 text-right text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">AI Credits</th>
                   {showCosts && (
                     <>
                       <th className="px-5 py-3 text-right text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">{costLabels.gross}</th>
@@ -410,9 +387,6 @@ export function BillingGroupDetailsContent({
                         <td className="px-5 py-3.5 text-sm font-semibold text-(--fgColor-default) text-right font-mono tabular-nums">
                           {formatDecimalQuantity(row.quantity)}
                         </td>
-                        {hasAicGross && (
-                          <td className="px-5 py-3.5 text-sm text-(--fgColor-muted) text-right font-mono tabular-nums">{formatCurrency(row.aicGrossAmount)}</td>
-                        )}
                         {showCosts && (
                           <>
                             <td className="px-5 py-3.5 text-sm text-(--fgColor-muted) text-right font-mono tabular-nums">{formatCurrency(row.gross)}</td>
@@ -428,10 +402,7 @@ export function BillingGroupDetailsContent({
                               <thead>
                                 <tr className="border-y border-(--borderColor-default)">
                                   <th className="px-12 py-2.5 text-left text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider">Product</th>
-                                  <th className="px-5 py-2.5 text-right text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider">{quantityColumnLabel}</th>
-                                  {hasAicGross && (
-                                    <th className="px-5 py-2.5 text-right text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider">AI Credits Gross</th>
-                                  )}
+                                  <th className="px-5 py-2.5 text-right text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider">AI Credits</th>
                                   {showCosts && (
                                     <>
                                       <th className="px-5 py-2.5 text-right text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider">{costLabels.gross}</th>
@@ -446,9 +417,6 @@ export function BillingGroupDetailsContent({
                                   <tr key={product.label}>
                                     <td className="px-12 py-3 text-sm font-medium text-(--fgColor-default)">{product.label}</td>
                                     <td className="px-5 py-3 text-sm text-(--fgColor-muted) text-right font-mono tabular-nums">{formatDecimalQuantity(product.credits)}</td>
-                                    {hasAicGross && (
-                                      <td className="px-5 py-3 text-sm text-(--fgColor-muted) text-right font-mono tabular-nums">{formatCurrency(product.aicGrossAmount)}</td>
-                                    )}
                                     {showCosts && (
                                       <>
                                         <td className="px-5 py-3 text-sm text-(--fgColor-muted) text-right font-mono tabular-nums">{formatCurrency(product.gross)}</td>
