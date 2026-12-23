@@ -13,7 +13,9 @@
     "export": "next build",
     "test": "jest",
     "test:watch": "jest --watch",
-    "test:coverage": "jest --coverage"
+    "test:coverage": "jest --coverage",
+    "build:e2e": "NEXT_PUBLIC_BASE_PATH=/ next build",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@primer/octicons-react": "^19.40.0",
@@ -28,6 +30,7 @@
     "recharts": "^3.4.1"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.0",
     "@tailwindcss/postcss": "^4",
     "@testing-library/jest-dom": "^6.4.0",
     "@testing-library/react": "^16.0.0",

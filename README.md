@@ -182,6 +182,9 @@ main thread; worker startup/runtime failures are surfaced rather than retried th
 
 Issues and pull requests are welcome.
 
+Browser tests run the production build in Chromium under the live site's content
+security policy: `npx playwright install chromium`, `npm run build:e2e`, then `npm run test:e2e`.
+
 ---
 
 **Note**: This tool is not affiliated with GitHub. It's a community-created utility for analyzing Copilot usage reports.
