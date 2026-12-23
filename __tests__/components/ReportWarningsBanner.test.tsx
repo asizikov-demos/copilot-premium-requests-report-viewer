@@ -34,9 +34,12 @@ describe('report warnings banner', () => {
   });
 
   it('shows the banner alongside the report when ingestion produced warnings', () => {
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+
     fireEvent.click(screen.getByRole('button', { name: 'Load report with warnings' }));
 
     expect(screen.getByRole('region', { name: 'Some report data could not be read' })).toHaveTextContent(WARNING_TEXT);
+    expect(screen.getByRole('alert')).toHaveTextContent(WARNING_TEXT);
     expect(screen.getByText('AI-credit analysis')).toBeInTheDocument();
   });
 
@@ -45,6 +48,7 @@ describe('report warnings banner', () => {
 
     expect(screen.getByText('AI-credit analysis')).toBeInTheDocument();
     expect(screen.queryByText(WARNING_TEXT)).not.toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('hides the banner on dismiss and shows it again for the next report with warnings', () => {
@@ -55,6 +59,7 @@ describe('report warnings banner', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Dismiss banner' }));
 
     expect(screen.queryByText(WARNING_TEXT)).not.toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(heightVariable()).toBe('');
     expect(screen.getByText('AI-credit analysis')).toBeInTheDocument();
 
@@ -62,5 +67,6 @@ describe('report warnings banner', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Load report with warnings' }));
 
     expect(screen.getByText(WARNING_TEXT)).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent(WARNING_TEXT);
   });
 });

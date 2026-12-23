@@ -39,7 +39,7 @@ export function ReportWarningsBanner({ warnings, onDismiss }: ReportWarningsBann
   }
 
   return (
-    <div ref={containerRef} className="sticky top-16 z-46 bg-(--bgColor-default) print:static">
+    <div ref={containerRef} role="alert" className="sticky top-16 z-46 bg-(--bgColor-default) print:static">
       <Banner
         variant="warning"
         layout="compact"
