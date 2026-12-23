@@ -214,12 +214,16 @@ interface TableDetailRowProps {
   children: ReactNode;
 }
 
-/** Full-width row without padding for expanded content, such as a nested `Table density="compact"`. */
+/**
+ * Full-width row without padding for expanded content, such as a nested `Table density="compact"`.
+ * The content takes the row's width without widening the outer table, so a wide nested table
+ * scrolls in its own keyboard-focusable region.
+ */
 export function TableDetailRow({ columnCount, id, children }: TableDetailRowProps) {
   return (
     <tr className="bg-(--bgColor-muted)">
       <td id={id} colSpan={columnCount} className="p-0">
-        {children}
+        <div className="w-0 min-w-full">{children}</div>
       </td>
     </tr>
   );

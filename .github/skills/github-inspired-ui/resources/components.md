@@ -78,7 +78,7 @@ Build every data table from the parts in `src/components/primitives/Table.tsx`. 
 | `TableRowHeader` | `th scope="row"` | The first cell that names the row (user, model, date, "Total"). Accepts `rowSpan`. |
 | `TableCell` | `td` | `kind="number"` right-aligns with `font-mono tabular-nums`. Accepts `colSpan`, `rowSpan`, `style`, `id`. |
 | `TableEmptyRow` | `tr > td colSpan` | Centered muted message for an empty table or a search without matches. Pass `columnCount`. |
-| `TableDetailRow` | `tr > td colSpan` | Expanded content, such as a nested `Table density="compact"`: muted, no padding, no hover. Pass `columnCount`, and `id` for the disclosure button's `aria-controls`. |
+| `TableDetailRow` | `tr > td colSpan` | Expanded content, such as a nested `Table density="compact"`: muted, no padding, no hover. The content takes the row's width without widening the outer table, so a wide nested table scrolls in its own keyboard-focusable region. Pass `columnCount`, and `id` for the disclosure button's `aria-controls`. |
 
 ```tsx
 const titleId = useId();
@@ -138,7 +138,7 @@ The parts follow its conventions instead: `scope` on headers, row headers, `aria
 | `<td className="… text-right font-mono [tabular-nums]">` | `<TableCell kind="number">` (keep color/weight classes) |
 | `<tr><td colSpan={n} className="… text-center">No …</td></tr>` | `<TableEmptyRow columnCount={n}>No …</TableEmptyRow>` |
 | Totals in `<tfoot>` or a last body row with `bg-(--bgColor-muted)` | `<TableFoot><TableRow><TableRowHeader>Total</TableRowHeader>…` |
-| Expanded row: a full-width `<tr><td id colSpan={n}>` holding a nested `<table>` | `<TableDetailRow columnCount={n} id={detailsId}><Table density="compact" aria-label=…>`; indent the nested first column with an inner `<span className="ml-7">` |
+| Expanded row: a full-width `<tr><td id colSpan={n}>` holding a nested `<table>` | `<TableDetailRow columnCount={n} id={detailsId}><Table density="compact" aria-label=…>`; indent the nested first column with an inner `<span className="ml-7">`. A nested table wider than the row now scrolls inside the row instead of widening the outer table. |
 | Date cell with `rowSpan` and `align-top` | `<TableRowHeader rowSpan={n} className="align-top">` |
 | Sticky first column | `TableHeader className="sticky left-0 z-30 bg-(--bgColor-muted)"` (not sortable: a sorted header sets its own background); `TableRow className="group"` with `TableRowHeader className="sticky left-0 z-10 bg-(--bgColor-default) group-hover:bg-(--bgColor-muted)"`. Wrap responsive visibility with `Table className="hidden sm:block"`. |
 | Heatmap cell colors | `style` on `TableCell` from `primerTokens.ts` helpers |
