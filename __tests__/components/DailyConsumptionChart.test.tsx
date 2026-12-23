@@ -33,11 +33,12 @@ describe('DailyConsumptionChart', () => {
     expect(screen.getByText('Included usage')).toBeInTheDocument();
     expect(screen.getByText('Additional usage')).toBeInTheDocument();
     expect(screen.getByText('6/30')).toBeInTheDocument();
-    expect(screen.getByText('$0.00')).toBeInTheDocument();
+    expect(screen.getByText('$0.00', { selector: 'tspan' })).toBeInTheDocument();
     expect([...container.querySelectorAll('.recharts-legend-item-text')].map((item) => item.textContent))
       .toEqual(['Included usage', 'Additional usage']);
-    expect(container.querySelector('.recharts-legend-wrapper'))
-      .toHaveStyle({ fontSize: '12px', color: 'var(--fgColor-muted)' });
+    const legend = container.querySelector<HTMLElement>('.recharts-legend-wrapper');
+    expect(legend?.style.fontSize).toBe('12px');
+    expect(legend?.style.color).toBe('var(--fgColor-muted)');
 
     await waitFor(() => {
       const series = container.querySelectorAll('.recharts-bar');

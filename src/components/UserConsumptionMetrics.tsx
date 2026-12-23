@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 
 import { bgColor, borderColor, fgColor } from '@/constants/primerTokens';
@@ -10,6 +10,7 @@ import { buildBillingMonthDates } from '@/utils/dateKeys';
 
 import { chartTooltipContentStyle, chartTooltipItemStyle, chartTooltipLabelStyle, utcDateTickFormatter } from './charts/chartTooltipStyles';
 import { SelectPanelDropdown } from './primitives/SelectPanelDropdown';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableRowHeader } from './primitives/Table';
 import { IMAGE_TOKEN_COLUMNS, TOKEN_COLUMNS, TokenValue } from './TokenValue';
 
 function formatCredits(value: number | undefined): string {
@@ -21,6 +22,7 @@ export function UserConsumptionMetrics({ metrics, reportMonth }: {
   reportMonth?: string;
 }) {
   const [selectedModel, setSelectedModel] = useState('');
+  const modelBreakdownTitleId = useId();
   const models = useMemo(() => [...metrics.creditsByModel.keys()].sort(), [metrics]);
   const effectiveModel = models.includes(selectedModel) ? selectedModel : '';
   const hasTokens = metrics.tokens?.hasAnyTokenData === true;
@@ -105,44 +107,44 @@ export function UserConsumptionMetrics({ metrics, reportMonth }: {
 
       <div className="bg-(--bgColor-default) border border-(--borderColor-default) rounded-md overflow-hidden">
         <div className="px-5 py-4 border-b border-(--borderColor-default)">
-          <h3 className="text-sm font-medium text-(--fgColor-default)">Model Consumption Breakdown</h3>
+          <h3 id={modelBreakdownTitleId} className="text-sm font-medium text-(--fgColor-default)">Model Consumption Breakdown</h3>
           <p className="text-xs text-(--fgColor-muted) mt-1">
             {hasCredits ? 'Ranked by reported AI Credits. ' : ''}
             Shares compare models within each column, not across token types. Missing counts are —; incomplete totals are marked partial.
           </p>
         </div>
-        <div className="overflow-x-auto">
-          <table className="min-w-full" aria-label="Model Consumption Breakdown">
-            <thead><tr className="border-b border-(--borderColor-default)">
-              <th scope="col" className="px-5 py-3 text-left text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">Model</th>
-              {hasCredits && <th scope="col" className="px-5 py-3 text-right text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted) whitespace-nowrap">AI Credits</th>}
+        <Table aria-labelledby={modelBreakdownTitleId}>
+          <TableHead>
+            <TableRow>
+              <TableHeader>Model</TableHeader>
+              {hasCredits && <TableHeader kind="number">AI Credits</TableHeader>}
               {hasTokens && tokenColumns.map(({ field, label }) => (
-                <th key={field} scope="col" className="px-5 py-3 text-right text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted) whitespace-nowrap">{label}</th>
+                <TableHeader key={field} kind="number">{label}</TableHeader>
               ))}
-            </tr></thead>
-            <tbody className="divide-y divide-(--borderColor-default)">
-              {modelRows.map(([model, credits]) => (
-                <tr key={model} className="hover:bg-(--bgColor-muted) transition-colors">
-                  <th scope="row" className="px-5 py-3 text-sm font-medium text-(--fgColor-default) text-left">{model}</th>
-                  {hasCredits && (
-                    <td className="px-5 py-3 text-sm font-mono tabular-nums text-(--fgColor-muted) text-right whitespace-nowrap">
-                      {credits.quantity === undefined ? '—' : <>
-                        {formatCredits(credits.quantity)}
-                        {metrics.credits.quantity !== undefined && metrics.credits.quantity > 0 && <span className="ml-1 text-xs">({(credits.quantity / metrics.credits.quantity * 100).toFixed(1)}%)</span>}
-                        {credits.reportedRows < credits.rowCount && <span className="ml-1 text-xs">(partial)</span>}
-                      </>}
-                    </td>
-                  )}
-                  {hasTokens && tokenColumns.map(({ field }) => (
-                    <td key={field} className="px-5 py-3 text-sm font-mono tabular-nums text-(--fgColor-muted) text-right whitespace-nowrap">
-                      <TokenValue field={field} totals={metrics.tokens?.byModel.get(model)} overall={metrics.tokens?.totals} />
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {modelRows.map(([model, credits]) => (
+              <TableRow key={model}>
+                <TableRowHeader className="whitespace-normal">{model}</TableRowHeader>
+                {hasCredits && (
+                  <TableCell kind="number">
+                    {credits.quantity === undefined ? '—' : <>
+                      {formatCredits(credits.quantity)}
+                      {metrics.credits.quantity !== undefined && metrics.credits.quantity > 0 && <span className="ml-1 text-xs">({(credits.quantity / metrics.credits.quantity * 100).toFixed(1)}%)</span>}
+                      {credits.reportedRows < credits.rowCount && <span className="ml-1 text-xs">(partial)</span>}
+                    </>}
+                  </TableCell>
+                )}
+                {hasTokens && tokenColumns.map(({ field }) => (
+                  <TableCell key={field} kind="number">
+                    <TokenValue field={field} totals={metrics.tokens?.byModel.get(model)} overall={metrics.tokens?.totals} />
+                  </TableCell>
+                ))}
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
       </div>
     </section>
   );

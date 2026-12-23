@@ -158,14 +158,14 @@ describe('UsersOverview - sorting', () => {
     const summaryTable = screen.getByRole('table', { name: 'Copilot plan summary' });
     const rows = within(summaryTable).getAllByRole('row').slice(1);
 
-    expect(within(rows[0]).getByText('Copilot Business')).toBeInTheDocument();
-    expect(within(rows[0]).getByText('1 user')).toBeInTheDocument();
-    expect(within(rows[1]).getByText('Copilot Enterprise')).toBeInTheDocument();
-    expect(within(rows[1]).getByText('1 user')).toBeInTheDocument();
-    expect(within(rows[2]).getByText('Others')).toBeInTheDocument();
-    expect(within(rows[2]).getByText('2 users')).toBeInTheDocument();
-    expect(within(rows[3]).getByText('Total')).toBeInTheDocument();
-    expect(within(rows[3]).getByText('4 users')).toBeInTheDocument();
+    expect(within(rows[0]).getByRole('rowheader', { name: 'Copilot Business' })).toBeInTheDocument();
+    expect(within(rows[0]).getByRole('cell', { name: '1 user' })).toBeInTheDocument();
+    expect(within(rows[1]).getByRole('rowheader', { name: 'Copilot Enterprise' })).toBeInTheDocument();
+    expect(within(rows[1]).getByRole('cell', { name: '1 user' })).toBeInTheDocument();
+    expect(within(rows[2]).getByRole('rowheader', { name: 'Others' })).toBeInTheDocument();
+    expect(within(rows[2]).getByRole('cell', { name: '2 users' })).toBeInTheDocument();
+    expect(within(rows[3]).getByRole('rowheader', { name: 'Total' })).toBeInTheDocument();
+    expect(within(rows[3]).getByRole('cell', { name: '4 users' })).toBeInTheDocument();
   });
 
   it('shows and filters the access plan alongside existing plans', () => {
@@ -188,9 +188,9 @@ describe('UsersOverview - sorting', () => {
     );
 
     const summary = within(screen.getByRole('table', { name: 'Copilot plan summary' }));
-    const accessRow = summary.getByText('Copilot access').closest('tr');
-    expect(accessRow).not.toBeNull();
-    expect(within(accessRow!).getByText('1 user')).toBeInTheDocument();
+    const accessRow = summary.getByRole('row', { name: 'Copilot access 1 user' });
+    expect(within(accessRow).getByRole('rowheader', { name: 'Copilot access' })).toBeInTheDocument();
+    expect(within(accessRow).getByRole('cell', { name: '1 user' })).toBeInTheDocument();
     const table = within(screen.getByRole('table', { name: 'Users' }));
     expect(table.getByText('Access')).toBeInTheDocument();
     expect(table.getByText('Business')).toBeInTheDocument();
