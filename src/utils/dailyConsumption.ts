@@ -58,9 +58,14 @@ export function aggregateDailyConsumption(
 function createMetrics(
   consumption: number, grossAmount: number | undefined, additionalUsage: number | undefined, showSplit: boolean,
 ): ConsumptionMetrics {
-  const additionalCredits = showSplit ? Math.min(consumption, (additionalUsage ?? 0) / PRICING.AI_CREDIT_USD_VALUE) : undefined;
+  if (!showSplit) return { consumption, grossAmount, additionalUsage };
+  const billedCredits = (additionalUsage ?? 0) / PRICING.AI_CREDIT_USD_VALUE;
+  // Corrections have negative credits, so their split is clamped toward zero from below.
+  const isCorrection = consumption < 0;
+  const additionalCredits = isCorrection ? Math.max(consumption, billedCredits) : Math.min(consumption, billedCredits);
+  const remaining = consumption - additionalCredits;
   return {
-    consumption, includedCredits: additionalCredits === undefined ? undefined : Math.max(consumption - additionalCredits, 0),
+    consumption, includedCredits: isCorrection ? Math.min(remaining, 0) : Math.max(remaining, 0),
     additionalCredits, grossAmount, additionalUsage,
   };
 }
@@ -96,7 +101,7 @@ export function buildDailyConsumptionRows(
           !imageGeneration,
         ),
       };
-    }).filter(row => row.consumption > 0 || (imageModels.has(row.model) && dateModels?.has(row.model)))
+    }).filter(row => row.consumption !== 0 || (imageModels.has(row.model) && dateModels?.has(row.model)))
       .sort((left, right) => right.consumption - left.consumption || left.model.localeCompare(right.model));
     return {
       date: datum.date,

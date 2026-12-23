@@ -191,6 +191,26 @@ describe('single-month model and daily page parity', () => {
     expect(daily.models[1]).toMatchObject({ grossAmount: 0, additionalUsage: 0 });
   });
 
+  it('keeps negative text corrections in daily costs next to image generation', () => {
+    const day = '2026-12-10';
+    const image = 'Image Generation: test-model-one';
+    const artifacts = makeModelDailyArtifacts([
+      { day, model: image, quantity: 5, grossAmount: 0.05, aicGrossAmount: 0.05, netAmount: 0.05 },
+      { day, model: 'test-model-one', quantity: -2, grossAmount: -0.02, aicGrossAmount: -0.02, netAmount: -0.02 },
+      { day, model: 'test-model-two', quantity: -1, grossAmount: -0.01, aicGrossAmount: -0.01, discountAmount: -0.01, netAmount: 0 },
+    ]);
+    const [daily] = buildDailyConsumptionRows(
+      [{ date: day, totalCredits: 2, [image]: 5, 'test-model-one': -2, 'test-model-two': -1 }],
+      [image, 'test-model-one', 'test-model-two'],
+      artifacts.commercialByDay,
+    );
+    expect(daily.grossAmount).toBeCloseTo(0.02);
+    expect(daily.additionalUsage).toBeCloseTo(0.03);
+    expect(daily.models.map(row => [row.model, row.includedCredits, row.additionalCredits])).toEqual([
+      [image, undefined, undefined], ['test-model-two', -1, 0], ['test-model-one', 0, -2],
+    ]);
+  });
+
   it('retains aggregate cardinality rather than rows and survives the worker serialization boundary', () => {
     const aggregator = new ModelDailyAggregator();
     const row = makeNormalizedRow({ model: 'Auto: test-model-one', quantity: 2, grossAmount: 0 });
