@@ -67,7 +67,7 @@ export function normalizeRow(
   const sourceUsername = typeof username === 'string' ? username : undefined;
 
   if (typeof date !== 'string' || !date.trim() || (sourceUsername === undefined && appClientId === undefined)
-    || typeof model !== 'string' || !model.trim() || isBlank(quantity)) {
+    || typeof model !== 'string' || isBlank(quantity)) {
     return skipRow(warnings, 'missingRequiredFields');
   }
 

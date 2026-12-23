@@ -73,6 +73,7 @@ export default function Home() {
         <ReportWarningsBanner
           warnings={ingestionResult.warnings}
           skippedRows={ingestionResult.skippedRows}
+          hasUnreadableText={ingestionResult.hasUnreadableText}
           onDismiss={() => setIsWarningDismissed(true)}
         />
       )}

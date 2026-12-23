@@ -2,7 +2,7 @@ import { PRICING } from '@/constants/pricing';
 import { getUsageUnitKind, isLegacyRequestRow } from '@/utils/unitType';
 
 import { normalizeDateToIso } from './dateNormalization';
-import { SKIPPED_ROW_LABELS } from './diagnostics';
+import { SKIPPED_ROW_LABELS, UNREADABLE_TEXT_WARNING } from './diagnostics';
 import { normalizeRow } from './normalizeRow';
 import { parseCsvChunks } from './parseCsvChunks';
 import type { Aggregator, AggregatorContext, IngestOptions, SkippedRowReason } from './types';
@@ -17,6 +17,8 @@ export async function ingestStream(file: File, aggregators: Aggregator[], opts: 
   let reportMonth: string | undefined;
   let lastRawDate: string | undefined;
   let day: string | null = null;
+  let hasUnreadableText = false;
+  const flagUnreadableText = () => { hasUnreadableText = true; };
   const skippedRows: Partial<Record<SkippedRowReason, number>> = {};
   const valueWarnings = new Map<string, number>();
   const aggregatorErrors = new Map<string, string>();
@@ -32,7 +34,7 @@ export async function ingestStream(file: File, aggregators: Aggregator[], opts: 
   try {
     for (const aggregator of aggregators) aggregator.init?.(ctx);
 
-    for await (const { data, errors } of parseCsvChunks(file, chunkSize, signal)) {
+    for await (const { data, errors } of parseCsvChunks(file, chunkSize, flagUnreadableText, signal)) {
       let mismatch = 0;
       for (const rawRow of data) {
         if (signal?.aborted) return;
@@ -112,7 +114,8 @@ export async function ingestStream(file: File, aggregators: Aggregator[], opts: 
       }
     }
 
-    onComplete({ outputs, rowsProcessed, warnings, skippedRows, durationMs: performance.now() - t0 });
+    if (hasUnreadableText) warnings.push(UNREADABLE_TEXT_WARNING);
+    onComplete({ outputs, rowsProcessed, warnings, skippedRows, hasUnreadableText, durationMs: performance.now() - t0 });
   } catch (error) {
     if (!signal?.aborted) onError?.(error instanceof Error ? error.message : String(error));
   }

@@ -347,15 +347,28 @@ describe('CSV input validation', () => {
       '',
       row('2026-06-01', '1'),
       `${row('2026-06-01', '4')},extra`,
-      '2026-06-01,test-user-one,copilot_ai_credit,,12,,',
       row('2026-06-01', ''),
       row('', '25'),
       row('2026-06-01', '2'),
       '2026-06-01,test-user-one,copilot_ai_credit,test-model',
     ].join('\r\n'), undefined, 31);
-    expect(result.skippedRows).toEqual({ tooFewFields: 2, tooManyFields: 1, missingRequiredFields: 3 });
+    expect(result.skippedRows).toEqual({ tooFewFields: 2, tooManyFields: 1, missingRequiredFields: 2 });
     expect(result.warnings).toHaveLength(3);
     expect((result.outputs.capturedRows as NormalizedRow[]).map(r => r.quantity)).toEqual([1, 2]);
+  });
+
+  it('preserves billed credits and cost on rows with a blank model', async () => {
+    const charge = 2 * PRICING.AI_CREDIT_USD_VALUE;
+    const result = await ingestCsv([
+      header,
+      row('2026-06-01', '2', String(charge)),
+      ...Array(2).fill(`2026-06-01,test-user-one,copilot_ai_credit,,2,${charge},`),
+    ].join('\n'), createAggregators(REPORT_AGGREGATOR_IDS));
+
+    expect(result.rowsProcessed).toBe(3);
+    expect(result.warnings).toEqual([]);
+    expect((result.outputs.billing as BillingArtifacts).totals).toMatchObject({ aicQuantity: 6 });
+    expect((result.outputs.billing as BillingArtifacts).totals.net).toBeCloseTo(3 * charge);
   });
 
   it('reports a bounded and useful first warning even when every row is rejected', async () => {
@@ -393,13 +406,32 @@ describe('CSV input validation', () => {
     expect(result.outputs.capturedRows).toEqual([expect.objectContaining({ model: 'test\r\n"model"', quantity: 2 })]);
   });
 
-  it('rejects invalid UTF-8 rather than grouping replacement-character identities', async () => {
-    const file = createStreamingFile(`${header}\n${row('6/2/26', '1')}`, Uint8Array.of(0xc3));
-    const onError = jest.fn();
-    const onComplete = jest.fn();
-    await ingestStream(file, [createCapturingAggregator()], { chunkSize: 63, onError, onComplete });
-    expect(onError).toHaveBeenCalledWith(expect.stringContaining('valid UTF-8'));
-    expect(onComplete).not.toHaveBeenCalled();
+  it('warns but keeps rows containing invalid UTF-8 without guessing their encoding', async () => {
+    const file = createStreamingFile(
+      `${header},cost_center_name\n${row('6/2/26', '1')},test-cost-center-`,
+      Uint8Array.of(0xfc),
+      `\n${row('6/2/26', '2')},test-cost-center-雪`,
+    );
+    const result = await new Promise<IngestionResult>((resolve, reject) => {
+      void ingestStream(file, [createCapturingAggregator()], {
+        chunkSize: 1,
+        onComplete: resolve,
+        onError: error => reject(new Error(error)),
+      });
+    });
+    expect(result.hasUnreadableText).toBe(true);
+    expect(result.warnings).toEqual(['Some text could not be read. Names may be incorrect.']);
+    expect(result.skippedRows).toEqual({});
+    expect(result.outputs.capturedRows).toEqual([
+      expect.objectContaining({ costCenter: 'test-cost-center-\uFFFD', quantity: 1 }),
+      expect.objectContaining({ costCenter: 'test-cost-center-雪', quantity: 2 }),
+    ]);
+  });
+
+  it('does not warn when the replacement character was correctly UTF-8 encoded', async () => {
+    const result = await ingestCsv(`${header},cost_center_name\n${row('6/2/26', '1')},test-cost-center-\uFFFD`, undefined, 1);
+    expect(result.warnings).toEqual([]);
+    expect(result.rowsProcessed).toBe(1);
   });
 
   it('still rejects an unknown usage unit', async () => {

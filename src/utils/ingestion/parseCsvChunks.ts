@@ -34,26 +34,26 @@ function checkPendingRecord(pending: string): void {
   }
 }
 
-async function decodeChunk(file: File, decoder: TextDecoder, start: number, end: number): Promise<string> {
-  let bytes: ArrayBuffer;
+async function readChunk(file: File, start: number, end: number): Promise<ArrayBuffer> {
   try {
-    bytes = await file.slice(start, end).arrayBuffer();
+    return await file.slice(start, end).arrayBuffer();
   } catch (error) {
     throw new Error(`File reading error: ${error instanceof Error ? error.message : String(error)}`);
   }
-  try {
-    return decoder.decode(bytes, { stream: end < file.size });
-  } catch {
-    throw new Error('File reading error: the CSV must be valid UTF-8.');
-  }
 }
 
-export async function* parseCsvChunks(file: File, chunkSize: number, signal?: AbortSignal) {
+export async function* parseCsvChunks(
+  file: File,
+  chunkSize: number,
+  onUnreadableText: () => void,
+  signal?: AbortSignal,
+) {
   if (!Number.isSafeInteger(chunkSize) || chunkSize <= 0) {
     throw new Error('CSV chunk size must be a positive integer.');
   }
 
-  const decoder = new TextDecoder('utf-8', { fatal: true });
+  const decoder = new TextDecoder('utf-8');
+  let validator: TextDecoder | undefined = new TextDecoder('utf-8', { fatal: true });
   let parser: InstanceType<typeof ParserHandle> | undefined;
   let pending = '';
   let offset = 0;
@@ -61,8 +61,19 @@ export async function* parseCsvChunks(file: File, chunkSize: number, signal?: Ab
   for (let start = 0; start < file.size && !signal?.aborted; start += chunkSize) {
     const end = Math.min(start + chunkSize, file.size);
     const atEnd = end === file.size;
-    const input = pending + await decodeChunk(file, decoder, start, end);
+    const bytes = await readChunk(file, start, end);
     if (signal?.aborted) return;
+    const decodeOptions = { stream: !atEnd };
+    const input = pending + decoder.decode(bytes, decodeOptions);
+    // The strict decoder distinguishes invalid bytes from a literal replacement character.
+    if (validator) {
+      try {
+        validator.decode(bytes, decodeOptions);
+      } catch {
+        validator = undefined;
+        onUnreadableText();
+      }
+    }
 
     if (!parser) {
       const headerEnd = getHeaderEnd(input, atEnd);

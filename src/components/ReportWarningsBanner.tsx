@@ -3,7 +3,7 @@
 import { useLayoutEffect, useRef } from 'react';
 import { Banner } from '@primer/react';
 
-import { SKIPPED_ROW_LABELS } from '@/utils/ingestion/diagnostics';
+import { SKIPPED_ROW_LABELS, UNREADABLE_TEXT_WARNING } from '@/utils/ingestion/diagnostics';
 import type { IngestionResult, SkippedRowReason } from '@/utils/ingestion/types';
 
 const HEIGHT_VARIABLE = '--report-warning-banner-height';
@@ -11,10 +11,11 @@ const HEIGHT_VARIABLE = '--report-warning-banner-height';
 interface ReportWarningsBannerProps {
   warnings: readonly string[];
   skippedRows: IngestionResult['skippedRows'];
+  hasUnreadableText?: boolean;
   onDismiss: () => void;
 }
 
-export function ReportWarningsBanner({ warnings, skippedRows, onDismiss }: ReportWarningsBannerProps) {
+export function ReportWarningsBanner({ warnings, skippedRows, hasUnreadableText, onDismiss }: ReportWarningsBannerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   let skippedCount = 0;
   const reasons = (Object.keys(SKIPPED_ROW_LABELS) as SkippedRowReason[]).flatMap(reason => {
@@ -22,7 +23,11 @@ export function ReportWarningsBanner({ warnings, skippedRows, onDismiss }: Repor
     skippedCount += count;
     return count > 0 ? `${SKIPPED_ROW_LABELS[reason]}: ${count.toLocaleString()}` : [];
   });
-  const hasWarnings = warnings.length > 0 || skippedCount > 0;
+  const otherWarningCount = hasUnreadableText
+    ? warnings.filter(warning => warning !== UNREADABLE_TEXT_WARNING).length
+    : warnings.length;
+  const hasDataWarnings = skippedCount > 0 || otherWarningCount > 0;
+  const hasWarnings = hasDataWarnings || hasUnreadableText;
 
   // The banner sticks under the header, so the report's sticky info bar and fixed
   // sidebar offset themselves by its height.
@@ -51,7 +56,7 @@ export function ReportWarningsBanner({ warnings, skippedRows, onDismiss }: Repor
     : 'Some report values could not be used.';
   const detail = skippedRows?.invalidQuantity
     ? '; use decimals without thousands separators'
-    : skippedCount && warnings.length > reasons.length
+    : skippedCount && otherWarningCount > reasons.length
       ? '; other data issues were also found'
       : '';
 
@@ -63,7 +68,10 @@ export function ReportWarningsBanner({ warnings, skippedRows, onDismiss }: Repor
         flush
         title="Some report data could not be read"
         hideTitle
-        description={`${summary} Totals may be incomplete${detail}.`}
+        description={[
+          hasDataWarnings && `${summary} Totals may be incomplete${detail}.`,
+          hasUnreadableText && UNREADABLE_TEXT_WARNING,
+        ].filter(Boolean).join(' ')}
         onDismiss={onDismiss}
       />
     </div>

@@ -1,5 +1,7 @@
 import type { SkippedRowReason } from './types';
 
+export const UNREADABLE_TEXT_WARNING = 'Some text could not be read. Names may be incorrect.';
+
 export const SKIPPED_ROW_LABELS: Record<SkippedRowReason, string> = {
   tooFewFields: 'too few fields',
   tooManyFields: 'too many fields',

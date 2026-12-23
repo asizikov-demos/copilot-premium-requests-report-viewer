@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import Home from '@/app/page';
 import { PrimerProviders } from '@/app/providers';
 import type { IngestionResult } from '@/utils/ingestion';
+import { UNREADABLE_TEXT_WARNING } from '@/utils/ingestion/diagnostics';
 
 const mockResult = (warnings: string[], skippedRows?: IngestionResult['skippedRows']): IngestionResult => ({
   outputs: {},
@@ -24,6 +25,10 @@ jest.mock('@/components/CSVUploader', () => ({
       <button onClick={() => onDataLoad(mockResult(['Invalid token count in input (1)'], {}), 'test-tokens.csv')}>
         Load report with token warnings
       </button>
+      <button onClick={() => onDataLoad({
+        ...mockResult([UNREADABLE_TEXT_WARNING], {}),
+        hasUnreadableText: true,
+      }, 'test-unreadable-text.csv')}>Load report with unreadable text</button>
       <button onClick={() => onDataLoad(mockResult([]), 'test-clean.csv')}>Load clean report</button>
     </div>
   ),
@@ -62,6 +67,14 @@ describe('report warnings banner', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Load report with token warnings' }));
     expect(screen.getByRole('alert')).toHaveTextContent('Some report values could not be used. Totals may be incomplete.');
     expect(screen.getByRole('alert')).not.toHaveTextContent('Skipped');
+  });
+
+  it('warns that names may be wrong without suggesting missing totals for text-only issues', () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Load report with unreadable text' }));
+    const alert = screen.getByRole('alert');
+    expect(alert).toHaveTextContent('Some text could not be read. Names may be incorrect.');
+    expect(alert).not.toHaveTextContent(/Skipped|Totals may be incomplete/);
+    expect(screen.getByText('AI-credit analysis')).toBeInTheDocument();
   });
 
   it('hides the banner on dismiss and shows it again for the next report with warnings', () => {

@@ -179,6 +179,7 @@ export interface IngestionResult {
   rowsProcessed: number;
   durationMs: number;
   warnings: string[];
+  hasUnreadableText?: boolean;
   /** Exactly one reason per excluded data row; warnings on retained rows are separate. */
   skippedRows?: Partial<Record<SkippedRowReason, number>>;
 }
