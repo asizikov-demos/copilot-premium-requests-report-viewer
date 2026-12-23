@@ -43,7 +43,7 @@ import { SearchIcon, ChevronRightIcon } from '@primer/octicons-react';
 - Expandable sections: `aria-expanded`, `aria-controls`, `aria-labelledby`
 - Tooltips: use Primer's `Tooltip` from `@primer/react`. `IconButton` brings its own label tooltip.
 - Navigation: label the navigation and indicate the active item with `aria-current="page"` in `NavList`; compact `ActionMenu` navigation uses single selection.
-- Sortable table headers: use `SortableColumnHeader` (a `<button>` inside `<th>` with `aria-sort` on the `<th>`)
+- Sortable table headers: use `TableHeader sort={getColumnSort(key)}` (a `<button>` inside `<th>` with `aria-sort` on the `<th>`)
 - Multi-select: a `fieldset` + `legend` of Primer `Checkbox`es, never `<select multiple>`
 - Form fields: label every `TextInput`/`Select` through `FormControl.Label` (add `visuallyHidden` when needed), not `aria-label`
 - Buttons: Primer `Button`/`IconButton` default to `type="button"`. Hand-built `<button>`s and `Link as="button"` must set `type="button"` unless they submit a form

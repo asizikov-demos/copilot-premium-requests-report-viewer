@@ -31,7 +31,7 @@ Detailed reference material lives in the `resources/` directory. **Load only the
 
 ### Building a new component (card, table, label, button, callout, form)?
 → Load **`resources/components.md`**
-  - Adopted Primer React components, retained custom controls, cards, tables, buttons, banners, expandable sections, tooltips, breadcrumbs, form controls, pagination, progress bars, empty states, data-semantic text colors
+  - Adopted Primer React components, retained custom controls, cards, tables (shared `Table` parts and migration guide), buttons, banners, expandable sections, tooltips, breadcrumbs, form controls, pagination, progress bars, empty states, data-semantic text colors
 
 ### Working on page layout, navigation, or responsive design?
 → Load **`resources/layout.md`**
@@ -79,7 +79,7 @@ These rules apply regardless of the task. Do **not** load a resource file for th
 
 Adopted: `Button`, `IconButton`, `Link`, `FormControl`, `TextInput`, `Select`, `Checkbox`, `Banner`, `Spinner`, `ProgressBar`, `NavList`, `UnderlineNav` and `Pagination` (through the shared `TablePagination` wrapper).
 
-Kept custom on purpose: `Tooltip` (cancels a pending open on Escape), `SortableColumnHeader`, breadcrumb buttons, disclosure rows, the CSV dropzone and Recharts visualizations. `resources/components.md` explains why for each one. Keep their tokens, states and ARIA semantics aligned with the Primer counterpart.
+Kept custom on purpose: `Tooltip` (cancels a pending open on Escape), the table parts in `src/components/primitives/Table.tsx` (Primer `DataTable` cannot hold row spans or nested rows), breadcrumb buttons, disclosure rows, the CSV dropzone and Recharts visualizations. `resources/components.md` explains why for each one. Keep their tokens, states and ARIA semantics aligned with the Primer counterpart.
 
 Primer React CSS is not inside a cascade layer, so it overrides Tailwind utilities for any property it sets. Put sizing utilities (`min-w-*`, `max-w-*`, `flex-1`) on the component's `className`, which lands on its outer wrapper. Set font size on a parent element, not on `Link`. Do not try to restyle a Primer component's colors, padding or typography with Tailwind.
 
