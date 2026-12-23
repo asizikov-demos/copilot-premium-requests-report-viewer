@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AgentIcon,
   AiModelIcon,
@@ -17,6 +17,9 @@ import {
 import { ActionList, ActionMenu, Button, NavList, Tooltip } from '@primer/react';
 
 import { AnalysisProvider, useAnalysisContext } from '@/context/AnalysisContext';
+import { useNavigationSnapshot, useReportHistory } from '@/navigation/ReportNavigation';
+import { RouteFocus } from '@/navigation/RouteFocus';
+import { VIEW_LABELS, type ViewKey } from '@/navigation/routes';
 
 import { AiUsageOverview } from './AiUsageOverview';
 import { CodingAgentOverview } from './CodingAgentOverview';
@@ -35,30 +38,42 @@ interface DataAnalysisProps {
 }
 
 type NavigationItem = {
-  key: 'overview' | 'users' | 'costCenters' | 'organizations' | 'codingAgent' | 'insights' | 'modelTrends' | 'aiUsage';
+  key: ViewKey;
   label: string;
   icon: Icon;
 };
 
-const COST_CENTERS_NAV_ITEM: NavigationItem = { key: 'costCenters', label: 'Cost Centers', icon: BriefcaseIcon };
-const ORGANIZATIONS_NAV_ITEM: NavigationItem = { key: 'organizations', label: 'Organizations', icon: OrganizationIcon };
+const navItem = (key: ViewKey, icon: Icon): NavigationItem => ({ key, label: VIEW_LABELS[key], icon });
+
+const COST_CENTERS_NAV_ITEM = navItem('costCenters', BriefcaseIcon);
+const ORGANIZATIONS_NAV_ITEM = navItem('organizations', OrganizationIcon);
 
 const NAV_ITEMS: NavigationItem[] = [
-  { key: 'overview', label: 'Overview', icon: HomeIcon },
-  { key: 'users', label: 'Users', icon: PeopleIcon },
-  { key: 'codingAgent', label: 'Agent Adoption', icon: AgentIcon },
-  { key: 'insights', label: 'Insights', icon: LightBulbIcon },
-  { key: 'modelTrends', label: 'Models', icon: AiModelIcon },
+  navItem('overview', HomeIcon),
+  navItem('users', PeopleIcon),
+  navItem('codingAgent', AgentIcon),
+  navItem('insights', LightBulbIcon),
+  navItem('modelTrends', AiModelIcon),
 ];
 
-const AI_USAGE_NAV_ITEM: NavigationItem = { key: 'aiUsage', label: 'AI Usage', icon: CreditCardIcon };
+const AI_USAGE_NAV_ITEM = navItem('aiUsage', CreditCardIcon);
+
+const DETAIL_LABELS: Partial<Record<ViewKey, string>> = {
+  users: 'User details',
+  costCenters: 'Cost center details',
+  organizations: 'Organization details',
+  insights: 'Consumption group',
+};
+
+const APP_TITLE = 'AI Usage Report Viewer';
 
 function DataAnalysisInner() {
   const [modelPageState, setModelPageState] = useState<OverviewModelPageState | null>(null);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const contentRef = useRef<HTMLElement>(null);
+  const history = useReportHistory();
+  const snapshot = useNavigationSnapshot(history);
   const {
-    view,
-    setView,
     analysis,
     userData,
     dailyCumulativeData,
@@ -90,19 +105,24 @@ function DataAnalysisInner() {
     }
     return items;
   }, [aicMetricsAvailable, hasCostCenters, hasOrganizations]);
+  // An address for a section this report doesn't have shows Overview.
+  const isAvailable = navItems.some(item => item.key === snapshot.route.view);
+  const view: ViewKey = isAvailable ? snapshot.route.view : 'overview';
   const activeNavItem = navItems.find(item => item.key === view) ?? navItems[0];
+  const pageLabel = (snapshot.route.detail !== null && isAvailable && DETAIL_LABELS[view]) || VIEW_LABELS[view];
 
   useEffect(() => {
-    if (!hasCostCenters && view === 'costCenters') {
-      setView('overview');
-    }
-    if (!hasOrganizations && view === 'organizations') {
-      setView('overview');
-    }
-    if (!aicMetricsAvailable && view === 'aiUsage') {
-      setView('overview');
-    }
-  }, [aicMetricsAvailable, hasCostCenters, hasOrganizations, setView, view]);
+    if (!isAvailable) history.navigate({ view: 'overview', detail: null }, { replace: true });
+  }, [history, isAvailable]);
+
+  useEffect(() => {
+    document.title = `${pageLabel} · ${APP_TITLE}`;
+    return () => { document.title = APP_TITLE; };
+  }, [pageLabel]);
+
+  const showView = (key: ViewKey) => history.navigate({ view: key, detail: null });
+  // Focus stays on the navigation after choosing a section, so page changes are announced.
+  const announcement = snapshot.cause === 'start' ? '' : pageLabel;
 
   return (
     <div className={`${styles.shell} ${sidebarCollapsed ? styles.collapsed : ''} w-full`}>
@@ -126,7 +146,7 @@ function DataAnalysisInner() {
               className={styles.item}
               aria-current={view === item.key ? 'page' : undefined}
               tooltipText={sidebarCollapsed ? item.label : undefined}
-              onClick={() => setView(item.key)}
+              onClick={() => showView(item.key)}
             >
               <NavList.LeadingVisual>
                 <item.icon size={16} />
@@ -162,7 +182,7 @@ function DataAnalysisInner() {
           <ActionMenu.Overlay>
             <ActionList selectionVariant="single">
               {navItems.map(({ key, label, icon: Icon }) => (
-                <ActionList.Item key={key} selected={view === key} onSelect={() => setView(key)}>
+                <ActionList.Item key={key} selected={view === key} onSelect={() => showView(key)}>
                   <ActionList.LeadingVisual><Icon size={16} /></ActionList.LeadingVisual>
                   {label}
                 </ActionList.Item>
@@ -172,7 +192,13 @@ function DataAnalysisInner() {
         </ActionMenu>
       </div>
 
-      <div className="w-full min-w-0">
+      <section
+        ref={contentRef}
+        data-report-content
+        tabIndex={-1}
+        aria-label={pageLabel}
+        className="w-full min-w-0 outline-none"
+      >
           {view === 'users' ? (
             <UsersOverview
               userData={userData}
@@ -205,7 +231,9 @@ function DataAnalysisInner() {
           ) : (
             <ReportOverview modelPageState={modelPageState} onModelPageChange={setModelPageState} />
           )}
-      </div>
+      </section>
+      <RouteFocus contentRef={contentRef} snapshot={snapshot} history={history} />
+      <p className="sr-only" role="status" data-route-announcer>{announcement}</p>
       </div>
     </div>
   );

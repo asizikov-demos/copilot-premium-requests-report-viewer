@@ -6,6 +6,7 @@ import { Button } from '@primer/react';
 import type { UsersConsumptionHeatmapProps } from '@/components/charts/UsersConsumptionHeatmap';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { useSortableTable } from '@/hooks/useSortableTable';
+import { useDetailSelection } from '@/navigation/ReportNavigation';
 import type { UserSummary } from '@/utils/analytics';
 import { getQuotaTier } from '@/utils/analytics/quota';
 import { getBillingCostLabels } from '@/utils/billingLabels';
@@ -46,7 +47,7 @@ export function UsersOverview({ userData, dailyCumulativeData, quotaArtifacts, u
   const [selectedCostCenter, setSelectedCostCenter] = useState(ALL_FILTERS_VALUE);
   const [selectedPlan, setSelectedPlan] = useState(ALL_FILTERS_VALUE);
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedUser, setSelectedUser] = useState<string | null>(null);
+  const { selected: selectedUser, open: openUser, close: closeUser } = useDetailSelection('users', 'user');
   const isMobile = useIsMobile();
   const userCosts = billingArtifacts?.userMap;
   const hasApps = userData.some((user) => user.appClientId !== undefined);
@@ -196,7 +197,7 @@ export function UsersOverview({ userData, dailyCumulativeData, quotaArtifacts, u
         userKey={selectedUser}
         userQuotaValue={getUserQuota(quotaArtifacts, selectedUser)}
         userAggregate={selectedUserAggregate ?? null}
-        onBack={() => setSelectedUser(null)}
+        onBack={closeUser}
       />
     );
   }
@@ -259,7 +260,7 @@ export function UsersOverview({ userData, dailyCumulativeData, quotaArtifacts, u
           sortedCount={sortedUserData.length}
           activePage={activePage}
           onPageChange={setCurrentPage}
-          onSelectUser={setSelectedUser}
+          onSelectUser={openUser}
           getColumnSort={getColumnSortWithReset}
           getUserPlanDisplayName={getUserPlanDisplayName}
         />

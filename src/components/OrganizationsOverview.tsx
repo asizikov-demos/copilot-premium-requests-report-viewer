@@ -1,10 +1,11 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 
 import { BillingGroupDetailsView } from '@/components/BillingGroupDetailsView';
 import { BillingGroupRow, BillingGroupTable, createDetailsColumn, useBillingGroupRows } from '@/components/BillingGroupTable';
 import { useAnalysisContext } from '@/context/AnalysisContext';
+import { useDetailSelection } from '@/navigation/ReportNavigation';
 import { getBillingCostLabels } from '@/utils/billingLabels';
 
 interface OrganizationRow extends BillingGroupRow {
@@ -14,7 +15,7 @@ interface OrganizationRow extends BillingGroupRow {
 export function OrganizationsOverview() {
   const { billingPagesArtifacts, billingArtifacts } = useAnalysisContext();
   const costLabels = useMemo(() => getBillingCostLabels(), []);
-  const [selectedOrganization, setSelectedOrganization] = useState<string | null>(null);
+  const { selected: selectedOrganization, open: openOrganization, close: closeOrganization } = useDetailSelection('organizations', 'organization');
 
   const orgRows = useBillingGroupRows(billingPagesArtifacts.organizations, billingArtifacts?.orgTotals);
 
@@ -29,7 +30,7 @@ export function OrganizationsOverview() {
         detailIdPrefix="organization-daily-details"
         groupKind="organization"
         costLabels={costLabels}
-        onBack={() => setSelectedOrganization(null)}
+        onBack={closeOrganization}
       />
     );
   }
@@ -53,7 +54,7 @@ export function OrganizationsOverview() {
           render: (row) => row.users.toLocaleString(),
         },
       ]}
-      endColumns={[createDetailsColumn<OrganizationRow>(setSelectedOrganization)]}
+      endColumns={[createDetailsColumn<OrganizationRow>(openOrganization)]}
     />
   );
 }

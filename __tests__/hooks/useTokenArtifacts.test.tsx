@@ -2,6 +2,7 @@ import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 
 import { AnalysisProvider, useAnalysisContext } from '@/context/AnalysisContext';
+import { useReportRoute } from '@/navigation/ReportNavigation';
 import type { IngestionResult } from '@/utils/ingestion';
 
 import { ingestRows } from '../helpers/aggregateRows';
@@ -26,7 +27,7 @@ function wrapper(ingestionResult: IngestionResult) {
 describe('single-month artifacts in analysis context', () => {
   it('exposes finalized artifacts directly and preserves zeros, missing counts, and artifact identity across views', () => {
     const ingestionResult = createResult();
-    const { result } = renderHook(() => useAnalysisContext(), { wrapper: wrapper(ingestionResult) });
+    const { result } = renderHook(() => ({ ...useAnalysisContext(), navigation: useReportRoute() }), { wrapper: wrapper(ingestionResult) });
     expect(result.current.reportMonth).toBe('2026-06');
     expect(result.current.tokenArtifacts).toBe(ingestionResult.outputs.tokens);
     expect(result.current.usageArtifacts).toBe(ingestionResult.outputs.usage);
@@ -36,7 +37,8 @@ describe('single-month artifacts in analysis context', () => {
     expect(result.current.tokenArtifacts?.byDay.get('2026-06-01')?.totals.inputTokens).toBe(0);
     expect(result.current.tokenArtifacts?.byDay.get('2026-06-15')?.totals.inputTokens).toBeUndefined();
     expect(result.current.userData[0].totalCredits).toBe(3);
-    act(() => result.current.setView('modelTrends'));
+    act(() => result.current.navigation.history.navigate({ view: 'modelTrends', detail: null }));
+    expect(result.current.navigation.route.view).toBe('modelTrends');
     expect(result.current.modelDailyArtifacts).toBe(ingestionResult.outputs.modelDaily);
   });
 
