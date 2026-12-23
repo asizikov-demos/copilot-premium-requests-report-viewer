@@ -1,9 +1,10 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useId, useMemo, useState } from 'react';
 import { ChevronRightIcon } from '@primer/octicons-react';
 import { Link } from '@primer/react';
 
+import { Table, TableBody, TableCell, TableDetailRow, TableHead, TableHeader, TableRow, TableRowHeader, type TableColumnKind } from '@/components/primitives/Table';
 import { buildBillingGroupRows, type BillingGroupTotals, type BillingPageGroup } from '@/utils/ingestion';
 import { formatCurrency, formatDecimalQuantity } from '@/utils/formatters';
 import {
@@ -38,8 +39,7 @@ interface BillingGroupExtraColumn<T extends BillingGroupRow> {
   key: string;
   header: string;
   render: (row: T) => React.ReactNode;
-  headerClassName?: string;
-  cellClassName?: string;
+  kind?: TableColumnKind;
 }
 
 /** Trailing "Details" column that links each group row to its drill-down view. */
@@ -85,146 +85,133 @@ export function BillingGroupTable<T extends BillingGroupRow>({
   endColumns = [],
 }: BillingGroupTableProps<T>) {
   const [expandedGroup, setExpandedGroup] = useState<string | null>(null);
+  const titleId = useId();
   const detailColSpan = 2 + extraColumns.length + endColumns.length + (hasCosts ? 3 : 0);
 
   return (
     <div className="space-y-6">
       <div className="bg-(--bgColor-default) border border-(--borderColor-default) rounded-md overflow-hidden opacity-0 animate-fade-in-up" style={{ animationDelay: '50ms' }}>
-        <div className="px-6 py-4 border-b border-(--borderColor-default)">
-          <h3 className="text-lg font-semibold text-(--fgColor-default)">{title}</h3>
+        <div className="px-5 py-4 border-b border-(--borderColor-default)">
+          <h3 id={titleId} className="text-lg font-semibold text-(--fgColor-default)">{title}</h3>
           <p className="text-xs text-(--fgColor-muted) mt-1">{rows.length} {singularLabel}{rows.length !== 1 ? 's' : ''}</p>
         </div>
-        <div className="overflow-x-auto">
-          <table className="min-w-full">
-            <thead>
-              <tr className="border-b border-(--borderColor-default)">
-                <th className="px-6 py-3 text-left text-xs font-bold text-(--fgColor-muted) uppercase tracking-wider">{nameColumnLabel}</th>
-                {extraColumns.map((column) => (
-                  <th key={column.key} className={column.headerClassName ?? 'px-6 py-3 text-right text-xs font-bold text-(--fgColor-muted) uppercase tracking-wider'}>
-                    {column.header}
-                  </th>
-                ))}
-                <th className="px-6 py-3 text-right text-xs font-bold text-(--fgColor-muted) uppercase tracking-wider">AI Credits</th>
-                {hasCosts && (
-                  <>
-                    <th className="px-6 py-3 text-right text-xs font-bold text-(--fgColor-muted) uppercase tracking-wider">{grossColumnLabel}</th>
-                    <th className="px-6 py-3 text-right text-xs font-bold text-(--fgColor-muted) uppercase tracking-wider">{discountColumnLabel}</th>
-                    <th className="px-6 py-3 text-right text-xs font-bold text-(--fgColor-muted) uppercase tracking-wider">{netColumnLabel}</th>
-                  </>
-                )}
-                {endColumns.map((column) => (
-                  <th key={column.key} className={column.headerClassName ?? 'px-6 py-3 text-right text-xs font-bold text-(--fgColor-muted) uppercase tracking-wider'}>
-                    {column.header}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-(--borderColor-default)">
-              {rows.map((row, index) => {
-                const detailsId = `${detailIdPrefix}-${index}`;
-                const isExpanded = expandedGroup === row.name;
+        <Table aria-labelledby={titleId}>
+          <TableHead>
+            <TableRow>
+              <TableHeader>{nameColumnLabel}</TableHeader>
+              {extraColumns.map((column) => (
+                <TableHeader key={column.key} kind={column.kind}>
+                  {column.header}
+                </TableHeader>
+              ))}
+              <TableHeader kind="number">AI Credits</TableHeader>
+              {hasCosts && (
+                <>
+                  <TableHeader kind="number">{grossColumnLabel}</TableHeader>
+                  <TableHeader kind="number">{discountColumnLabel}</TableHeader>
+                  <TableHeader kind="number">{netColumnLabel}</TableHeader>
+                </>
+              )}
+              {endColumns.map((column) => (
+                <TableHeader key={column.key} kind={column.kind}>
+                  {column.header}
+                </TableHeader>
+              ))}
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {rows.map((row, index) => {
+              const detailsId = `${detailIdPrefix}-${index}`;
+              const isExpanded = expandedGroup === row.name;
 
-                return (
-                  <React.Fragment key={row.name}>
-                    <tr className="hover:bg-(--bgColor-muted) transition-colors duration-150">
-                      <td className="px-6 py-3.5 text-sm font-medium text-(--fgColor-default)">
-                        {row.products.length > 0 ? (
-                          <button
-                            type="button"
-                            className="flex items-center gap-2 text-left w-full"
-                            aria-expanded={isExpanded}
-                            aria-controls={detailsId}
-                            onClick={() => setExpandedGroup(isExpanded ? null : row.name)}
-                          >
-                            <ChevronRightIcon
-                              size={16}
-                              className={`shrink-0 text-(--fgColor-muted) transition-transform duration-150 ${isExpanded ? 'rotate-90' : ''}`}
-                            />
-                            {row.name}
-                          </button>
-                        ) : (
-                          <span>{row.name}</span>
-                        )}
-                      </td>
-                      {extraColumns.map((column) => (
-                        <td key={column.key} className={column.cellClassName ?? 'px-6 py-3.5 text-sm text-(--fgColor-muted) text-right font-mono'}>
-                          {column.render(row)}
-                        </td>
-                      ))}
-                      <td className="px-6 py-3.5 text-sm text-(--fgColor-muted) text-right font-mono">
-                        {formatDecimalQuantity(row.credits)}
-                      </td>
-                      {hasCosts && (
-                        <>
-                          <td className="px-6 py-3.5 text-sm text-(--fgColor-muted) text-right font-mono">
-                            {formatCurrency(row.gross)}
-                          </td>
-                          <td className="px-6 py-3.5 text-sm text-(--fgColor-success) text-right font-mono">
-                            -{formatCurrency(row.discount)}
-                          </td>
-                          <td className="px-6 py-3.5 text-sm font-semibold text-(--fgColor-default) text-right font-mono">
-                            {formatCurrency(row.net)}
-                          </td>
-                        </>
+              return (
+                <React.Fragment key={row.name}>
+                  <TableRow>
+                    <TableRowHeader>
+                      {row.products.length > 0 ? (
+                        <button
+                          type="button"
+                          className="flex items-center gap-2 text-left w-full"
+                          aria-expanded={isExpanded}
+                          aria-controls={detailsId}
+                          onClick={() => setExpandedGroup(isExpanded ? null : row.name)}
+                        >
+                          <ChevronRightIcon
+                            size={16}
+                            className={`shrink-0 text-(--fgColor-muted) transition-transform duration-150 ${isExpanded ? 'rotate-90' : ''}`}
+                          />
+                          {row.name}
+                        </button>
+                      ) : (
+                        <span>{row.name}</span>
                       )}
-                      {endColumns.map((column) => (
-                        <td key={column.key} className={column.cellClassName ?? 'px-6 py-3.5 text-sm text-right'}>
-                          {column.render(row)}
-                        </td>
-                      ))}
-                    </tr>
-                    {isExpanded && row.products.length > 0 && (
-                      <tr>
-                        <td id={detailsId} colSpan={detailColSpan} className="px-0 py-0">
-                          <div className="bg-(--bgColor-muted) border-t border-(--borderColor-default)">
-                            <table className="min-w-full">
-                              <thead>
-                                <tr className="border-b border-(--borderColor-default)">
-                                  <th className="px-10 py-2 text-left text-xs font-bold text-(--fgColor-muted) uppercase tracking-wider">Product</th>
-                                  <th className="px-6 py-2 text-right text-xs font-bold text-(--fgColor-muted) uppercase tracking-wider">AI Credits</th>
-                                  {hasCosts && (
-                                    <>
-                                      <th className="px-6 py-2 text-right text-xs font-bold text-(--fgColor-muted) uppercase tracking-wider">{grossColumnLabel}</th>
-                                      <th className="px-6 py-2 text-right text-xs font-bold text-(--fgColor-muted) uppercase tracking-wider">{discountColumnLabel}</th>
-                                      <th className="px-6 py-2 text-right text-xs font-bold text-(--fgColor-muted) uppercase tracking-wider">{netColumnLabel}</th>
-                                    </>
-                                  )}
-                                </tr>
-                              </thead>
-                              <tbody className="divide-y divide-(--borderColor-muted)">
-                                {row.products.map((product) => (
-                                  <tr key={product.label}>
-                                    <td className="px-10 py-2.5 text-sm text-(--fgColor-muted)">{product.label}</td>
-                                    <td className="px-6 py-2.5 text-sm text-(--fgColor-muted) text-right font-mono">
-                                      {formatDecimalQuantity(product.credits)}
-                                    </td>
-                                    {hasCosts && (
-                                      <>
-                                        <td className="px-6 py-2.5 text-sm text-(--fgColor-muted) text-right font-mono">
-                                          {formatCurrency(product.gross)}
-                                        </td>
-                                        <td className="px-6 py-2.5 text-sm text-(--fgColor-success) text-right font-mono">
-                                          -{formatCurrency(product.discount)}
-                                        </td>
-                                        <td className="px-6 py-2.5 text-sm font-semibold text-(--fgColor-default) text-right font-mono">
-                                          {formatCurrency(product.net)}
-                                        </td>
-                                      </>
-                                    )}
-                                  </tr>
-                                ))}
-                              </tbody>
-                            </table>
-                          </div>
-                        </td>
-                      </tr>
+                    </TableRowHeader>
+                    {extraColumns.map((column) => (
+                      <TableCell key={column.key} kind={column.kind}>
+                        {column.render(row)}
+                      </TableCell>
+                    ))}
+                    <TableCell kind="number">
+                      {formatDecimalQuantity(row.credits)}
+                    </TableCell>
+                    {hasCosts && (
+                      <>
+                        <TableCell kind="number">
+                          {formatCurrency(row.gross)}
+                        </TableCell>
+                        <TableCell kind="number" className="text-(--fgColor-success)">
+                          -{formatCurrency(row.discount)}
+                        </TableCell>
+                        <TableCell kind="number" className="font-semibold text-(--fgColor-default)">
+                          {formatCurrency(row.net)}
+                        </TableCell>
+                      </>
                     )}
-                  </React.Fragment>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+                    {endColumns.map((column) => (
+                      <TableCell key={column.key} kind={column.kind}>
+                        {column.render(row)}
+                      </TableCell>
+                    ))}
+                  </TableRow>
+                  {isExpanded && row.products.length > 0 && (
+                    <TableDetailRow id={detailsId} columnCount={detailColSpan}>
+                      <Table density="compact" aria-label={`${row.name} product consumption`}>
+                        <TableHead>
+                          <TableRow>
+                            <TableHeader><span className="ml-7">Product</span></TableHeader>
+                            <TableHeader kind="number">AI Credits</TableHeader>
+                            {hasCosts && (
+                              <>
+                                <TableHeader kind="number">{grossColumnLabel}</TableHeader>
+                                <TableHeader kind="number">{discountColumnLabel}</TableHeader>
+                                <TableHeader kind="number">{netColumnLabel}</TableHeader>
+                              </>
+                            )}
+                          </TableRow>
+                        </TableHead>
+                        <TableBody>
+                          {row.products.map((product) => (
+                            <TableRow key={product.label}>
+                              <TableRowHeader><span className="ml-7">{product.label}</span></TableRowHeader>
+                              <TableCell kind="number">{formatDecimalQuantity(product.credits)}</TableCell>
+                              {hasCosts && (
+                                <>
+                                  <TableCell kind="number">{formatCurrency(product.gross)}</TableCell>
+                                  <TableCell kind="number" className="text-(--fgColor-success)">-{formatCurrency(product.discount)}</TableCell>
+                                  <TableCell kind="number" className="font-semibold text-(--fgColor-default)">{formatCurrency(product.net)}</TableCell>
+                                </>
+                              )}
+                            </TableRow>
+                          ))}
+                        </TableBody>
+                      </Table>
+                    </TableDetailRow>
+                  )}
+                </React.Fragment>
+              );
+            })}
+          </TableBody>
+        </Table>
       </div>
     </div>
   );

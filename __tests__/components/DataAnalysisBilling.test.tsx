@@ -271,7 +271,7 @@ describe('DataAnalysis billing summary', () => {
     fireEvent.click(within(groupRow!).getByRole('button', { name: 'View details' }));
 
     const consumption = await screen.findByRole('region', { name: 'Daily Consumption (USD)' });
-    const productTable = screen.getByRole('table', { name: 'Spend per product' });
+    const productTable = screen.getByRole('table', { name: 'Spend per Product' });
     expect(consumption.compareDocumentPosition(productTable) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(JSON.parse(within(consumption).getByTestId('daily-consumption-chart').textContent ?? '')).toEqual([
       ...Array.from({ length: 30 }, (_, index) => ({

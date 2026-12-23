@@ -49,6 +49,7 @@ export function OrganizationsOverview() {
         {
           key: 'users',
           header: 'Users',
+          kind: 'number',
           render: (row) => row.users.toLocaleString(),
         },
       ]}
