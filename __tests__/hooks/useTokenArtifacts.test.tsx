@@ -40,11 +40,11 @@ describe('single-month artifacts in analysis context', () => {
     expect(result.current.modelDailyArtifacts).toBe(ingestionResult.outputs.modelDaily);
   });
 
-  it.each([undefined, null])('preserves absent or failed token artifacts: %s', tokens => {
+  it('preserves failed token artifacts', () => {
     const ingestionResult = createResult();
-    ingestionResult.outputs.tokens = tokens;
+    ingestionResult.outputs.tokens = null;
     const { result } = renderHook(() => useAnalysisContext(), { wrapper: wrapper(ingestionResult) });
-    expect(result.current.tokenArtifacts).toBe(tokens);
+    expect(result.current.tokenArtifacts).toBeNull();
     expect(result.current.usageArtifacts.users[0].totalCredits).toBe(3);
   });
 });

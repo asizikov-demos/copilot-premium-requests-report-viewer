@@ -13,7 +13,6 @@ const billingRow: OrganizationBillingGroupRow = {
   gross: 1.2,
   discount: 0.2,
   net: 1,
-  aicGrossAmount: 0.5,
   products: [
     {
       category: 'Copilot',
@@ -37,35 +36,38 @@ describe('BillingGroupTable', () => {
         nameColumnLabel="Organization"
         rows={[billingRow]}
         hasCosts={true}
-        hasAicGross={true}
         detailIdPrefix="organization-details"
-        extraColumns={[{ key: 'users', header: 'Users', render: (row) => row.users.toLocaleString() }]}
+        extraColumns={[{ key: 'users', header: 'Users', kind: 'number', render: (row) => row.users.toLocaleString() }]}
         endColumns={[{ key: 'details', header: 'Details', render: () => <button type="button">View details</button> }]}
       />
     );
 
-    const title = screen.getByRole('heading', { name: 'Organizations' });
-    expect(title).toBeInTheDocument();
-    expect(title.parentElement).toHaveClass('border-b');
-    expect(title.parentElement).not.toHaveClass('bg-(--bgColor-muted)');
-    expect(screen.getByRole('columnheader', { name: 'Organization' })).toBeInTheDocument();
-    expect(screen.getByRole('columnheader', { name: 'Users' })).toBeInTheDocument();
-    expect(screen.getByRole('columnheader', { name: 'Details' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'View details' })).toBeInTheDocument();
-    expect(screen.getAllByRole('columnheader', { name: 'AI Credits Gross' })).toHaveLength(1);
-    expect(screen.getByRole('columnheader', { name: 'Gross' })).toBeInTheDocument();
-    expect(screen.getByRole('columnheader', { name: 'Discount' })).toBeInTheDocument();
-    expect(screen.getByRole('columnheader', { name: 'Net' })).toBeInTheDocument();
+    const table = within(screen.getByRole('table', { name: 'Organizations' }));
+    expect(table.getByRole('columnheader', { name: 'Organization' })).toBeInTheDocument();
+    expect(table.getByRole('columnheader', { name: 'Users' })).toBeInTheDocument();
+    expect(table.getByRole('columnheader', { name: 'Details' })).toBeInTheDocument();
+    expect(table.getByRole('button', { name: 'View details' })).toBeInTheDocument();
+    expect(table.getByRole('columnheader', { name: 'Gross' })).toBeInTheDocument();
+    expect(table.getByRole('columnheader', { name: 'Discount' })).toBeInTheDocument();
+    expect(table.getByRole('columnheader', { name: 'Net' })).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /test-org-one/i }));
+    const group = within(table.getByRole('rowheader', { name: 'test-org-one' })).getByRole('button');
+    expect(group).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(group);
+    expect(group).toHaveAttribute('aria-expanded', 'true');
 
-    const details = document.getElementById('organization-details-0');
-    expect(details).not.toBeNull();
-    const detailsTable = within(details as HTMLElement);
+    const details = table.getByRole('table', { name: 'test-org-one product consumption' });
+    expect(group).toHaveAttribute('aria-controls', 'organization-details-0');
+    expect(document.getElementById('organization-details-0')).toContainElement(details);
+    const detailsTable = within(details);
     expect(detailsTable.getByRole('columnheader', { name: 'Product' })).toBeInTheDocument();
-    expect(detailsTable.getByText('Copilot')).toBeInTheDocument();
-    expect(detailsTable.getByText('$0.50')).toBeInTheDocument();
-    expect(detailsTable.getByText('-$0.20')).toBeInTheDocument();
+    expect(detailsTable.getByRole('rowheader', { name: 'Copilot' })).toBeInTheDocument();
+    expect(detailsTable.getByRole('cell', { name: '$1.20' })).toBeInTheDocument();
+    expect(detailsTable.getByRole('cell', { name: '-$0.20' })).toBeInTheDocument();
+
+    fireEvent.click(group);
+    expect(group).toHaveAttribute('aria-expanded', 'false');
+    expect(table.queryByRole('table', { name: 'test-org-one product consumption' })).not.toBeInTheDocument();
   });
 
   it('omits org-only and commercial cost columns when they are not requested', () => {
@@ -76,14 +78,12 @@ describe('BillingGroupTable', () => {
         nameColumnLabel="Cost Center"
         rows={[billingRow]}
         hasCosts={false}
-        hasAicGross={true}
         detailIdPrefix="cost-center-details"
       />
     );
 
     expect(screen.getByRole('columnheader', { name: 'Cost Center' })).toBeInTheDocument();
     expect(screen.queryByRole('columnheader', { name: 'Users' })).not.toBeInTheDocument();
-    expect(screen.getAllByRole('columnheader', { name: 'AI Credits Gross' })).toHaveLength(1);
     expect(screen.queryByRole('columnheader', { name: 'Gross' })).not.toBeInTheDocument();
     expect(screen.queryByRole('columnheader', { name: 'Discount' })).not.toBeInTheDocument();
     expect(screen.queryByRole('columnheader', { name: 'Net' })).not.toBeInTheDocument();
@@ -97,7 +97,6 @@ describe('BillingGroupTable', () => {
         nameColumnLabel="Cost Center"
         rows={[billingRow]}
         hasCosts={true}
-        hasAicGross={false}
         detailIdPrefix="cost-center-details"
         grossColumnLabel="Gross Amount"
         discountColumnLabel="Included Credits"

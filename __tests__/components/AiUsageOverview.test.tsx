@@ -17,23 +17,21 @@ jest.mock('@/context/AnalysisContext', () => ({
 it('distinguishes accounts sharing a username in the ranked consumers table', () => {
   render(<AiUsageOverview />);
 
-  const table = within(screen.getByRole('table', { name: 'Users ranked by AI Credits consumption' }));
-  const rows = table.getAllByRole('row');
-  expect(rows).toHaveLength(3);
-  expect(rows[1]).toHaveTextContent('test-user-one');
-  expect(within(rows[1]).getByText('ID: test-id-two')).toBeInTheDocument();
-  expect(rows[2]).toHaveTextContent('test-user-one');
-  expect(within(rows[2]).getByText('ID: test-id-one')).toBeInTheDocument();
+  const table = within(screen.getByRole('table', { name: 'Top AI Credit Consumers' }));
+  expect(table.getAllByRole('rowheader')).toEqual([
+    table.getByRole('rowheader', { name: /test-user-one.*ID: test-id-two/ }),
+    table.getByRole('rowheader', { name: /test-user-one.*ID: test-id-one/ }),
+  ]);
 });
 
 it('formats AI Credit quantities in both tables with two decimal places', () => {
   render(<AiUsageOverview />);
 
-  const concentration = within(screen.getByRole('table', { name: 'AI Credits concentration by top user groups' }));
+  const concentration = within(screen.getByRole('table', { name: 'AI Credits Concentration' }));
   const topFive = concentration.getByRole('row', { name: /Top 5 users/ });
-  expect(within(topFive).getByText('1,236.62')).toBeInTheDocument();
+  expect(within(topFive).getByRole('cell', { name: '1,236.62' })).toBeInTheDocument();
 
-  const consumers = within(screen.getByRole('table', { name: 'Users ranked by AI Credits consumption' }));
-  expect(consumers.getByText('1,234.50')).toBeInTheDocument();
-  expect(consumers.getByText('2.12')).toBeInTheDocument();
+  const consumers = within(screen.getByRole('table', { name: 'Top AI Credit Consumers' }));
+  expect(consumers.getByRole('cell', { name: '1,234.50' })).toBeInTheDocument();
+  expect(consumers.getByRole('cell', { name: '2.12' })).toBeInTheDocument();
 });

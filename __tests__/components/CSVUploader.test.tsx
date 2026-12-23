@@ -149,12 +149,11 @@ describe('CSVUploader', () => {
   });
 
   it.each([
-    [null, ['Aggregator detailPages finalize error: Error: Invalid or overflowing detail token total in inputTokens']],
-    [undefined, ['Aggregator detailPages finalize error: Error: Invalid or overflowing detail token total in inputTokens']],
-    [undefined, []],
-  ])('rejects missing detail output %s with warnings %j and permits a new upload', async (details, warnings) => {
+    [['Aggregator detailPages finalize error: Error: Invalid or overflowing detail token total in inputTokens']],
+    [[]],
+  ])('rejects missing detail output with warnings %j and permits a new upload', async (warnings) => {
     const result = createMockIngestionResult([{}, {}]);
-    result.outputs.detailPages = details;
+    result.outputs.detailPages = null;
     result.warnings = warnings;
     mockStreamFile.mockResolvedValueOnce(result);
     render(<CSVUploader onDataLoad={mockOnDataLoad} onError={mockOnError} />);

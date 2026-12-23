@@ -6,6 +6,8 @@ import { PRICING } from '@/constants/pricing';
 import type { TokenCounts } from '@/types/tokens';
 import type { UsageUnitKind } from '@/utils/unitType';
 
+import type { ReportOutputs } from './reportOutputs';
+
 export const UNATTRIBUTED_AI_CREDIT_BUCKET = 'unattributed_ai_credit' as const;
 const UNATTRIBUTED_AI_CREDIT_LABEL = 'Unattributed AI Credits' as const;
 export const UNASSIGNED_BILLING_GROUP = 'Unassigned' as const;
@@ -124,9 +126,9 @@ export interface TokenArtifacts extends TokenBreakdown {
  * Base interface for all aggregators.
  * Each aggregator computes domain-specific metrics during streaming.
  */
-export interface Aggregator<TOutput = unknown> {
-  /** Unique identifier for this aggregator */
-  readonly id: string;
+export interface Aggregator<TOutput = unknown, TId extends string = string> {
+  /** Unique identifier for this aggregator; keys its output in `IngestionResult.outputs`. */
+  readonly id: TId;
   
   /** Optional initialization before first row */
   init?(ctx: AggregatorContext): void;
@@ -141,15 +143,20 @@ export interface Aggregator<TOutput = unknown> {
   finalize(ctx: AggregatorContext): TOutput;
 }
 
+/** Aggregator ID -> finalized output, or `null` when that aggregator's `finalize` threw. */
+export type AggregatorOutputs<A extends Aggregator> = {
+  [Agg in A as Agg['id']]: ReturnType<Agg['finalize']> | null;
+};
+
 /**
  * Configuration options for ingestion pipeline.
  */
-export interface IngestOptions {
+export interface IngestOptions<TOutputs extends object = ReportOutputs> {
   signal?: AbortSignal;
   chunkSize?: number;
   progressResolution?: number;  // rows between progress callbacks
   onProgress?: (progress: IngestionProgress) => void;
-  onComplete: (result: IngestionResult) => void;
+  onComplete: (result: IngestionResult<TOutputs>) => void;
   onError?: (error: string) => void;
 }
 
@@ -159,8 +166,6 @@ export interface IngestOptions {
 export interface IngestionProgress {
   rowsScanned?: number;
   rowsProcessed: number;
-  usersDiscovered?: number;
-  modelsDiscovered?: number;
 }
 
 export type SkippedRowReason =
@@ -174,8 +179,8 @@ export type SkippedRowReason =
 /**
  * Final result after ingestion completes.
  */
-export interface IngestionResult {
-  outputs: Record<string, unknown>;  // aggregator.id -> finalized output
+export interface IngestionResult<TOutputs extends object = ReportOutputs> {
+  outputs: TOutputs;
   rowsProcessed: number;
   durationMs: number;
   warnings: string[];

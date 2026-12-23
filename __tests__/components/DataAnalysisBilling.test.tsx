@@ -117,17 +117,17 @@ describe('DataAnalysis billing summary', () => {
     expect(screen.getByText('Image Generation').closest('tr')).toHaveTextContent('3.75');
 
     fireEvent.click(screen.getAllByRole('button', { name: 'Models' })[0]);
-    const topModels = within(screen.getByRole('table', { name: 'Top AI Credits models' }));
+    const topModels = within(screen.getByRole('table', { name: 'Top AI Credits Models' }));
     expect(topModels.getByRole('row', { name: /gpt-image-2\.5-flare 2\.50 \$0\.50/ })).toBeInTheDocument();
     expect(topModels.getByRole('row', { name: /Image Generation: test-model-one 1\.25 —/ })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Dec 11, 2026' }));
     const skuRow = within(screen.getByRole('table', { name: 'Dec 11, 2026 model consumption' }))
       .getByRole('row', { name: /Image Generation: test-model-one/ });
-    expect(within(skuRow).getAllByRole('cell').slice(1).map(cell => cell.textContent))
+    expect(within(skuRow).getAllByRole('cell').map(cell => cell.textContent))
       .toEqual(['1.25', '—', '—', '—', '—']);
 
     fireEvent.click(screen.getAllByRole('button', { name: 'AI Usage' })[0]);
-    expect(within(screen.getByRole('table', { name: 'Users ranked by AI Credits consumption' }))
+    expect(within(screen.getByRole('table', { name: 'Top AI Credit Consumers' }))
       .getByRole('row', { name: /test-user-one 5\.75/ })).toBeInTheDocument();
     const powerRow = within(screen.getByRole('table', { name: 'AI Credits user group heatmap' }))
       .getByRole('row', { name: /^Power/ });
@@ -164,7 +164,7 @@ describe('DataAnalysis billing summary', () => {
     ]);
 
     fireEvent.click(screen.getAllByRole('button', { name: 'Models' })[0]);
-    const models = within(screen.getByRole('table', { name: 'Top AI Credits models' }));
+    const models = within(screen.getByRole('table', { name: 'Top AI Credits Models' }));
     expect(models.getByRole('row', { name: /GPT Image 2\.5 Flare 3\.00 —/ })).toBeInTheDocument();
     const daily = screen.getByRole('table', { name: 'Daily consumption' });
     const costs = (day: string) => within(within(daily).getByRole('row', { name: new RegExp(day) }))
@@ -198,14 +198,14 @@ describe('DataAnalysis billing summary', () => {
     expect(within(screen.getByRole('table', { name: 'Users and apps' })).getByRole('row', { name: /GitHub App: test-app-one.*\$0\.37/ })).toBeInTheDocument();
 
     fireEvent.click(screen.getAllByRole('button', { name: 'Models' })[0]);
-    const models = within(screen.getByRole('table', { name: 'GitHub App usage by model' }));
+    const models = within(screen.getByRole('table', { name: 'GitHub App Usage by Model' }));
     expect(models.getByRole('row', { name: 'test-app-one Coding Agent model 4.00 $0.37' })).toBeInTheDocument();
     expect(models.getByRole('row', { name: 'test-app-two Coding Agent model 3.00 —' })).toBeInTheDocument();
 
     fireEvent.click(screen.getAllByRole('button', { name: 'AI Usage' })[0]);
-    const ranked = within(screen.getByRole('table', { name: 'Users and apps ranked by AI Credits consumption' }));
-    expect(ranked.getByText('GitHub App: test-app-one')).toBeInTheDocument();
-    expect(within(screen.getByRole('table', { name: 'AI Credits concentration by top user groups' }))
+    const ranked = within(screen.getByRole('table', { name: 'Top AI Credit Consumers' }));
+    expect(ranked.getByRole('rowheader', { name: 'GitHub App: test-app-one' })).toBeInTheDocument();
+    expect(within(screen.getByRole('table', { name: 'AI Credits Concentration' }))
       .getByRole('row', { name: 'Top user 1 22.2% 2.00' })).toBeInTheDocument();
   });
 
@@ -230,8 +230,8 @@ describe('DataAnalysis billing summary', () => {
     expect(screen.getByText(`Total: ${formattedQuantity} AI Credits`)).toBeInTheDocument();
 
     fireEvent.click(screen.getAllByRole('button', { name: 'Models' })[0]);
-    const topModels = within(screen.getByRole('table', { name: 'Top AI Credits models' }));
-    expect(topModels.getByText(formattedQuantity)).toBeInTheDocument();
+    const topModels = within(screen.getByRole('table', { name: 'Top AI Credits Models' }));
+    expect(topModels.getByRole('cell', { name: formattedQuantity })).toBeInTheDocument();
   });
 
   it('renders model totals, row counts, and navigation from aggregates without retained rows', () => {
@@ -240,14 +240,12 @@ describe('DataAnalysis billing summary', () => {
     expect(screen.getByRole('region', { name: 'Report information' })).toHaveTextContent('Total rows: 3');
     expect(screen.getAllByRole('button', { name: 'Organizations' }).length).toBeGreaterThan(0);
     expect(screen.getAllByRole('button', { name: 'Cost Centers' }).length).toBeGreaterThan(0);
-    const card = screen.getByRole('heading', { name: 'Model Details' }).closest('[class*="bg-(--bgColor-default)"]');
-    expect(card).not.toBeNull();
-    const models = within(within(card as HTMLElement).getByRole('table'));
-    expect(models.getByText('Claude Opus 4.6')).toBeInTheDocument();
+    const models = within(screen.getByRole('table', { name: 'Model Details' }));
+    expect(models.getByRole('rowheader', { name: 'Claude Opus 4.6' })).toBeInTheDocument();
     expect(models.getByText('24.00')).toBeInTheDocument();
     fireEvent.click(screen.getAllByRole('button', { name: 'Models' })[0]);
-    const topModels = within(screen.getByRole('table', { name: 'Top AI Credits models' }));
-    expect(topModels.getByText('Claude Opus 4.6')).toBeInTheDocument();
+    const topModels = within(screen.getByRole('table', { name: 'Top AI Credits Models' }));
+    expect(topModels.getByRole('rowheader', { name: 'Claude Opus 4.6' })).toBeInTheDocument();
     expect(topModels.getByText('24.00')).toBeInTheDocument();
     expect(screen.getByRole('table', { name: 'Daily consumption' })).toBeInTheDocument();
   });
@@ -346,7 +344,7 @@ describe('DataAnalysis billing summary', () => {
     fireEvent.click(within(groupRow!).getByRole('button', { name: 'View details' }));
 
     const consumption = await screen.findByRole('region', { name: 'Daily Consumption (USD)' });
-    const productTable = screen.getByRole('table', { name: 'Spend per product' });
+    const productTable = screen.getByRole('table', { name: 'Spend per Product' });
     expect(consumption.compareDocumentPosition(productTable) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(JSON.parse(within(consumption).getByTestId('daily-consumption-chart').textContent ?? '')).toEqual([
       ...Array.from({ length: 30 }, (_, index) => ({
@@ -681,7 +679,7 @@ describe('DataAnalysis billing summary', () => {
 
     fireEvent.click(screen.getAllByRole('button', { name: 'Models' })[0]);
 
-    const topModelsTable = await screen.findByRole('table', { name: 'Top AI Credits models' });
+    const topModelsTable = await screen.findByRole('table', { name: 'Top AI Credits Models' });
     const rows = within(topModelsTable).getAllByRole('row');
 
     expect(screen.getByText(/Top 3 models drive/)).toHaveTextContent('Top 3 models drive 76.4% of total AI Credits consumption.');
@@ -805,26 +803,18 @@ describe('DataAnalysis billing summary', () => {
       expect(screen.queryByRole('button', { name: 'Cost Optimization' })).not.toBeInTheDocument();
     });
 
-    const productHeader = screen.getByRole('columnheader', { name: 'Product' });
-    const productTable = productHeader.closest('table');
-    expect(productTable).not.toBeNull();
-    expect(within(productTable!).getByRole('columnheader', { name: 'AI Credits' })).toBeInTheDocument();
-    expect(within(productTable!).queryByRole('columnheader', { name: 'Requests' })).not.toBeInTheDocument();
-    expect(within(productTable!).queryByRole('columnheader', { name: 'AI Credits Gross' })).not.toBeInTheDocument();
+    const productTable = within(screen.getByRole('table', { name: 'Cost per Product' }));
+    expect(productTable.getByRole('columnheader', { name: 'AI Credits' })).toBeInTheDocument();
+    expect(productTable.queryByRole('columnheader', { name: 'Requests' })).not.toBeInTheDocument();
+    expect(productTable.queryByRole('columnheader', { name: 'AI Credits Gross' })).not.toBeInTheDocument();
 
-    const autoModeSavingsHeading = screen.getByRole('heading', { name: 'Auto Mode Savings' });
-    const autoModeSavingsCard = autoModeSavingsHeading.closest('[class*="bg-(--bgColor-default)"]');
-    expect(autoModeSavingsCard).not.toBeNull();
-    const autoModeSavingsTable = within(autoModeSavingsCard as HTMLElement).getByRole('table');
+    const autoModeSavingsTable = screen.getByRole('table', { name: 'Auto Mode Savings' });
     expect(within(autoModeSavingsTable).getByRole('columnheader', { name: 'AI Credits' })).toBeInTheDocument();
     expect(within(autoModeSavingsTable).queryByRole('columnheader', { name: 'Requests' })).not.toBeInTheDocument();
     expect(within(autoModeSavingsTable).getAllByText('42.50').length).toBeGreaterThan(0);
     expect(within(autoModeSavingsTable).queryByText('45.50')).not.toBeInTheDocument();
 
-    const modelDetailsHeading = screen.getByRole('heading', { name: 'Model Details' });
-    const modelDetailsCard = modelDetailsHeading.closest('[class*="bg-(--bgColor-default)"]');
-    expect(modelDetailsCard).not.toBeNull();
-    const modelDetailsTable = within(modelDetailsCard as HTMLElement).getByRole('table');
+    const modelDetailsTable = screen.getByRole('table', { name: 'Model Details' });
     expect(within(modelDetailsTable).getByRole('columnheader', { name: 'AI Credits' })).toBeInTheDocument();
     expect(within(modelDetailsTable).getByRole('columnheader', { name: 'Gross Amount' })).toBeInTheDocument();
     expect(within(modelDetailsTable).getByRole('columnheader', { name: 'Included Credits' })).toBeInTheDocument();
@@ -836,7 +826,7 @@ describe('DataAnalysis billing summary', () => {
     expect(within(modelDetailsTable).queryByText('45.50')).not.toBeInTheDocument();
   });
 
-  it('paginates Model Details in 20-row pages on the overview', () => {
+  it('paginates Model Details and keeps the page when returning to the overview', () => {
     const modelRows = Array.from({ length: 21 }, (_, index) => (
       makeBillingRow({
         model: `test-model-${index.toString().padStart(2, '0')}`,
@@ -845,21 +835,27 @@ describe('DataAnalysis billing summary', () => {
     ));
     render(<DataAnalysis ingestionResult={createIngestionResultFromRawRows(modelRows)} filename="models.csv" onReset={jest.fn()} />);
 
-    const modelDetailsHeading = screen.getByRole('heading', { name: 'Model Details' });
-    const modelDetailsCard = modelDetailsHeading.closest('[class*="bg-(--bgColor-default)"]');
-    expect(modelDetailsCard).not.toBeNull();
-    const modelDetailsTable = within(modelDetailsCard as HTMLElement).getByRole('table');
+    const modelDetailsTable = screen.getByRole('table', { name: 'Model Details' });
+    const pagination = within(screen.getByRole('navigation', { name: 'Model details pagination' }));
 
     expect(within(modelDetailsTable).getAllByRole('row')).toHaveLength(21);
     expect(within(modelDetailsTable).getByText('test-model-00')).toBeInTheDocument();
     expect(within(modelDetailsTable).queryByText('test-model-20')).not.toBeInTheDocument();
 
-    fireEvent.click(within(modelDetailsCard as HTMLElement).getByRole('button', { name: 'Page 2' }));
+    fireEvent.click(pagination.getByRole('button', { name: 'Page 2' }));
 
     expect(within(modelDetailsTable).getAllByRole('row')).toHaveLength(2);
     expect(within(modelDetailsTable).getByText('test-model-20')).toBeInTheDocument();
     expect(within(modelDetailsTable).queryByText('test-model-00')).not.toBeInTheDocument();
-    expect(within(modelDetailsCard as HTMLElement).getByText('21–21 of 21')).toBeInTheDocument();
+    expect(screen.getByText('21–21 of 21')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Models' }));
+    expect(screen.queryByRole('table', { name: 'Model Details' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Overview' }));
+
+    const reopenedTable = within(screen.getByRole('table', { name: 'Model Details' }));
+    expect(reopenedTable.getByRole('rowheader', { name: 'test-model-20' })).toBeInTheDocument();
+    expect(reopenedTable.queryByRole('rowheader', { name: 'test-model-00' })).not.toBeInTheDocument();
   });
 
   it('renders AI-credit model trends while rejecting request-unit rows', async () => {

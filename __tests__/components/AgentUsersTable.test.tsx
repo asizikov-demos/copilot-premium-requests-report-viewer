@@ -18,11 +18,12 @@ describe('AgentUsersTable', () => {
         tableTitle="Agent Users"
         rows={[row('test-user-one', 4.25)]}
         showCosts={false}
-        quantityColumnLabel="AI Credits"
         costLabels={getBillingCostLabels()}
       />
     );
+    expect(screen.getByRole('table', { name: 'Agent Users' })).toBeInTheDocument();
     expect(screen.getByRole('columnheader', { name: 'AI Credits' })).toBeInTheDocument();
+    expect(screen.getByRole('rowheader', { name: 'test-user-one' })).toBeInTheDocument();
     expect(screen.queryByRole('columnheader', { name: 'Gross Amount' })).not.toBeInTheDocument();
     expect(within(screen.getByText('test-user-one').closest('tr')!).getByText('4.25')).toBeInTheDocument();
   });
@@ -33,7 +34,6 @@ describe('AgentUsersTable', () => {
         tableTitle="Code Review Users"
         rows={[{ ...row('test-user-one', 12.34), gross: .1234, included: .1, additional: .0234 }]}
         showCosts
-        quantityColumnLabel="AI Credits"
         costLabels={getBillingCostLabels()}
       />
     );
@@ -51,7 +51,6 @@ describe('AgentUsersTable', () => {
         tableTitle="Agent Users"
         rows={rows}
         showCosts={false}
-        quantityColumnLabel="AI Credits"
         costLabels={getBillingCostLabels()}
       />
     );

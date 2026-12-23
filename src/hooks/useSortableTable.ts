@@ -15,10 +15,17 @@ interface UseSortableTableParams<Row, ColumnKey extends string> {
   stable?: boolean; // default true
 }
 
+/** Sort state of one column, as `TableHeader` expects it. `null` means the column is not sorted. */
+export interface ColumnSort {
+  direction: SortDirection | null;
+  onSort: () => void;
+}
+
 interface UseSortableTableResult<Row, ColumnKey extends string> extends SortState<ColumnKey> {
   sortedData: Row[];
   handleSort: (column: ColumnKey) => void;
   isSorted: (column: ColumnKey) => boolean;
+  getColumnSort: (column: ColumnKey) => ColumnSort;
 }
 
 /**
@@ -54,6 +61,11 @@ export function useSortableTable<Row, ColumnKey extends string>(params: UseSorta
 
   const isSorted = useCallback((column: ColumnKey) => sortBy === column, [sortBy]);
 
+  const getColumnSort = useCallback((column: ColumnKey): ColumnSort => ({
+    direction: sortBy === column ? sortDirection : null,
+    onSort: () => handleSort(column),
+  }), [sortBy, sortDirection, handleSort]);
+
   const sortedData = useMemo(() => {
     if (!sortBy) return data;
     const withIndex = data.map((row, index) => ({ row, index }));
@@ -87,5 +99,5 @@ export function useSortableTable<Row, ColumnKey extends string>(params: UseSorta
     return withIndex.map(w => w.row);
   }, [data, sortBy, sortDirection, getSortableValue, stable]);
 
-  return { sortedData, sortBy, sortDirection, handleSort, isSorted };
+  return { sortedData, sortBy, sortDirection, handleSort, isSorted, getColumnSort };
 }

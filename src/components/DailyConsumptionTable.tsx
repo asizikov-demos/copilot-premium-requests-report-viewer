@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useId, useMemo, useState } from 'react';
 import { ChevronRightIcon } from '@primer/octicons-react';
 
 import { buildDailyConsumptionRows, type DailyConsumptionRow } from '@/utils/dailyConsumption';
@@ -8,6 +8,8 @@ import type { ModelDailyArtifacts } from '@/utils/ingestion/ModelDailyAggregator
 import { formatCurrency, formatDecimalQuantity, formatUtcDateLabel } from '@/utils/formatters';
 import type { DailyModelUsageDatum } from '@/utils/ingestion/analytics';
 import { isImageGenerationUsage } from '@/utils/productClassification';
+
+import { Table, TableBody, TableCell, TableDetailRow, TableHead, TableHeader, TableRow, TableRowHeader } from './primitives/Table';
 
 interface DailyConsumptionTableProps {
   data: DailyModelUsageDatum[];
@@ -30,22 +32,22 @@ function UsageCells({ row, showTotal, emphasized = false }: {
   return (
     <>
       {showTotal && (
-        <td className="px-5 py-3.5 text-right text-sm font-mono tabular-nums text-(--fgColor-default)">
+        <TableCell kind="number" className="text-(--fgColor-default)">
           {formatDecimalQuantity(row.consumption)}
-        </td>
+        </TableCell>
       )}
-      <td className={`px-5 py-3.5 text-right text-sm font-mono tabular-nums ${emphasized ? 'font-semibold text-(--fgColor-default)' : 'text-(--fgColor-muted)'}`}>
+      <TableCell kind="number" className={emphasized ? 'font-semibold text-(--fgColor-default)' : undefined}>
         {row.includedCredits === undefined ? '—' : formatDecimalQuantity(row.includedCredits)}
-      </td>
-      <td className="px-5 py-3.5 text-right text-sm font-mono tabular-nums text-(--fgColor-muted)">
+      </TableCell>
+      <TableCell kind="number">
         {row.additionalCredits === undefined ? '—' : formatDecimalQuantity(row.additionalCredits)}
-      </td>
-      <td className="px-5 py-3.5 text-right text-sm font-mono tabular-nums text-(--fgColor-muted)">
+      </TableCell>
+      <TableCell kind="number">
         {row.grossAmount === undefined ? '—' : formatCurrency(row.grossAmount)}
-      </td>
-      <td className={`px-5 py-3.5 text-right text-sm font-mono tabular-nums ${(row.additionalUsage ?? 0) > 0 ? 'font-medium text-(--fgColor-danger)' : emphasized ? 'font-semibold text-(--fgColor-default)' : 'text-(--fgColor-muted)'}`}>
+      </TableCell>
+      <TableCell kind="number" className={(row.additionalUsage ?? 0) > 0 ? 'font-medium text-(--fgColor-danger)' : emphasized ? 'font-semibold text-(--fgColor-default)' : undefined}>
         {row.additionalUsage === undefined ? '—' : formatCurrency(row.additionalUsage)}
-      </td>
+      </TableCell>
     </>
   );
 }
@@ -56,16 +58,13 @@ export function DailyConsumptionTable({
   commercialByDay,
 }: DailyConsumptionTableProps) {
   const [expandedDate, setExpandedDate] = useState<string | null>(null);
+  const id = useId();
   const rows = useMemo(
     () => buildDailyConsumptionRows(data, models, commercialByDay),
     [data, models, commercialByDay]
   );
   const showTotal = models.some(model => isImageGenerationUsage(model));
-  const totalHeader = showTotal && (
-    <th scope="col" className="whitespace-nowrap px-5 py-3 text-right text-xs font-semibold uppercase tracking-wider text-(--fgColor-muted)">
-      Total AI Credits
-    </th>
-  );
+  const totalHeader = showTotal && <TableHeader kind="number">Total AI Credits</TableHeader>;
   const columnCount = showTotal ? 6 : 5;
 
   return (
@@ -77,88 +76,69 @@ export function DailyConsumptionTable({
           {showTotal && ' For image generation, the report gives total credits, not an included/additional credit split.'}
         </p>
       </div>
-      <div className="overflow-x-auto">
-        <table className="min-w-full" aria-label="Daily consumption">
-          <thead>
-            <tr className="border-b border-(--borderColor-default) bg-(--bgColor-muted)">
-              <th className="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wider text-(--fgColor-muted)">
-                Date
-              </th>
-              {totalHeader}
-                <>
-                  <th className="whitespace-nowrap px-5 py-3 text-right text-xs font-semibold uppercase tracking-wider text-(--fgColor-muted)">
-                    Included credits
-                  </th>
-                  <th className="whitespace-nowrap px-5 py-3 text-right text-xs font-semibold uppercase tracking-wider text-(--fgColor-muted)">
-                    Additional credits
-                  </th>
-                  <th className="whitespace-nowrap px-5 py-3 text-right text-xs font-semibold uppercase tracking-wider text-(--fgColor-muted)">
-                    Gross amount
-                  </th>
-                  <th className="whitespace-nowrap px-5 py-3 text-right text-xs font-semibold uppercase tracking-wider text-(--fgColor-muted)">
-                    Additional usage
-                  </th>
-                </>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-(--borderColor-default)">
-            {rows.map((row, index) => {
-              const isExpanded = expandedDate === row.date;
-              const detailsId = `daily-consumption-details-${index}`;
+      <Table aria-label="Daily consumption">
+        <TableHead>
+          <TableRow>
+            <TableHeader>Date</TableHeader>
+            {totalHeader}
+            <TableHeader kind="number">Included credits</TableHeader>
+            <TableHeader kind="number">Additional credits</TableHeader>
+            <TableHeader kind="number">Gross amount</TableHeader>
+            <TableHeader kind="number">Additional usage</TableHeader>
+          </TableRow>
+        </TableHead>
+        <TableBody>
+          {rows.map((row) => {
+            const isExpanded = expandedDate === row.date;
+            const detailsId = `${id}-${row.date}`;
+            const dateLabel = formatUtcDateLabel(row.date);
 
-              return (
-                <React.Fragment key={row.date}>
-                  <tr className="transition-colors duration-150 hover:bg-(--bgColor-muted)">
-                    <td className="px-5 py-3.5 text-sm font-medium text-(--fgColor-default)">
-                      <button
-                        type="button"
-                        className="flex w-full items-center gap-3 text-left"
-                        aria-expanded={isExpanded}
-                        aria-controls={detailsId}
-                        onClick={() => setExpandedDate(isExpanded ? null : row.date)}
-                      >
-                        <ChevronIcon expanded={isExpanded} />
-                        {formatUtcDateLabel(row.date)}
-                      </button>
-                    </td>
-                    <UsageCells row={row} showTotal={showTotal} emphasized />
-                  </tr>
-                  {isExpanded && (
-                    <tr>
-                      <td id={detailsId} colSpan={columnCount} className="p-0">
-                        <table className="min-w-full bg-(--bgColor-muted)" aria-label={`${formatUtcDateLabel(row.date)} model consumption`}>
-                          <thead>
-                            <tr className="border-y border-(--borderColor-default)">
-                              <th className="px-12 py-2.5 text-left text-xs font-semibold uppercase tracking-wider text-(--fgColor-muted)">
-                                Model
-                              </th>
-                              {totalHeader}
-                                <>
-                                  <th className="whitespace-nowrap px-5 py-2.5 text-right text-xs font-semibold uppercase tracking-wider text-(--fgColor-muted)">Included credits</th>
-                                  <th className="whitespace-nowrap px-5 py-2.5 text-right text-xs font-semibold uppercase tracking-wider text-(--fgColor-muted)">Additional credits</th>
-                                  <th className="whitespace-nowrap px-5 py-2.5 text-right text-xs font-semibold uppercase tracking-wider text-(--fgColor-muted)">Gross amount</th>
-                                  <th className="whitespace-nowrap px-5 py-2.5 text-right text-xs font-semibold uppercase tracking-wider text-(--fgColor-muted)">Additional usage</th>
-                                </>
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-(--borderColor-default)">
-                            {row.models.map((model) => (
-                              <tr key={model.model}>
-                                <td className="px-12 py-3 text-sm font-medium text-(--fgColor-default)">{model.model}</td>
-                                <UsageCells row={model} showTotal={showTotal} />
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </td>
-                    </tr>
-                  )}
-                </React.Fragment>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+            return (
+              <React.Fragment key={row.date}>
+                <TableRow>
+                  <TableRowHeader>
+                    <button
+                      type="button"
+                      className="flex w-full items-center gap-3 text-left"
+                      aria-expanded={isExpanded}
+                      aria-controls={detailsId}
+                      onClick={() => setExpandedDate(isExpanded ? null : row.date)}
+                    >
+                      <ChevronIcon expanded={isExpanded} />
+                      {dateLabel}
+                    </button>
+                  </TableRowHeader>
+                  <UsageCells row={row} showTotal={showTotal} emphasized />
+                </TableRow>
+                {isExpanded && (
+                  <TableDetailRow columnCount={columnCount} id={detailsId}>
+                    <Table density="compact" aria-label={`${dateLabel} model consumption`}>
+                      <TableHead>
+                        <TableRow>
+                          <TableHeader><span className="ml-7">Model</span></TableHeader>
+                          {totalHeader}
+                          <TableHeader kind="number">Included credits</TableHeader>
+                          <TableHeader kind="number">Additional credits</TableHeader>
+                          <TableHeader kind="number">Gross amount</TableHeader>
+                          <TableHeader kind="number">Additional usage</TableHeader>
+                        </TableRow>
+                      </TableHead>
+                      <TableBody>
+                        {row.models.map((model) => (
+                          <TableRow key={model.model}>
+                            <TableRowHeader><span className="ml-7">{model.model}</span></TableRowHeader>
+                            <UsageCells row={model} showTotal={showTotal} />
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </TableDetailRow>
+                )}
+              </React.Fragment>
+            );
+          })}
+        </TableBody>
+      </Table>
     </div>
   );
 }

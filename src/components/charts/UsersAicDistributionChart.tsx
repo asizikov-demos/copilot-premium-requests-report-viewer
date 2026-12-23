@@ -2,6 +2,8 @@
 
 import { useMemo } from 'react';
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableRowHeader } from '@/components/primitives/Table';
+import { bgColor, dataVizColor } from '@/constants/primerTokens';
 import type { BillingUserTotals } from '@/utils/ingestion';
 import { buildUserAicDistribution } from '@/utils/analytics/userAicDistribution';
 import type { UserAicGroup, UserAicGroupKey } from '@/utils/analytics/userAicDistribution';
@@ -39,18 +41,18 @@ const GROUP_STYLES: Record<UserAicGroupKey, GroupStyle> = {
   },
 };
 
-function getHeatmapCellClass(value: number | undefined, maxValue: number): string {
-  if (value === undefined || value === 0 || maxValue === 0) return 'bg-(--bgColor-muted)';
+function getHeatmapCellColor(value: number | undefined, maxValue: number): string {
+  if (value === undefined || value === 0 || maxValue === 0) return bgColor.muted;
 
   const intensity = value / maxValue;
 
-  if (intensity >= 0.8) return 'bg-(--data-blue-color-emphasis)';
-  if (intensity >= 0.6) return 'bg-(--data-blue-color-emphasis)/75';
-  if (intensity >= 0.4) return 'bg-(--data-blue-color-emphasis)/55';
-  if (intensity >= 0.2) return 'bg-(--data-blue-color-emphasis)/35';
-  if (intensity >= 0.05) return 'bg-(--data-blue-color-emphasis)/20';
+  if (intensity >= 0.8) return dataVizColor('blue');
+  if (intensity >= 0.6) return `color-mix(in oklab, ${dataVizColor('blue')} 75%, transparent)`;
+  if (intensity >= 0.4) return `color-mix(in oklab, ${dataVizColor('blue')} 55%, transparent)`;
+  if (intensity >= 0.2) return `color-mix(in oklab, ${dataVizColor('blue')} 35%, transparent)`;
+  if (intensity >= 0.05) return `color-mix(in oklab, ${dataVizColor('blue')} 20%, transparent)`;
 
-  return 'bg-(--data-blue-color-muted)';
+  return dataVizColor('blue', 'muted');
 }
 
 function DistributionBar({
@@ -129,60 +131,58 @@ export function UsersAicDistributionChart({ users }: UsersAicDistributionChartPr
         </div>
       </div>
 
-      <div className="overflow-auto border border-(--borderColor-default) rounded-md">
-        <table className="min-w-full" aria-label="AI Credits user group heatmap">
-          <thead>
-            <tr className="border-b border-(--borderColor-default)">
-              <th className="px-5 py-3 text-left text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">
-                Group
-              </th>
-              <th className="px-5 py-3 text-right text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">
-                Users
-              </th>
-              <th className="px-5 py-3 text-right text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">
-                User share
-              </th>
-              <th className="px-5 py-3 text-right text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">
-                Avg gross cost
-              </th>
-              <th className="px-5 py-3 text-right text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">
-                Gross cost
-              </th>
-              <th className="px-5 py-3 text-right text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">
-                Gross share
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-(--borderColor-default)">
-            {distribution.groups.map((group) => (
-              <tr key={group.key} className="hover:bg-(--bgColor-muted) transition-colors">
-                <td className="px-5 py-3 whitespace-nowrap text-sm font-medium text-(--fgColor-default)">
-                  <span className="inline-flex items-center gap-2">
-                    <span className={`w-2.5 h-2.5 rounded-full ${GROUP_STYLES[group.key].dotClassName}`} aria-hidden="true" />
-                    {group.label}
-                  </span>
-                  <p className="mt-0.5 text-xs font-normal text-(--fgColor-muted)">{group.description}</p>
-                </td>
-                <td className={`px-5 py-3 whitespace-nowrap text-sm font-mono tabular-nums text-right ${getHeatmapCellClass(group.users, maxUsers)}`}>
-                  <span className="rounded-sm bg-(--bgColor-default) px-1 text-(--fgColor-default)">{group.users.toLocaleString()}</span>
-                </td>
-                <td className={`px-5 py-3 whitespace-nowrap text-sm font-mono tabular-nums text-right ${getHeatmapCellClass(group.shareOfUsers, maxUserShare)}`}>
-                  <span className="rounded-sm bg-(--bgColor-default) px-1 text-(--fgColor-default)">{formatPercentageOneDecimal(group.shareOfUsers)}</span>
-                </td>
-                <td className={`px-5 py-3 whitespace-nowrap text-sm font-mono tabular-nums text-right ${getHeatmapCellClass(group.averageGrossCost, maxAverageGrossCost)}`}>
-                  <span className="rounded-sm bg-(--bgColor-default) px-1 text-(--fgColor-default)">{group.averageGrossCost === undefined ? '—' : formatCurrency(group.averageGrossCost)}</span>
-                </td>
-                <td className={`px-5 py-3 whitespace-nowrap text-sm font-mono tabular-nums font-semibold text-right ${getHeatmapCellClass(group.totalGrossCost, maxTotalGrossCost)}`}>
-                  <span className="rounded-sm bg-(--bgColor-default) px-1 text-(--fgColor-default)">{group.totalGrossCost === undefined ? '—' : formatCurrency(group.totalGrossCost)}</span>
-                </td>
-                <td className={`px-5 py-3 whitespace-nowrap text-sm font-mono tabular-nums text-right ${getHeatmapCellClass(group.shareOfGrossCost, maxGrossCostShare)}`}>
-                  <span className="rounded-sm bg-(--bgColor-default) px-1 text-(--fgColor-default)">{group.shareOfGrossCost === undefined ? '—' : formatPercentageOneDecimal(group.shareOfGrossCost)}</span>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <Table aria-label="AI Credits user group heatmap" className="border border-(--borderColor-default) rounded-md">
+        <TableHead>
+          <TableRow>
+            <TableHeader>
+              Group
+            </TableHeader>
+            <TableHeader kind="number">
+              Users
+            </TableHeader>
+            <TableHeader kind="number">
+              User share
+            </TableHeader>
+            <TableHeader kind="number">
+              Avg gross cost
+            </TableHeader>
+            <TableHeader kind="number">
+              Gross cost
+            </TableHeader>
+            <TableHeader kind="number">
+              Gross share
+            </TableHeader>
+          </TableRow>
+        </TableHead>
+        <TableBody>
+          {distribution.groups.map((group) => (
+            <TableRow key={group.key}>
+              <TableRowHeader>
+                <span className="inline-flex items-center gap-2">
+                  <span className={`w-2.5 h-2.5 rounded-full ${GROUP_STYLES[group.key].dotClassName}`} aria-hidden="true" />
+                  {group.label}
+                </span>
+                <p className="mt-0.5 text-xs font-normal text-(--fgColor-muted)">{group.description}</p>
+              </TableRowHeader>
+              <TableCell kind="number" style={{ backgroundColor: getHeatmapCellColor(group.users, maxUsers) }}>
+                <span className="rounded-sm bg-(--bgColor-default) px-1 text-(--fgColor-default)">{group.users.toLocaleString()}</span>
+              </TableCell>
+              <TableCell kind="number" style={{ backgroundColor: getHeatmapCellColor(group.shareOfUsers, maxUserShare) }}>
+                <span className="rounded-sm bg-(--bgColor-default) px-1 text-(--fgColor-default)">{formatPercentageOneDecimal(group.shareOfUsers)}</span>
+              </TableCell>
+              <TableCell kind="number" style={{ backgroundColor: getHeatmapCellColor(group.averageGrossCost, maxAverageGrossCost) }}>
+                <span className="rounded-sm bg-(--bgColor-default) px-1 text-(--fgColor-default)">{group.averageGrossCost === undefined ? '—' : formatCurrency(group.averageGrossCost)}</span>
+              </TableCell>
+              <TableCell kind="number" className="font-semibold" style={{ backgroundColor: getHeatmapCellColor(group.totalGrossCost, maxTotalGrossCost) }}>
+                <span className="rounded-sm bg-(--bgColor-default) px-1 text-(--fgColor-default)">{group.totalGrossCost === undefined ? '—' : formatCurrency(group.totalGrossCost)}</span>
+              </TableCell>
+              <TableCell kind="number" style={{ backgroundColor: getHeatmapCellColor(group.shareOfGrossCost, maxGrossCostShare) }}>
+                <span className="rounded-sm bg-(--bgColor-default) px-1 text-(--fgColor-default)">{group.shareOfGrossCost === undefined ? '—' : formatPercentageOneDecimal(group.shareOfGrossCost)}</span>
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
     </div>
   );
 }

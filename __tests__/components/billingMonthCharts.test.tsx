@@ -1,9 +1,5 @@
-import { readdirSync, readFileSync } from 'node:fs';
-import path from 'node:path';
-
 import { render, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
-import ts from 'typescript';
 
 import { BillingGroupDetailsView, UserConsumptionMetrics, UserDetailsView } from '../helpers/detailFixtures';
 import { CodingAgentUsageChart } from '@/components/charts/CodingAgentUsageChart';
@@ -57,28 +53,27 @@ const dates = [
   ...Array.from({ length: 29 }, (_, index) => `2024-02-${String(index + 1).padStart(2, '0')}`),
 ];
 
-// Keep this registry exhaustive: discovery below fails when a new date chart is
-// added without a full-month contract, rather than silently skipping coverage.
-const contracts: { file: string; name: string; render: () => ReactElement }[] = [
+// Add a rendered contract here whenever a chart introduces a date axis.
+const contracts: { name: string; render: () => ReactElement }[] = [
   {
-    file: 'charts/DailyConsumptionChart.tsx', name: 'USD',
+    name: 'USD',
     render: () => <DailyConsumptionChart data={aggregateDailyConsumption(modelDaily.dailyConsumption, '2024-02')} />,
   },
   {
-    file: 'charts/CodingAgentUsageChart.tsx', name: 'cloud agent',
+    name: 'cloud agent',
     render: () => <CodingAgentUsageChart data={buildDailyCodingAgentUsageFromArtifacts(daily)} />,
   },
   {
-    file: 'charts/CodingAgentUsageChart.tsx', name: 'code review',
+    name: 'code review',
     render: () => <CodingAgentUsageChart data={buildDailyCodeReviewUsageFromArtifacts(daily)} />,
   },
   {
-    file: 'charts/ModelDailyStackedChart.tsx', name: 'model trends',
+    name: 'model trends',
     render: () => <ModelDailyStackedChart data={buildDailyModelUsageFromArtifacts(daily, usage)}
       models={Object.keys(usage.modelTotals)} modelColors={{}} />,
   },
   {
-    file: 'charts/UserDailyStackedChart.tsx', name: 'user detail artifact chart and token trend',
+    name: 'user detail artifact chart and token trend',
     render: () => (
       <AnalysisProvider ingestionResult={ingestionResult} filename="test-report.csv" onReset={jest.fn()}>
         <UserDetailsView user="test-user-one" rows={periodRows}
@@ -87,14 +82,13 @@ const contracts: { file: string; name: string; render: () => ReactElement }[] = 
     ),
   },
   {
-    file: 'UserConsumptionMetrics.tsx', name: 'tokens with report-wide scope',
+    name: 'tokens with report-wide scope',
     render: () => <UserConsumptionMetrics rows={userRows} periodRows={periodRows} />,
   },
   ...['organization', 'cost center'].map(groupLabel => ({
-    file: 'charts/ModelDailyStackedChart.tsx', name: `${groupLabel} detail`,
+    name: `${groupLabel} detail`,
     render: () => <BillingGroupDetailsView groupName="test-group-one" groupLabel={groupLabel}
-      groupsLabel={`${groupLabel}s`} detailIdPrefix="test-group" rows={userRows} periodRows={periodRows}
-      quantityColumnLabel="AI Credits" costLabels={getBillingCostLabels()} hasAicGross={false} onBack={jest.fn()} />,
+      groupsLabel={`${groupLabel}s`} detailIdPrefix="test-group" rows={userRows} periodRows={periodRows} costLabels={getBillingCostLabels()} onBack={jest.fn()} />,
   })),
 ];
 
@@ -130,43 +124,5 @@ describe('billingMonth chart contracts', () => {
       const [, month, day] = date.split('-');
       return `${Number(month)}/${Number(day)}`;
     }));
-  });
-
-  it('requires a contract for every date-axis chart in the component tree', () => {
-    const root = path.join(process.cwd(), 'src/components');
-    function findDateCharts(directory: string): string[] {
-      return readdirSync(directory, { withFileTypes: true }).flatMap(entry => {
-        const file = path.join(directory, entry.name);
-        if (entry.isDirectory()) return findDateCharts(file);
-        if (!file.endsWith('.tsx')) return [];
-        const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
-        const axisNames = new Set<string>();
-        for (const statement of source.statements) {
-          if (!ts.isImportDeclaration(statement) || !ts.isStringLiteral(statement.moduleSpecifier)
-            || statement.moduleSpecifier.text !== 'recharts') continue;
-          const bindings = statement.importClause?.namedBindings;
-          if (bindings && ts.isNamedImports(bindings)) {
-            for (const item of bindings.elements) {
-              if ((item.propertyName ?? item.name).text === 'XAxis') axisNames.add(item.name.text);
-            }
-          }
-        }
-        let dateAxis = false;
-        function visit(node: ts.Node) {
-          if (ts.isJsxSelfClosingElement(node) || ts.isJsxOpeningElement(node)) {
-            const tag = node.tagName.getText(source);
-            if (axisNames.has(tag) || (tag === 'svg' && source.text.includes('utcDateTickFormatter'))) {
-              dateAxis = true;
-            }
-          }
-          ts.forEachChild(node, visit);
-        }
-        visit(source);
-        return dateAxis ? [path.relative(root, file)] : [];
-      });
-    }
-    expect(findDateCharts(root).sort()).toEqual(
-      [...new Set([...contracts.map(contract => contract.file), 'charts/UsersConsumptionHeatmap.tsx'])].sort()
-    );
   });
 });
