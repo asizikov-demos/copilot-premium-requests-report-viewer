@@ -1,22 +1,22 @@
 'use client';
 
-import React, { useId, useMemo, useState } from 'react';
-import { ChevronRightIcon, CopyIcon, SearchIcon } from '@primer/octicons-react';
-import { FormControl, TextInput } from '@primer/react';
+import { useMemo } from 'react';
+import { CopyIcon } from '@primer/octicons-react';
 
 import { DailyConsumptionChart } from '@/components/charts/DailyConsumptionChart';
-import { useAnalysisContext } from '@/context/AnalysisContext';
-import { selectBillingGroupDetails } from '@/utils/ingestion/DetailPagesAggregator';
-import type { DetailArtifacts } from '@/utils/ingestion/DetailAggregator';
 import { ModelDailyStackedChart } from '@/components/charts/ModelDailyStackedChart';
-import { Table, TableBody, TableCell, TableDetailRow, TableHead, TableHeader, TableRow, TableRowHeader } from '@/components/primitives/Table';
-import { paginateRows, TablePagination } from '@/components/primitives/TablePagination';
 import { dataVizColor } from '@/constants/primerTokens';
+import { useAnalysisContext } from '@/context/AnalysisContext';
 import type { BillingCostLabels } from '@/utils/billingLabels';
 import { buildBillingMonthDates } from '@/utils/dateKeys';
-import { selectDetailTimeline } from '@/utils/ingestion/DetailAggregator';
-import { formatCurrency, formatDecimalQuantity, formatUsageAccount, formatUtcDateLabel } from '@/utils/formatters';
+import { selectDetailTimeline, type DetailArtifacts } from '@/utils/ingestion/DetailAggregator';
+import { selectBillingGroupDetails } from '@/utils/ingestion/DetailPagesAggregator';
 import type { ProductCategory } from '@/utils/productClassification';
+
+import { BillingGroupDailyTable } from './billing-groups/BillingGroupDailyTable';
+import { BillingGroupProductTable } from './billing-groups/BillingGroupProductTable';
+import { BillingGroupSummaryTable } from './billing-groups/BillingGroupSummaryTable';
+import { BillingGroupUsersTable } from './billing-groups/BillingGroupUsersTable';
 
 const PRODUCT_CATEGORY_COLORS: Record<ProductCategory, string> = {
   'Copilot': dataVizColor('blue'),
@@ -63,13 +63,6 @@ export function BillingGroupDetailsContent({
   costLabels,
   onBack,
 }: BillingGroupDetailsViewProps & { data: { details: DetailArtifacts }; reportMonth?: string }) {
-  const [expandedDate, setExpandedDate] = useState<string | null>(null);
-  const [userSearch, setUserSearch] = useState('');
-  const [userPage, setUserPage] = useState(0);
-  const productTitleId = useId();
-  const accountsTitleId = useId();
-  const dailyTitleId = useId();
-
   const { details } = data;
   const { productCosts, dailyRows, totals } = details;
   const dailyConsumption = useMemo(
@@ -77,21 +70,6 @@ export function BillingGroupDetailsContent({
     [details, reportMonth]
   );
   const userCount = details.userRows.filter((row) => row.appClientId === undefined).length;
-  const hasApps = details.userRows.some((row) => row.appClientId !== undefined);
-  const accountsLabel = hasApps ? 'Users and apps' : 'Users';
-  const userRows = details.userRows;
-
-  const filteredUserRows = useMemo(() => {
-    const query = userSearch.trim().toLowerCase();
-
-    return query === '' ? userRows : userRows.filter((row) =>
-      formatUsageAccount(row).toLowerCase().includes(query) || row.userId?.toLowerCase().includes(query)
-    );
-  }, [userRows, userSearch]);
-  const { pageItems: paginatedUserRows, activePage: activeUserPage } = useMemo(
-    () => paginateRows(filteredUserRows, userPage),
-    [filteredUserRows, userPage]
-  );
 
   const productLabels = useMemo(() => productCosts.map((product) => product.label), [productCosts]);
   const productColors = useMemo(() => Object.fromEntries(
@@ -116,7 +94,6 @@ export function BillingGroupDetailsContent({
   }, [dailyRows, reportMonth, productLabels]);
 
   const showCosts = totals.gross > 0 || totals.net > 0;
-  const detailColSpan = 2 + (showCosts ? 3 : 0);
 
   const handleCopyGroupName = async () => {
     try {
@@ -163,26 +140,7 @@ export function BillingGroupDetailsContent({
         </p>
       </div>
 
-      <div className="bg-(--bgColor-default) border border-(--borderColor-default) rounded-md overflow-hidden">
-        <Table aria-label={`${groupName} summary`}>
-          <TableHead>
-            <TableRow>
-              <TableHeader kind="number">AI Credits</TableHeader>
-              <TableHeader kind="number">{costLabels.gross}</TableHeader>
-              <TableHeader kind="number">{costLabels.discountSummary}</TableHeader>
-              <TableHeader kind="number">{costLabels.netSummary}</TableHeader>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            <TableRow>
-              <TableCell kind="number" className="font-semibold text-(--fgColor-default)">{formatDecimalQuantity(totals.quantity)}</TableCell>
-              <TableCell kind="number">{formatCurrency(totals.gross)}</TableCell>
-              <TableCell kind="number" className="text-(--fgColor-success)">-{formatCurrency(totals.discount)}</TableCell>
-              <TableCell kind="number" className="font-semibold text-(--fgColor-default)">{formatCurrency(totals.net)}</TableCell>
-            </TableRow>
-          </TableBody>
-        </Table>
-      </div>
+      <BillingGroupSummaryTable groupName={groupName} totals={totals} costLabels={costLabels} />
 
       {dailyConsumption.length > 0 && (
         <section aria-labelledby={`${detailIdPrefix}-usd-consumption-title`} className="bg-(--bgColor-default) border border-(--borderColor-default) rounded-md overflow-hidden min-h-[20rem]">
@@ -198,122 +156,9 @@ export function BillingGroupDetailsContent({
         </section>
       )}
 
-      <div className="bg-(--bgColor-default) border border-(--borderColor-default) rounded-md overflow-hidden">
-        <div className="px-5 py-4 border-b border-(--borderColor-default)">
-          <h3 id={productTitleId} className="text-sm font-medium text-(--fgColor-default)">Spend per Product</h3>
-          <p className="text-xs text-(--fgColor-muted) mt-0.5">
-            AI credit consumption attributed to this {groupLabel}.
-          </p>
-        </div>
-        {productCosts.length > 0 ? (
-            <Table aria-labelledby={productTitleId}>
-              <TableHead>
-                <TableRow>
-                  <TableHeader>Product</TableHeader>
-                  <TableHeader kind="number">AI Credits</TableHeader>
-                  {showCosts && (
-                    <>
-                      <TableHeader kind="number">{costLabels.gross}</TableHeader>
-                      <TableHeader kind="number">{costLabels.discount}</TableHeader>
-                      <TableHeader kind="number">{costLabels.net}</TableHeader>
-                    </>
-                  )}
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {productCosts.map((product) => (
-                  <TableRow key={product.label}>
-                    <TableRowHeader>{product.label}</TableRowHeader>
-                    <TableCell kind="number">{formatDecimalQuantity(product.credits)}</TableCell>
-                    {showCosts && (
-                      <>
-                        <TableCell kind="number">{formatCurrency(product.gross)}</TableCell>
-                        <TableCell kind="number" className="text-(--fgColor-success)">-{formatCurrency(product.discount)}</TableCell>
-                        <TableCell kind="number" className="font-semibold text-(--fgColor-default)">{formatCurrency(product.net)}</TableCell>
-                      </>
-                    )}
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-        ) : (
-          <div className="flex items-center justify-center h-64 text-(--fgColor-muted) text-sm">
-            No data available
-          </div>
-        )}
-      </div>
+      <BillingGroupProductTable groupLabel={groupLabel} productCosts={productCosts} showCosts={showCosts} costLabels={costLabels} />
 
-      <div className="bg-(--bgColor-default) border border-(--borderColor-default) rounded-md overflow-hidden">
-        <div className="px-5 py-4 border-b border-(--borderColor-default) flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <h3 id={accountsTitleId} className="text-sm font-medium text-(--fgColor-default)">{accountsLabel}</h3>
-            <p className="text-xs text-(--fgColor-muted) mt-0.5">
-              Showing {filteredUserRows.length} of {userRows.length} {hasApps ? 'accounts' : userRows.length === 1 ? 'user' : 'users'} in this {groupLabel}.
-            </p>
-          </div>
-          <FormControl>
-            <FormControl.Label visuallyHidden>Search {accountsLabel.toLowerCase()}</FormControl.Label>
-            <TextInput
-              block
-              leadingVisual={SearchIcon}
-              value={userSearch}
-              onChange={(event) => {
-                setUserSearch(event.target.value);
-                setUserPage(0);
-              }}
-              placeholder={hasApps ? 'Filter by user or app client ID...' : 'Filter by username...'}
-              className="min-w-56"
-            />
-          </FormControl>
-        </div>
-        {filteredUserRows.length > 0 ? (
-          <>
-            <Table aria-labelledby={accountsTitleId}>
-              <TableHead>
-                <TableRow>
-                  <TableHeader>{hasApps ? 'User / app' : 'User'}</TableHeader>
-                  <TableHeader kind="number">AI Credits</TableHeader>
-                  {showCosts && (
-                    <>
-                      <TableHeader kind="number">{costLabels.gross}</TableHeader>
-                      <TableHeader kind="number">{costLabels.discount}</TableHeader>
-                      <TableHeader kind="number">{costLabels.net}</TableHeader>
-                    </>
-                  )}
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {paginatedUserRows.map((row) => (
-                  <TableRow key={row.userKey ?? row.user}>
-                    <TableRowHeader>
-                      {formatUsageAccount(row)}
-                      {row.userId && <span className="ml-2 text-xs font-normal text-(--fgColor-muted)">ID: {row.userId}</span>}
-                    </TableRowHeader>
-                    <TableCell kind="number">{formatDecimalQuantity(row.quantity)}</TableCell>
-                    {showCosts && (
-                      <>
-                        <TableCell kind="number">{formatCurrency(row.gross)}</TableCell>
-                        <TableCell kind="number" className="text-(--fgColor-success)">-{formatCurrency(row.discount)}</TableCell>
-                        <TableCell kind="number" className="font-semibold text-(--fgColor-default)">{formatCurrency(row.net)}</TableCell>
-                      </>
-                    )}
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-            <TablePagination
-              ariaLabel="Users pagination"
-              currentPage={activeUserPage}
-              itemCount={filteredUserRows.length}
-              onPageChange={setUserPage}
-            />
-          </>
-        ) : (
-          <div className="flex items-center justify-center h-64 text-(--fgColor-muted) text-sm">
-            {userRows.length === 0 ? 'No data available' : `No ${hasApps ? 'users or apps' : 'users'} match "${userSearch}"`}
-          </div>
-        )}
-      </div>
+      <BillingGroupUsersTable groupLabel={groupLabel} userRows={details.userRows} showCosts={showCosts} costLabels={costLabels} />
 
       <section aria-labelledby="daily-product-consumption-title" className="overflow-hidden rounded-md border border-(--borderColor-default) bg-(--bgColor-default)">
         <div className="border-b border-(--borderColor-default) px-5 py-4">
@@ -338,105 +183,7 @@ export function BillingGroupDetailsContent({
         </div>
       </section>
 
-      {dailyRows.length > 0 && (
-        <div className="bg-(--bgColor-default) border border-(--borderColor-default) rounded-md overflow-hidden">
-          <div className="px-5 py-4 border-b border-(--borderColor-default)">
-            <h3 id={dailyTitleId} className="text-sm font-medium text-(--fgColor-default)">Daily Consumption Breakdown</h3>
-            <p className="text-xs text-(--fgColor-muted) mt-0.5">Expand a day to view consumption by product.</p>
-          </div>
-            <Table aria-labelledby={dailyTitleId}>
-              <TableHead>
-                <TableRow>
-                  <TableHeader>Date</TableHeader>
-                  <TableHeader kind="number">AI Credits</TableHeader>
-                  {showCosts && (
-                    <>
-                      <TableHeader kind="number">{costLabels.gross}</TableHeader>
-                      <TableHeader kind="number">{costLabels.discount}</TableHeader>
-                      <TableHeader kind="number">{costLabels.net}</TableHeader>
-                    </>
-                  )}
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {dailyRows.map((row, index) => {
-                  const isExpanded = expandedDate === row.date;
-                  const detailsId = `${detailIdPrefix}-${index}`;
-
-                  return (
-                    <React.Fragment key={row.date}>
-                      <TableRow>
-                        <TableRowHeader>
-                          {row.products.length > 0 ? (
-                            <button
-                              type="button"
-                              className="flex w-full items-center gap-3 text-left"
-                              aria-expanded={isExpanded}
-                              aria-controls={detailsId}
-                              onClick={() => setExpandedDate(isExpanded ? null : row.date)}
-                            >
-                              <ChevronRightIcon
-                                size={16}
-                                className={`shrink-0 text-(--fgColor-muted) transition-transform duration-150 ${isExpanded ? 'rotate-90' : ''}`}
-                              />
-                              {formatUtcDateLabel(row.date)}
-                            </button>
-                          ) : (
-                            <span className="flex items-center gap-3 pl-7">{formatUtcDateLabel(row.date)}</span>
-                          )}
-                        </TableRowHeader>
-                        <TableCell kind="number" className="font-semibold text-(--fgColor-default)">
-                          {formatDecimalQuantity(row.quantity)}
-                        </TableCell>
-                        {showCosts && (
-                          <>
-                            <TableCell kind="number">{formatCurrency(row.gross)}</TableCell>
-                            <TableCell kind="number" className="text-(--fgColor-success)">-{formatCurrency(row.discount)}</TableCell>
-                            <TableCell kind="number" className="font-semibold text-(--fgColor-default)">{formatCurrency(row.net)}</TableCell>
-                          </>
-                        )}
-                      </TableRow>
-                      {isExpanded && row.products.length > 0 && (
-                        <TableDetailRow id={detailsId} columnCount={detailColSpan}>
-                            <Table density="compact" aria-label={`${formatUtcDateLabel(row.date)} product consumption`}>
-                              <TableHead>
-                                <TableRow>
-                                  <TableHeader><span className="ml-7">Product</span></TableHeader>
-                                  <TableHeader kind="number">AI Credits</TableHeader>
-                                  {showCosts && (
-                                    <>
-                                      <TableHeader kind="number">{costLabels.gross}</TableHeader>
-                                      <TableHeader kind="number">{costLabels.discount}</TableHeader>
-                                      <TableHeader kind="number">{costLabels.net}</TableHeader>
-                                    </>
-                                  )}
-                                </TableRow>
-                              </TableHead>
-                              <TableBody>
-                                {row.products.map((product) => (
-                                  <TableRow key={product.label}>
-                                    <TableRowHeader><span className="ml-7">{product.label}</span></TableRowHeader>
-                                    <TableCell kind="number">{formatDecimalQuantity(product.credits)}</TableCell>
-                                    {showCosts && (
-                                      <>
-                                        <TableCell kind="number">{formatCurrency(product.gross)}</TableCell>
-                                        <TableCell kind="number" className="text-(--fgColor-success)">-{formatCurrency(product.discount)}</TableCell>
-                                        <TableCell kind="number" className="font-semibold text-(--fgColor-default)">{formatCurrency(product.net)}</TableCell>
-                                      </>
-                                    )}
-                                  </TableRow>
-                                ))}
-                              </TableBody>
-                            </Table>
-                        </TableDetailRow>
-                      )}
-                    </React.Fragment>
-                  );
-                })}
-              </TableBody>
-            </Table>
-        </div>
-      )}
+      <BillingGroupDailyTable dailyRows={dailyRows} detailIdPrefix={detailIdPrefix} showCosts={showCosts} costLabels={costLabels} />
     </div>
   );
 }
