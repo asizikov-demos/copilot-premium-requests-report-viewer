@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "engines": {
-    "node": "^24.0.0 || ^26.0.0"
+    "node": "^24.15.0 || ^26.0.0"
   },
   "scripts": {
     "dev": "next dev --turbopack",
@@ -30,19 +30,21 @@
     "recharts": "^3.4.1"
   },
   "devDependencies": {
+    "@jest/environment-jsdom-abstract": "^30.5.2",
     "@playwright/test": "^1.66.0",
     "@tailwindcss/postcss": "^4",
     "@testing-library/jest-dom": "^6.4.0",
     "@testing-library/react": "^16.0.0",
     "@testing-library/user-event": "^14.5.0",
     "@types/jest": "^30.0.0",
+    "@types/jsdom": "^30.0.0",
     "@types/node": "^24.10.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9.39.4",
     "eslint-config-next": "16.5.1",
     "jest": "^30.5.2",
-    "jest-environment-jsdom": "^30.2.0",
+    "jsdom": "^31.3.0",
     "postcss": "8.5.25",
     "tailwindcss": "^4",
     "typescript": "~6.0.3"
