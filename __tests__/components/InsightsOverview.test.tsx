@@ -35,7 +35,7 @@ describe('InsightsOverview', () => {
     expect(screen.getByRole('heading', { name: 'Worth a closer look' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Feature reach' })).toBeInTheDocument();
     for (const name of ['Power users', 'Average users', 'Low adoption']) {
-      expect(screen.getByRole('button', { name: new RegExp(`${name}.*1 / 4 users`) })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: new RegExp(`${name}.*1\\s*/ 4 users`) })).toBeInTheDocument();
     }
     expect(screen.getByText(/1 user has an unknown quota/)).toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'Code Review: 1 of 4 users' })).toBeInTheDocument();

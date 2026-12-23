@@ -14,7 +14,7 @@ const ESM_PACKAGES = [
 
 const customJestConfig = {
   setupFilesAfterEnv: ['<rootDir>/jest.setup.js'],
-  testEnvironment: 'jsdom',
+  testEnvironment: '<rootDir>/jest.environment.js',
   moduleNameMapper: {
     '^@/(.*)$': '<rootDir>/src/$1',
   },
