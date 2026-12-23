@@ -56,6 +56,22 @@ describe('precomputed detail views', () => {
       .toEqual({ date: '2026-07-12', included: 0, additional: 4 });
   });
 
+  it('subtracts a negative image credit correction from group daily totals', () => {
+    const scope = { day: '2026-07-12', organization: 'test-org-one', costCenter: 'test-cost-center-one' };
+    const artifacts = aggregateRows(new DetailPagesAggregator(), [
+      makeNormalizedRow({ ...scope, quantity: 5 }),
+      makeNormalizedRow({ ...scope, model: 'GPT Image 2.5 Flare', quantity: -2 }),
+    ]);
+    for (const { details } of [
+      selectBillingGroupDetails(artifacts, 'organization', 'test-org-one'),
+      selectBillingGroupDetails(artifacts, 'costCenter', 'test-cost-center-one'),
+    ]) {
+      expect(details.dailyRows.map(row => row.quantity)).toEqual([3]);
+      expect(details.productCosts.map(({ category, credits }) => [category, credits]))
+        .toEqual([['Copilot', 5], ['Image Generation', -2]]);
+    }
+  });
+
   it('does not create a USD chart for image usage in a token-only detail export', () => {
     const row = makeNormalizedRow({ day: '2026-07-12', model: 'GPT Image 2.5 Flare', imageOutputTokens: 1 });
     const artifacts = aggregateRows(new DetailPagesAggregator(), [row]);

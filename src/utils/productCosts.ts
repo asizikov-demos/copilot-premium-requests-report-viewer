@@ -59,7 +59,7 @@ export function accumulateProductCost(
 export function getPopulatedProductCosts(buckets: Map<ProductCategory, ProductCost>): ProductCost[] {
   return PRODUCT_CATEGORY_ORDER
     .map((category) => buckets.get(category))
-    .filter((bucket): bucket is ProductCost => Boolean(bucket && (bucket.credits > 0 || bucket.gross !== 0 || bucket.discount !== 0 || bucket.net !== 0)));
+    .filter((bucket): bucket is ProductCost => Boolean(bucket && (bucket.credits !== 0 || bucket.gross !== 0 || bucket.discount !== 0 || bucket.net !== 0)));
 }
 
 export function aggregateProductCosts(buckets: Map<ProductCategory, ProductCost>): ProductCost[] {
