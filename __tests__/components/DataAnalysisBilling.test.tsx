@@ -774,9 +774,9 @@ describe('DataAnalysis billing summary', () => {
     expect(within(modelDetailsTable).queryByText('test-model-00')).not.toBeInTheDocument();
     expect(screen.getByText('21–21 of 21')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Models', exact: true }));
+    fireEvent.click(screen.getByRole('button', { name: 'Models' }));
     expect(screen.queryByRole('table', { name: 'Model Details' })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Overview', exact: true }));
+    fireEvent.click(screen.getByRole('button', { name: 'Overview' }));
 
     const reopenedTable = within(screen.getByRole('table', { name: 'Model Details' }));
     expect(reopenedTable.getByRole('rowheader', { name: 'test-model-20' })).toBeInTheDocument();
