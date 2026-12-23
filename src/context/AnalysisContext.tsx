@@ -54,9 +54,6 @@ interface AnalysisContextValue {
   view: ViewType;
   setView: (v: ViewType) => void;
 
-  // Derived UI helpers
-  isDetailViewActive: boolean;
-
   // Misc
   filename: string;
   onReset: () => void;
@@ -101,8 +98,6 @@ export function AnalysisProvider({ ingestionResult, filename, onReset, children 
     dailyBucketsArtifacts: artifacts.dailyBucketsArtifacts
   });
 
-  const isDetailViewActive = view !== 'overview';
-
   const value: AnalysisContextValue = {
     ...artifacts,
     reportHasOrganizations: artifacts.modelDailyArtifacts.hasOrganizations,
@@ -116,7 +111,6 @@ export function AnalysisProvider({ ingestionResult, filename, onReset, children 
     reportMonth,
     view,
     setView,
-    isDetailViewActive,
     filename,
     onReset
   };
