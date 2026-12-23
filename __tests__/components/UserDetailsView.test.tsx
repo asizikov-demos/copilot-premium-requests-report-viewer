@@ -147,6 +147,7 @@ describe('UserDetailsView', () => {
       'Date', 'Model', 'Cost Center', 'AI Credits', 'Cache Success Rate',
     ]);
     expect(within(table).getAllByRole('row')).toHaveLength(3);
+    expect(within(table).getByRole('rowheader', { name: '2026-06-30' })).toHaveAttribute('rowspan', '2');
     expect(within(table).getByText('test-cost-center-one')).toBeInTheDocument();
     expect(within(table).getByText('test-cost-center-two')).toBeInTheDocument();
     expect(within(table).getAllByRole('cell', { name: 'Not reported' })).toHaveLength(2);
@@ -271,8 +272,9 @@ describe('UserDetailsView', () => {
     ]);
     const tableRows = within(table).getAllByRole('row').slice(1);
     const cells = (row: HTMLElement) => within(row).getAllByRole('cell').map(cell => cell.textContent);
-    expect(cells(tableRows[0]).slice(0, 5)).toEqual([
-      '2026-06-30', '- test-model-one', 'test-cost-center-one', '2.00', '3.7%(partial)',
+    expect(within(tableRows[0]).getByRole('rowheader', { name: '2026-06-30' })).toBeInTheDocument();
+    expect(cells(tableRows[0]).slice(0, 4)).toEqual([
+      '- test-model-one', 'test-cost-center-one', '2.00', '3.7%(partial)',
     ]);
     expect(within(tableRows[0]).getByText('(partial)')).toHaveAttribute(
       'title', '2 of 3 rows reported input, cache read, and cache write tokens'
@@ -281,7 +283,7 @@ describe('UserDetailsView', () => {
       '- test-model-one', 'test-cost-center-two', '1.00', '3.7%(partial)',
     ]);
     expect(within(tableRows[2]).getAllByLabelText('Not reported')).toHaveLength(1);
-    expect(cells(tableRows[3])[0]).toBe('2026-07-01');
+    expect(within(tableRows[3]).getByRole('rowheader', { name: '2026-07-01' })).toBeInTheDocument();
     expect(table).not.toHaveTextContent('9,999');
     expect(within(table).queryByRole('columnheader', { name: /Input Tokens|Output Tokens|Cache (Read|Write) Tokens/ })).not.toBeInTheDocument();
 
@@ -529,9 +531,9 @@ describe('UserDetailsView', () => {
 
     await waitFor(() => {
       expect(screen.getByText('Cost per Product')).toBeInTheDocument();
-      const table = screen.getByRole('columnheader', { name: 'Product' }).closest('table')!;
-      expect(within(table).getByText(label)).toBeInTheDocument();
-      expect(within(table).queryByText('Copilot')).not.toBeInTheDocument();
+      const table = within(screen.getByRole('table', { name: 'Cost per Product' }));
+      expect(table.getByRole('rowheader', { name: label })).toBeInTheDocument();
+      expect(table.queryByRole('rowheader', { name: 'Copilot' })).not.toBeInTheDocument();
     });
   });
 
@@ -573,15 +575,15 @@ describe('UserDetailsView', () => {
     );
 
     const table = screen.getByRole('table', { name: 'Cost per Cost Center' });
-    const firstCostCenterRow = within(table).getByText('test-cost-center-one').closest('tr');
-    const secondCostCenterRow = within(table).getByText('test-cost-center-two').closest('tr');
+    const firstCostCenterRow = within(table).getByRole('row', { name: /^test-cost-center-one / });
+    const secondCostCenterRow = within(table).getByRole('row', { name: /^test-cost-center-two / });
 
-    expect(firstCostCenterRow).not.toBeNull();
+    expect(within(firstCostCenterRow).getByRole('rowheader', { name: 'test-cost-center-one' })).toBeInTheDocument();
     expect(firstCostCenterRow).toHaveTextContent('15.00');
     expect(firstCostCenterRow).toHaveTextContent('$0.60');
     expect(firstCostCenterRow).toHaveTextContent('-$0.15');
     expect(firstCostCenterRow).toHaveTextContent('$0.45');
-    expect(secondCostCenterRow).not.toBeNull();
+    expect(within(secondCostCenterRow).getByRole('rowheader', { name: 'test-cost-center-two' })).toBeInTheDocument();
     expect(secondCostCenterRow).toHaveTextContent('20.00');
     expect(secondCostCenterRow).toHaveTextContent('$0.60');
     expect(within(table).queryByText('$0.08')).not.toBeInTheDocument();
@@ -638,7 +640,7 @@ describe('UserDetailsView', () => {
     );
 
     const table = screen.getByRole('table', { name: 'Cost per Cost Center' });
-    const costCenterRow = within(table).getByText('test-cost-center-one').closest('tr');
+    const costCenterRow = within(table).getByRole('row', { name: /^test-cost-center-one / });
 
     expect(within(table).getByRole('columnheader', { name: 'AI Credits' })).toBeInTheDocument();
     expect(costCenterRow).not.toBeNull();
@@ -685,10 +687,12 @@ describe('UserDetailsView', () => {
 
     const dailyTable = screen.getByRole('table', { name: 'Daily Model Usage Breakdown' });
     for (const { model, quantity } of models) {
-      const dailyRow = within(dailyTable).getByText(`- ${model}`).closest('tr');
+      const dailyRow = within(dailyTable).getAllByRole('row').find(row =>
+        within(row).queryByRole('cell', { name: `- ${model}` })
+      );
       expect(dailyRow).not.toBeNull();
       const cells = within(dailyRow!).getAllByRole('cell');
-      expect(cells[3]).toHaveTextContent(`$${(quantity * PRICING.AI_CREDIT_USD_VALUE).toFixed(2)}`);
+      expect(cells[2].textContent).toBe(`$${(quantity * PRICING.AI_CREDIT_USD_VALUE).toFixed(2)}`);
     }
   });
 
@@ -745,11 +749,10 @@ describe('UserDetailsView', () => {
       expect(screen.queryByRole('columnheader', { name: 'Gross Cost' })).not.toBeInTheDocument();
     });
 
-    const dailyRow = screen.getByText('- Auto: Claude Haiku 4.5').closest('tr');
-    expect(dailyRow).not.toBeNull();
-    const dailyCells = within(dailyRow as HTMLElement).getAllByRole('cell');
-    expect(dailyCells[2]).toHaveTextContent('42.50');
-    expect(dailyCells[3]).toHaveTextContent('$0.43');
+    const dailyTable = within(screen.getByRole('table', { name: 'Daily Model Usage Breakdown' }));
+    const dailyRow = within(dailyTable.getByRole('row', { name: /- Auto: Claude Haiku 4\.5/ }));
+    expect(dailyRow.getByRole('cell', { name: '42.50' })).toBeInTheDocument();
+    expect(dailyRow.getByRole('cell', { name: '$0.43' })).toBeInTheDocument();
 
     const chartData = screen.getByTestId('composed-chart').getAttribute('data-chart') ?? '';
     expect(chartData).toContain('"Auto: Claude Haiku 4.5":42.5');

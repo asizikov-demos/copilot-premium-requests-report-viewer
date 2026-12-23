@@ -56,7 +56,7 @@ test('keeps a multi-byte name intact across the 1 MiB read boundary', async ({ p
   await page.getByRole('button', { name: 'Users', exact: true }).click();
   await expect(page.getByText('Showing 1 of 1 users')).toBeVisible();
   const users = page.getByRole('table', { name: 'Users' });
-  const userRow = users.getByRole('row').filter({ has: page.getByRole('cell', { name: username, exact: true }) });
+  const userRow = users.getByRole('row').filter({ has: page.getByRole('rowheader', { name: username, exact: true }) });
   await expect(userRow).toContainText((rowCount * 2).toFixed(2));
 });
 
