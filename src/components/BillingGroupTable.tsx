@@ -91,127 +91,127 @@ export function BillingGroupTable<T extends BillingGroupRow>({
   return (
     <div className="space-y-6">
       <div className="bg-(--bgColor-default) border border-(--borderColor-default) rounded-md overflow-hidden opacity-0 animate-fade-in-up" style={{ animationDelay: '50ms' }}>
-        <div className="px-6 py-4 border-b border-(--borderColor-default)">
+        <div className="px-5 py-4 border-b border-(--borderColor-default)">
           <h3 id={titleId} className="text-lg font-semibold text-(--fgColor-default)">{title}</h3>
           <p className="text-xs text-(--fgColor-muted) mt-1">{rows.length} {singularLabel}{rows.length !== 1 ? 's' : ''}</p>
         </div>
-          <Table aria-labelledby={titleId}>
-            <TableHead>
-              <TableRow>
-                <TableHeader>{nameColumnLabel}</TableHeader>
-                {extraColumns.map((column) => (
-                  <TableHeader key={column.key} kind={column.kind}>
-                    {column.header}
-                  </TableHeader>
-                ))}
-                <TableHeader kind="number">AI Credits</TableHeader>
-                {hasCosts && (
-                  <>
-                    <TableHeader kind="number">{grossColumnLabel}</TableHeader>
-                    <TableHeader kind="number">{discountColumnLabel}</TableHeader>
-                    <TableHeader kind="number">{netColumnLabel}</TableHeader>
-                  </>
-                )}
-                {endColumns.map((column) => (
-                  <TableHeader key={column.key} kind={column.kind}>
-                    {column.header}
-                  </TableHeader>
-                ))}
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {rows.map((row, index) => {
-                const detailsId = `${detailIdPrefix}-${index}`;
-                const isExpanded = expandedGroup === row.name;
+        <Table aria-labelledby={titleId}>
+          <TableHead>
+            <TableRow>
+              <TableHeader>{nameColumnLabel}</TableHeader>
+              {extraColumns.map((column) => (
+                <TableHeader key={column.key} kind={column.kind}>
+                  {column.header}
+                </TableHeader>
+              ))}
+              <TableHeader kind="number">AI Credits</TableHeader>
+              {hasCosts && (
+                <>
+                  <TableHeader kind="number">{grossColumnLabel}</TableHeader>
+                  <TableHeader kind="number">{discountColumnLabel}</TableHeader>
+                  <TableHeader kind="number">{netColumnLabel}</TableHeader>
+                </>
+              )}
+              {endColumns.map((column) => (
+                <TableHeader key={column.key} kind={column.kind}>
+                  {column.header}
+                </TableHeader>
+              ))}
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {rows.map((row, index) => {
+              const detailsId = `${detailIdPrefix}-${index}`;
+              const isExpanded = expandedGroup === row.name;
 
-                return (
-                  <React.Fragment key={row.name}>
-                    <TableRow>
-                      <TableRowHeader>
-                        {row.products.length > 0 ? (
-                          <button
-                            type="button"
-                            className="flex items-center gap-2 text-left w-full"
-                            aria-expanded={isExpanded}
-                            aria-controls={detailsId}
-                            onClick={() => setExpandedGroup(isExpanded ? null : row.name)}
-                          >
-                            <ChevronRightIcon
-                              size={16}
-                              className={`shrink-0 text-(--fgColor-muted) transition-transform duration-150 ${isExpanded ? 'rotate-90' : ''}`}
-                            />
-                            {row.name}
-                          </button>
-                        ) : (
-                          <span>{row.name}</span>
-                        )}
-                      </TableRowHeader>
-                      {extraColumns.map((column) => (
-                        <TableCell key={column.key} kind={column.kind}>
-                          {column.render(row)}
-                        </TableCell>
-                      ))}
-                      <TableCell kind="number">
-                        {formatDecimalQuantity(row.credits)}
-                      </TableCell>
-                      {hasCosts && (
-                        <>
-                          <TableCell kind="number">
-                            {formatCurrency(row.gross)}
-                          </TableCell>
-                          <TableCell kind="number" className="text-(--fgColor-success)">
-                            -{formatCurrency(row.discount)}
-                          </TableCell>
-                          <TableCell kind="number" className="font-semibold text-(--fgColor-default)">
-                            {formatCurrency(row.net)}
-                          </TableCell>
-                        </>
+              return (
+                <React.Fragment key={row.name}>
+                  <TableRow>
+                    <TableRowHeader>
+                      {row.products.length > 0 ? (
+                        <button
+                          type="button"
+                          className="flex items-center gap-2 text-left w-full"
+                          aria-expanded={isExpanded}
+                          aria-controls={detailsId}
+                          onClick={() => setExpandedGroup(isExpanded ? null : row.name)}
+                        >
+                          <ChevronRightIcon
+                            size={16}
+                            className={`shrink-0 text-(--fgColor-muted) transition-transform duration-150 ${isExpanded ? 'rotate-90' : ''}`}
+                          />
+                          {row.name}
+                        </button>
+                      ) : (
+                        <span>{row.name}</span>
                       )}
-                      {endColumns.map((column) => (
-                        <TableCell key={column.key} kind={column.kind}>
-                          {column.render(row)}
+                    </TableRowHeader>
+                    {extraColumns.map((column) => (
+                      <TableCell key={column.key} kind={column.kind}>
+                        {column.render(row)}
+                      </TableCell>
+                    ))}
+                    <TableCell kind="number">
+                      {formatDecimalQuantity(row.credits)}
+                    </TableCell>
+                    {hasCosts && (
+                      <>
+                        <TableCell kind="number">
+                          {formatCurrency(row.gross)}
                         </TableCell>
-                      ))}
-                    </TableRow>
-                    {isExpanded && row.products.length > 0 && (
-                      <TableDetailRow id={detailsId} columnCount={detailColSpan}>
-                        <Table density="compact" aria-label={`${row.name} product consumption`}>
-                          <TableHead>
-                            <TableRow>
-                              <TableHeader><span className="ml-7">Product</span></TableHeader>
-                              <TableHeader kind="number">AI Credits</TableHeader>
+                        <TableCell kind="number" className="text-(--fgColor-success)">
+                          -{formatCurrency(row.discount)}
+                        </TableCell>
+                        <TableCell kind="number" className="font-semibold text-(--fgColor-default)">
+                          {formatCurrency(row.net)}
+                        </TableCell>
+                      </>
+                    )}
+                    {endColumns.map((column) => (
+                      <TableCell key={column.key} kind={column.kind}>
+                        {column.render(row)}
+                      </TableCell>
+                    ))}
+                  </TableRow>
+                  {isExpanded && row.products.length > 0 && (
+                    <TableDetailRow id={detailsId} columnCount={detailColSpan}>
+                      <Table density="compact" aria-label={`${row.name} product consumption`}>
+                        <TableHead>
+                          <TableRow>
+                            <TableHeader><span className="ml-7">Product</span></TableHeader>
+                            <TableHeader kind="number">AI Credits</TableHeader>
+                            {hasCosts && (
+                              <>
+                                <TableHeader kind="number">{grossColumnLabel}</TableHeader>
+                                <TableHeader kind="number">{discountColumnLabel}</TableHeader>
+                                <TableHeader kind="number">{netColumnLabel}</TableHeader>
+                              </>
+                            )}
+                          </TableRow>
+                        </TableHead>
+                        <TableBody>
+                          {row.products.map((product) => (
+                            <TableRow key={product.label}>
+                              <TableRowHeader><span className="ml-7">{product.label}</span></TableRowHeader>
+                              <TableCell kind="number">{formatDecimalQuantity(product.credits)}</TableCell>
                               {hasCosts && (
                                 <>
-                                  <TableHeader kind="number">{grossColumnLabel}</TableHeader>
-                                  <TableHeader kind="number">{discountColumnLabel}</TableHeader>
-                                  <TableHeader kind="number">{netColumnLabel}</TableHeader>
+                                  <TableCell kind="number">{formatCurrency(product.gross)}</TableCell>
+                                  <TableCell kind="number" className="text-(--fgColor-success)">-{formatCurrency(product.discount)}</TableCell>
+                                  <TableCell kind="number" className="font-semibold text-(--fgColor-default)">{formatCurrency(product.net)}</TableCell>
                                 </>
                               )}
                             </TableRow>
-                          </TableHead>
-                          <TableBody>
-                            {row.products.map((product) => (
-                              <TableRow key={product.label}>
-                                <TableRowHeader><span className="ml-7">{product.label}</span></TableRowHeader>
-                                <TableCell kind="number">{formatDecimalQuantity(product.credits)}</TableCell>
-                                {hasCosts && (
-                                  <>
-                                    <TableCell kind="number">{formatCurrency(product.gross)}</TableCell>
-                                    <TableCell kind="number" className="text-(--fgColor-success)">-{formatCurrency(product.discount)}</TableCell>
-                                    <TableCell kind="number" className="font-semibold text-(--fgColor-default)">{formatCurrency(product.net)}</TableCell>
-                                  </>
-                                )}
-                              </TableRow>
-                            ))}
-                          </TableBody>
-                        </Table>
-                      </TableDetailRow>
-                    )}
-                  </React.Fragment>
-                );
-              })}
-            </TableBody>
-          </Table>
+                          ))}
+                        </TableBody>
+                      </Table>
+                    </TableDetailRow>
+                  )}
+                </React.Fragment>
+              );
+            })}
+          </TableBody>
+        </Table>
       </div>
     </div>
   );
