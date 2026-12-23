@@ -53,9 +53,13 @@ describe('formatCurrency', () => {
     expect(formatCurrency(0.001)).toBe('$0.00');
   });
 
-  it('preserves the existing dollar-prefix behavior for negative values', () => {
-    // Matches the previously duplicated `$${value.toLocaleString(...)}` formatter behavior.
-    expect(formatCurrency(-100.99)).toBe('$-100.99');
+  it.each([
+    [-5, '-$5.00'],
+    [-0.005, '-$0.01'],
+    [-0.0049, '$0.00'],
+    [-0, '$0.00'],
+  ])('formats %s as %s without showing negative zero', (value, expected) => {
+    expect(formatCurrency(value)).toBe(expected);
   });
 });
 

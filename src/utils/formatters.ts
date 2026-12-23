@@ -3,7 +3,8 @@ export function formatDecimalQuantity(value: number): string {
 }
 
 export function formatCurrency(value: number): string {
-  return `$${formatDecimalQuantity(value)}`;
+  const sign = value <= -0.005 ? '-' : '';
+  return `${sign}$${formatDecimalQuantity(Math.abs(value))}`;
 }
 
 export function formatPercentageOneDecimal(value: number): string {

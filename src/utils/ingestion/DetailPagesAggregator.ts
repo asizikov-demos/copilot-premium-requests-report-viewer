@@ -67,7 +67,7 @@ function mergeTokenBucket(target: TokenTotals, values: number[], offset: number)
 
 export function selectUserDetails(artifacts: DetailPagesArtifacts, userKey: string): UserDetailResult {
   const compact = artifacts.users.get(userKey);
-  if (!compact) throw new Error(`Missing precomputed details for user ${userKey}`);
+  if (!compact) throw new Error('Missing precomputed details for user');
   const totals = createTokenTotals();
   const byModel = new Map<string, TokenTotals>();
   const byDay = new Map<string, TokenBreakdown>();
@@ -75,7 +75,7 @@ export function selectUserDetails(artifacts: DetailPagesArtifacts, userKey: stri
     const dailyTotals = createTokenTotals();
     const dailyModels = new Map<string, TokenTotals>();
     for (const [model, { tokenOffset }] of models) {
-      if (tokenOffset === undefined) throw new Error(`Missing precomputed token counts for user ${userKey}`);
+      if (tokenOffset === undefined) throw new Error('Missing precomputed token counts for user');
       const modelTotals = byModel.get(model) ?? createTokenTotals();
       mergeTokenBucket(modelTotals, compact.values, tokenOffset);
       byModel.set(model, modelTotals);
@@ -100,6 +100,6 @@ export function selectBillingGroupDetails(
   artifacts: DetailPagesArtifacts, kind: 'organization' | 'costCenter', name: string,
 ): { details: DetailArtifacts } {
   const compact = (kind === 'organization' ? artifacts.organizations : artifacts.costCenters).get(name);
-  if (!compact) throw new Error(`Missing precomputed details for ${kind} ${name}`);
+  if (!compact) throw new Error('Missing precomputed details for billing group');
   return { details: selectDetailArtifacts(compact) };
 }

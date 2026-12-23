@@ -25,19 +25,23 @@ describe('AnalysisProvider artifacts', () => {
     expect(screen.getByText('test-empty.csv')).toBeInTheDocument();
   });
 
-  it.each([
-    ['featureUsage', 'Missing or invalid featureUsage output in ingestion result'],
-    ['billingPages', 'Missing billingPages output in ingestion result'],
-    ['modelDaily', 'Missing modelDaily output in ingestion result'],
-    ['detailPages', 'Missing detailPages output in ingestion result'],
-  ])('throws a clear error when %s artifacts are missing', (id, message) => {
+  it.each(['featureUsage', 'billingPages', 'modelDaily', 'detailPages', 'quota', 'usage', 'dailyBuckets'])(
+    'rejects incomplete reports when %s could not be finalized',
+    (id) => {
+      const ingestionResult = ingestRows([]);
+      ingestionResult.outputs[id] = null;
+
+      expect(() => render(<DataAnalysis ingestionResult={ingestionResult} filename="test-incomplete.csv" onReset={() => {}} />))
+        .toThrow(`Missing or invalid ${id} output in ingestion result`);
+    },
+  );
+
+  it('renders with unavailable billing and token artifacts', () => {
     const ingestionResult = ingestRows([]);
-    delete ingestionResult.outputs[id];
-    const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+    ingestionResult.outputs.billing = null;
+    ingestionResult.outputs.tokens = null;
 
-    expect(() => render(<DataAnalysis ingestionResult={ingestionResult} filename="no-feature.csv" onReset={() => {}} />))
-      .toThrow(message);
-
-    consoleError.mockRestore();
+    render(<DataAnalysis ingestionResult={ingestionResult} filename="test-incomplete.csv" onReset={() => {}} />);
+    expect(screen.getByText('test-incomplete.csv')).toBeInTheDocument();
   });
 });
