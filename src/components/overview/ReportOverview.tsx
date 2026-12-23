@@ -184,7 +184,7 @@ export function ReportOverview({ modelPageState, onModelPageChange }: ReportOver
       {/* Cost per Product */}
       {productCosts.length > 0 && (
         <div className="bg-(--bgColor-default) border border-(--borderColor-default) rounded-md overflow-hidden opacity-0 animate-fade-in-up" style={{ animationDelay: '100ms' }}>
-          <div className="px-6 py-4 border-b border-(--borderColor-default)">
+          <div className="px-5 py-4 border-b border-(--borderColor-default)">
             <h3 id={costPerProductId} className="text-lg font-semibold text-(--fgColor-default)">Cost per Product</h3>
           </div>
           <Table aria-labelledby={costPerProductId}>
@@ -238,7 +238,7 @@ export function ReportOverview({ modelPageState, onModelPageChange }: ReportOver
 
       {autoModeSavingsRows.length > 0 && costMetricsAvailable && (
         <div className="bg-(--bgColor-default) border border-(--borderColor-default) rounded-md overflow-hidden opacity-0 animate-fade-in-up" style={{ animationDelay: '150ms' }}>
-          <div className="px-6 py-4 border-b border-(--borderColor-default)">
+          <div className="px-5 py-4 border-b border-(--borderColor-default)">
             <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <h3 id={autoModeSavingsId} className="text-lg font-semibold text-(--fgColor-default)">Auto Mode Savings</h3>
@@ -298,7 +298,7 @@ export function ReportOverview({ modelPageState, onModelPageChange }: ReportOver
       </div>
 
       <div className="bg-(--bgColor-default) border border-(--borderColor-default) rounded-md overflow-hidden opacity-0 animate-fade-in-up" style={{ animationDelay: '300ms' }}>
-        <div className="px-6 py-4 border-b border-(--borderColor-default)">
+        <div className="px-5 py-4 border-b border-(--borderColor-default)">
           <h3 id={modelDetailsId} className="text-lg font-semibold text-(--fgColor-default)">Model Details</h3>
         </div>
         <Table aria-labelledby={modelDetailsId}>
