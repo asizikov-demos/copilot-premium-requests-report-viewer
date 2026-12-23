@@ -1,24 +1,14 @@
-import { runFileIngestion } from '@/utils/ingestion/runFileIngestion';
 import { streamFile } from '@/utils/ingestion/streamFile';
-import type { IngestionResponse } from '@/utils/ingestion/workerProtocol';
 import type { UsageArtifacts } from '@/utils/ingestion/types';
 
-import { createStreamingFile, MockFileReader } from '../helpers/streamingFile';
+import { createStreamingFile, installTextDecoder } from '../helpers/streamingFile';
 
 const header = 'date,username,sku,model,quantity';
 const row = (date: string, quantity = '1') =>
   `${date},test-user-one,copilot_ai_credit,test-model-one,${quantity}`;
 
 describe('single-month report ingestion', () => {
-  const originalFileReader = globalThis.FileReader;
-
-  beforeEach(() => {
-    globalThis.FileReader = MockFileReader as unknown as typeof FileReader;
-  });
-
-  afterEach(() => {
-    globalThis.FileReader = originalFileReader;
-  });
+  installTextDecoder();
 
   it.each([
     ['2026-06-30T23:59:59Z', '2026-07-01T00:00:00Z'],
@@ -27,16 +17,10 @@ describe('single-month report ingestion', () => {
     ['2026-06-30', '7/1/26'],
   ])('rejects a second month across chunks: %s / %s', async (first, second) => {
     const file = createStreamingFile([header, row(first), row(second), ...Array(100).fill(row(second))].join('\n'));
-    const read = jest.spyOn(MockFileReader.prototype, 'readAsText');
-    const responses: IngestionResponse[] = [];
+    const read = jest.spyOn(file, 'slice');
 
-    runFileIngestion({ file, aggregatorIds: ['usage'], chunkSize: 96 }, response => responses.push(response));
-
-    expect(responses.filter(response => response.type === 'error')).toEqual([{
-      type: 'error',
-      error: expect.stringMatching(/spans multiple months.*single calendar month \(UTC\)/),
-    }]);
-    expect(responses.some(response => response.type === 'complete')).toBe(false);
+    await expect(streamFile(file, ['usage'], { chunkSize: 96 }))
+      .rejects.toThrow(/spans multiple months.*single calendar month \(UTC\)/);
     expect(read.mock.calls.length * 96).toBeLessThan(file.size);
     read.mockRestore();
   });
@@ -53,6 +37,12 @@ describe('single-month report ingestion', () => {
       '2026-07-01,test-user-two,copilot_premium_request,test-model-one,1',
     ].join('\n'));
     await expect(streamFile(file, ['usage'])).rejects.toThrow('multiple months (2026-06 and 2026-07)');
+  });
+
+  it('checks the source month before skipping a truncated row', async () => {
+    const file = createStreamingFile([header, row('2026-06-30'), '7/1/26,test-user-one'].join('\n'));
+    await expect(streamFile(file, ['usage'], { chunkSize: 7 }))
+      .rejects.toThrow('multiple months (2026-06 and 2026-07)');
   });
 
   it('preserves the source calendar month without converting timestamp offsets', async () => {

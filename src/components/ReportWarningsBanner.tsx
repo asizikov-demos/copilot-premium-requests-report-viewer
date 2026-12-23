@@ -3,18 +3,26 @@
 import { useLayoutEffect, useRef } from 'react';
 import { Banner } from '@primer/react';
 
+import { SKIPPED_ROW_LABELS } from '@/utils/ingestion/diagnostics';
+import type { IngestionResult, SkippedRowReason } from '@/utils/ingestion/types';
+
 const HEIGHT_VARIABLE = '--report-warning-banner-height';
 
 interface ReportWarningsBannerProps {
   warnings: readonly string[];
+  skippedRows: IngestionResult['skippedRows'];
   onDismiss: () => void;
 }
 
-// Warnings cover skipped rows, kept rows with bad token counts and aggregator errors,
-// so their count is not a skipped-row count and is deliberately not shown.
-export function ReportWarningsBanner({ warnings, onDismiss }: ReportWarningsBannerProps) {
+export function ReportWarningsBanner({ warnings, skippedRows, onDismiss }: ReportWarningsBannerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const hasWarnings = warnings.length > 0;
+  let skippedCount = 0;
+  const reasons = (Object.keys(SKIPPED_ROW_LABELS) as SkippedRowReason[]).flatMap(reason => {
+    const count = skippedRows?.[reason] ?? 0;
+    skippedCount += count;
+    return count > 0 ? `${SKIPPED_ROW_LABELS[reason]}: ${count.toLocaleString()}` : [];
+  });
+  const hasWarnings = warnings.length > 0 || skippedCount > 0;
 
   // The banner sticks under the header, so the report's sticky info bar and fixed
   // sidebar offset themselves by its height.
@@ -38,6 +46,15 @@ export function ReportWarningsBanner({ warnings, onDismiss }: ReportWarningsBann
     return null;
   }
 
+  const summary = skippedCount
+    ? `Skipped ${skippedCount.toLocaleString()} ${skippedCount === 1 ? 'row' : 'rows'} (${reasons.join('; ')}).`
+    : 'Some report values could not be used.';
+  const detail = skippedRows?.invalidQuantity
+    ? '; use decimals without thousands separators'
+    : skippedCount && warnings.length > reasons.length
+      ? '; other data issues were also found'
+      : '';
+
   return (
     <div ref={containerRef} role="alert" className="sticky top-16 z-46 bg-(--bgColor-default) print:static">
       <Banner
@@ -46,7 +63,7 @@ export function ReportWarningsBanner({ warnings, onDismiss }: ReportWarningsBann
         flush
         title="Some report data could not be read"
         hideTitle
-        description="There were problems reading some of the data in this report. Totals may be incomplete."
+        description={`${summary} Totals may be incomplete${detail}.`}
         onDismiss={onDismiss}
       />
     </div>

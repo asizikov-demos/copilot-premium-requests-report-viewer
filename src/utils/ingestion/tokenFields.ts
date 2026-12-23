@@ -1,5 +1,7 @@
 import type { TokenCounts } from '@/types/tokens';
 
+import { warnAboutValue, type RowWarnings } from './diagnostics';
+
 const TOKEN_COLUMNS = [
   ['inputTokens', 'input', 'total_input_tokens'],
   ['outputTokens', 'output', 'total_output_tokens'],
@@ -18,7 +20,7 @@ function isPresent(value: unknown): boolean {
 
 export function parseTokenCounts(
   raw: Record<string, unknown>,
-  warnings: string[]
+  warnings: RowWarnings,
 ): TokenCounts {
   const counts: TokenCounts = {};
   const parseCount = (column: string): number | undefined => {
@@ -31,7 +33,7 @@ export function parseTokenCounts(
         ? Number(value.trim())
         : NaN;
     if (!Number.isSafeInteger(count) || count < 0) {
-      warnings.push(`Invalid token count in ${column} for user=${raw.username} date=${raw.date}`);
+      warnAboutValue(warnings, `Invalid token count in ${column}`);
       return undefined;
     }
     return count;
@@ -41,7 +43,7 @@ export function parseTokenCounts(
     const current = parseCount(column);
     const legacy = alias === undefined ? undefined : parseCount(alias);
     if (current !== undefined && legacy !== undefined && current !== legacy) {
-      warnings.push(`Conflicting token counts in ${column} and ${alias} for user=${raw.username} date=${raw.date}; using ${column}`);
+      warnAboutValue(warnings, `Conflicting token counts in ${column} and ${alias}: using ${column}`);
     }
     // A supplied canonical value wins even if invalid; do not conceal bad data.
     const count = isPresent(raw[column]) ? current : legacy;

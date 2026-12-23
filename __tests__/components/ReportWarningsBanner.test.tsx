@@ -4,18 +4,25 @@ import Home from '@/app/page';
 import { PrimerProviders } from '@/app/providers';
 import type { IngestionResult } from '@/utils/ingestion';
 
-const mockResult = (warnings: string[]): IngestionResult => ({
+const mockResult = (warnings: string[], skippedRows?: IngestionResult['skippedRows']): IngestionResult => ({
   outputs: {},
   rowsProcessed: 2,
   durationMs: 0,
   warnings,
+  skippedRows,
 });
 
 jest.mock('@/components/CSVUploader', () => ({
   CSVUploader: ({ onDataLoad }: { onDataLoad: (result: IngestionResult, filename: string) => void }) => (
     <div>
-      <button onClick={() => onDataLoad(mockResult(['Unrecognized date format in CSV: 6/2/26']), 'test-warnings.csv')}>
+      <button onClick={() => onDataLoad(mockResult(
+        ['invalid date: 1', 'invalid quantity: 2', 'Invalid token count in input (1)'],
+        { invalidDate: 1, invalidQuantity: 2 },
+      ), 'test-warnings.csv')}>
         Load report with warnings
+      </button>
+      <button onClick={() => onDataLoad(mockResult(['Invalid token count in input (1)'], {}), 'test-tokens.csv')}>
+        Load report with token warnings
       </button>
       <button onClick={() => onDataLoad(mockResult([]), 'test-clean.csv')}>Load clean report</button>
     </div>
@@ -26,7 +33,7 @@ jest.mock('@/components/DataAnalysis', () => ({
   DataAnalysis: () => <div>AI-credit analysis</div>,
 }));
 
-const WARNING_TEXT = 'There were problems reading some of the data in this report. Totals may be incomplete.';
+const WARNING_TEXT = 'Skipped 3 rows (invalid date: 1; invalid quantity: 2). Totals may be incomplete; use decimals without thousands separators.';
 
 describe('report warnings banner', () => {
   beforeEach(() => {
@@ -49,6 +56,12 @@ describe('report warnings banner', () => {
     expect(screen.getByText('AI-credit analysis')).toBeInTheDocument();
     expect(screen.queryByText(WARNING_TEXT)).not.toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('does not count kept rows with invalid values as skipped', () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Load report with token warnings' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Some report values could not be used. Totals may be incomplete.');
+    expect(screen.getByRole('alert')).not.toHaveTextContent('Skipped');
   });
 
   it('hides the banner on dismiss and shows it again for the next report with warnings', () => {

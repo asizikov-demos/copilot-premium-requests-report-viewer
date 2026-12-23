@@ -3,7 +3,7 @@ import { streamFile } from '@/utils/ingestion/streamFile';
 import type { DailyBucketsArtifacts, UsageArtifacts } from '@/utils/ingestion/types';
 import type { IngestionResponse } from '@/utils/ingestion/workerProtocol';
 
-import { createStreamingFile as createFile, MockFileReader } from '../helpers/streamingFile';
+import { createStreamingFile as createFile, installTextDecoder } from '../helpers/streamingFile';
 
 jest.mock('@/utils/ingestion/createIngestionWorker', () => ({
   createIngestionWorker: jest.fn(),
@@ -18,21 +18,15 @@ const csv = [
 ].join('\n');
 
 describe('streamFile without Worker support', () => {
-  const originalFileReader = globalThis.FileReader;
-
-  beforeEach(() => {
-    globalThis.FileReader = MockFileReader as unknown as typeof FileReader;
-  });
-
-  afterEach(() => {
-    globalThis.FileReader = originalFileReader;
-  });
+  installTextDecoder();
 
   it('streams all report rows through the selected aggregators', async () => {
     const file = createFile(csv);
-    const result = await streamFile(file, ['usage', 'dailyBuckets'], { chunkSize: 64 });
+    const onProgress = jest.fn();
+    const result = await streamFile(file, ['usage', 'dailyBuckets'], { chunkSize: 64, onProgress });
 
     expect(result.rowsProcessed).toBe(4);
+    expect(onProgress).toHaveBeenLastCalledWith({ rowsScanned: 4, rowsProcessed: 4 });
     expect((result.outputs.usage as UsageArtifacts).users).toEqual([
       expect.objectContaining({ user: 'test-user-two', totalCredits: 7 }),
       expect.objectContaining({ user: 'test-user-one', totalCredits: 10 }),
@@ -40,13 +34,10 @@ describe('streamFile without Worker support', () => {
     expect([...(result.outputs.dailyBuckets as DailyBucketsArtifacts).dailyUserTotals.keys()])
       .toEqual(['2026-07-01', '2026-07-02', '2026-07-03']);
     expect(result.warnings).toEqual([]);
-
   });
 
   it('rejects parser errors instead of resolving a partial result', async () => {
-    const file = createFile(
-      'date,username,sku,model,quantity\n2026-07-01,test-user-one,copilot_ai_credit,test-model-one,1,extra',
-    );
+    const file = createFile(`${csv}\n2026-07-01,test-user-one,copilot_ai_credit,"test-model,1`);
     await expect(streamFile(file, ['usage'])).rejects.toThrow('CSV parsing error:');
   });
 
@@ -57,6 +48,7 @@ describe('streamFile without Worker support', () => {
     ].join('\n'));
     const result = await streamFile(file, ['usage']);
     expect(result.rowsProcessed).toBe(4);
+    expect(result.skippedRows).toEqual({ premiumRequest: 1 });
     expect((result.outputs.usage as UsageArtifacts).users).toHaveLength(2);
   });
 

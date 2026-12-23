@@ -1,20 +1,18 @@
-interface FileChunk {
-  content: string;
-}
+import { File as ByteFile } from 'node:buffer';
+import { TextDecoder } from 'node:util';
 
-export class MockFileReader {
-  onload: ((event: { target: { result: string } }) => void) | null = null;
-
-  readAsText(chunk: FileChunk): void {
-    this.onload?.({ target: { result: chunk.content } });
-  }
-}
-
-export function createStreamingFile(content: string): File {
-  const file = new File([content], 'test-usage.csv');
-  Object.defineProperties(file, {
-    size: { value: content.length },
-    slice: { value: (start = 0, end = content.length) => ({ content: content.slice(start, end) }) },
+export function installTextDecoder(): void {
+  const original = globalThis.TextDecoder;
+  beforeEach(() => {
+    Object.defineProperty(globalThis, 'TextDecoder', { configurable: true, writable: true, value: TextDecoder });
   });
-  return file;
+
+  afterEach(() => {
+    globalThis.TextDecoder = original;
+  });
+}
+
+export function createStreamingFile(...parts: ConstructorParameters<typeof ByteFile>[0]): File {
+  // Node backs slices with real bytes; ingestion only uses the shared size/slice APIs.
+  return new ByteFile(parts, 'test-usage.csv', { type: 'text/csv' }) as Partial<File> as File;
 }

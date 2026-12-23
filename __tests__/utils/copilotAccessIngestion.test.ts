@@ -22,22 +22,20 @@ import type { IngestionResult } from '@/utils/ingestion/types';
 import { newFormatRows } from '../fixtures/newFormatCSVData';
 import { aggregateRows, ingestRows } from '../helpers/aggregateRows';
 import { normalizeRows } from '../helpers/normalizeRows';
+import { createStreamingFile, installTextDecoder } from '../helpers/streamingFile';
 
 const csv = readFileSync(path.join(process.cwd(), '__tests__/fixtures/copilot-access.csv'), 'utf8');
 
 describe('Copilot access reports', () => {
+  installTextDecoder();
+
   it('streams a BOM-prefixed report with a quoted header', async () => {
     const [header, ...lines] = csv.trimEnd().split('\n');
     const content = `\uFEFF${header.split(',').map(column => `"${column}"`).join(',')}\n${lines.join('\n')}`;
-    const blob = new Blob([content], { type: 'text/csv' });
-    const file = new File([content], 'test-access.csv');
-    Object.defineProperties(file, {
-      size: { value: blob.size },
-      slice: { value: blob.slice.bind(blob) },
-    });
+    const file = createStreamingFile(content);
 
     const result = await new Promise<IngestionResult>((resolve, reject) => {
-      runFileIngestion({ file, aggregatorIds: REPORT_AGGREGATOR_IDS }, response => {
+      runFileIngestion({ file, aggregatorIds: REPORT_AGGREGATOR_IDS, chunkSize: 2 }, response => {
         if (response.type === 'complete') resolve(response.result);
         if (response.type === 'error') reject(new Error(response.error));
       });

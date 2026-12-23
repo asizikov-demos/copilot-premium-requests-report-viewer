@@ -163,6 +163,14 @@ export interface IngestionProgress {
   modelsDiscovered?: number;
 }
 
+export type SkippedRowReason =
+  | 'tooFewFields'
+  | 'tooManyFields'
+  | 'missingRequiredFields'
+  | 'invalidDate'
+  | 'invalidQuantity'
+  | 'premiumRequest';
+
 /**
  * Final result after ingestion completes.
  */
@@ -171,6 +179,8 @@ export interface IngestionResult {
   rowsProcessed: number;
   durationMs: number;
   warnings: string[];
+  /** Exactly one reason per excluded data row; warnings on retained rows are separate. */
+  skippedRows?: Partial<Record<SkippedRowReason, number>>;
 }
 
 /**

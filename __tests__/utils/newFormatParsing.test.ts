@@ -132,7 +132,7 @@ describe('AI-credit billing export', () => {
       quantity: '2',
       unit_type: 'ai-credits',
     }, warnings)).toBeNull();
-    expect(warnings).toEqual(['Unrecognized date format for user=test-user-one date=not-a-date']);
+    expect(warnings).toEqual(['Skipped row: invalid date']);
   });
 
   it('trims usernames during normalization', () => {

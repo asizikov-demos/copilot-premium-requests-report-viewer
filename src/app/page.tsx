@@ -72,6 +72,7 @@ export default function Home() {
       {isDataLoaded && ingestionResult && !isWarningDismissed && (
         <ReportWarningsBanner
           warnings={ingestionResult.warnings}
+          skippedRows={ingestionResult.skippedRows}
           onDismiss={() => setIsWarningDismissed(true)}
         />
       )}

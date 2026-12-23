@@ -11,7 +11,7 @@ import type { NormalizedRow } from '@/utils/ingestion/types';
 import { REPORT_AGGREGATOR_IDS, streamFile } from '@/utils/ingestion/streamFile';
 
 import { buildTokenArtifactsFromRows, buildUsageArtifactsFromRows } from '../helpers/normalizedArtifacts';
-import { createStreamingFile, MockFileReader } from '../helpers/streamingFile';
+import { createStreamingFile, installTextDecoder } from '../helpers/streamingFile';
 
 function canonical(value: unknown): unknown {
   if (isMap(value)) return [...value].map(([key, item]) => [key, canonical(item)]);
@@ -25,6 +25,8 @@ function canonical(value: unknown): unknown {
 }
 
 describe('checked-in AI-credit sample', () => {
+  installTextDecoder();
+
   it('parses and ingests every row with valid AI credits and token counts', () => {
     const csv = readFileSync(
       path.join(process.cwd(), 'public/data/ai-credits-example.csv'),
@@ -61,20 +63,14 @@ describe('checked-in AI-credit sample', () => {
   });
 
   it('preserves every semantic artifact from the original single-month sample through streaming ingestion', async () => {
-    const originalReader = globalThis.FileReader;
-    globalThis.FileReader = MockFileReader as unknown as typeof FileReader;
-    try {
-      const csv = readFileSync(path.join(process.cwd(), 'public/data/ai-credits-example.csv'), 'utf8');
-      const result = await streamFile(createStreamingFile(csv), REPORT_AGGREGATOR_IDS);
-      expect(result.rowsProcessed).toBe(1693);
-      expect(result.warnings).toEqual([]);
-      // Captured from main before removing partition/provenance fields.
-      const { detailPages, ...originalOutputs } = result.outputs;
-      expect(detailPages).toBeDefined();
-      expect(createHash('sha256').update(JSON.stringify(canonical(originalOutputs))).digest('hex'))
-        .toBe('8626084213ec5418eeebd9393d460706e816f2c23d8e01a6efe305256e69fab9');
-    } finally {
-      globalThis.FileReader = originalReader;
-    }
+    const csv = readFileSync(path.join(process.cwd(), 'public/data/ai-credits-example.csv'), 'utf8');
+    const result = await streamFile(createStreamingFile(csv), REPORT_AGGREGATOR_IDS);
+    expect(result.rowsProcessed).toBe(1693);
+    expect(result.warnings).toEqual([]);
+    // Captured from main before removing partition/provenance fields.
+    const { detailPages, ...originalOutputs } = result.outputs;
+    expect(detailPages).toBeDefined();
+    expect(createHash('sha256').update(JSON.stringify(canonical(originalOutputs))).digest('hex'))
+      .toBe('8626084213ec5418eeebd9393d460706e816f2c23d8e01a6efe305256e69fab9');
   });
 });

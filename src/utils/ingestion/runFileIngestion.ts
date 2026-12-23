@@ -8,7 +8,7 @@ export function runFileIngestion(
   signal?: AbortSignal,
 ): void {
   try {
-    ingestStream(request.file, createAggregators(request.aggregatorIds), {
+    void ingestStream(request.file, createAggregators(request.aggregatorIds), {
       signal,
       chunkSize: request.chunkSize,
       progressResolution: request.progressResolution,
