@@ -751,7 +751,7 @@ describe('DataAnalysis billing summary', () => {
     expect(within(modelDetailsTable).queryByText('45.50')).not.toBeInTheDocument();
   });
 
-  it('paginates Model Details in 20-row pages on the overview', () => {
+  it('paginates Model Details and keeps the page when returning to the overview', () => {
     const modelRows = Array.from({ length: 21 }, (_, index) => (
       makeBillingRow({
         model: `test-model-${index.toString().padStart(2, '0')}`,
@@ -773,6 +773,14 @@ describe('DataAnalysis billing summary', () => {
     expect(within(modelDetailsTable).getByText('test-model-20')).toBeInTheDocument();
     expect(within(modelDetailsTable).queryByText('test-model-00')).not.toBeInTheDocument();
     expect(screen.getByText('21–21 of 21')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Models', exact: true }));
+    expect(screen.queryByRole('table', { name: 'Model Details' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Overview', exact: true }));
+
+    const reopenedTable = within(screen.getByRole('table', { name: 'Model Details' }));
+    expect(reopenedTable.getByRole('rowheader', { name: 'test-model-20' })).toBeInTheDocument();
+    expect(reopenedTable.queryByRole('rowheader', { name: 'test-model-00' })).not.toBeInTheDocument();
   });
 
   it('renders AI-credit model trends while rejecting request-unit rows', async () => {
