@@ -2,7 +2,7 @@
 
 import { useId, useRef, useState } from 'react';
 import { FileIcon, LinkExternalIcon, LockIcon, UploadIcon } from '@primer/octicons-react';
-import { Banner, Button, Heading, Link, ProgressBar, Spinner, Stack, Text } from '@primer/react';
+import { Banner, Button, Heading, Link, Spinner, Stack, Text } from '@primer/react';
 
 import { getBasePath } from '@/constants/deployment';
 import { REPORT_AGGREGATOR_IDS, streamFile } from '@/utils/ingestion/streamFile';
@@ -75,7 +75,6 @@ export function CSVUploader({ onDataLoad, onError, error }: CSVUploaderProps) {
   const [isDragOver, setIsDragOver] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isSampleLoading, setIsSampleLoading] = useState(false);
-  const [progress, setProgress] = useState(0);
   const [totalRowsProcessed, setTotalRowsProcessed] = useState(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const fileInputId = useId();
@@ -91,18 +90,13 @@ export function CSVUploader({ onDataLoad, onError, error }: CSVUploaderProps) {
 
     // Reset state
     setIsLoading(true);
-    setProgress(0);
     setTotalRowsProcessed(0);
 
     try {
       const result = await streamFile(file, REPORT_AGGREGATOR_IDS, {
         chunkSize: 1024 * 1024,
         progressResolution: 1000,
-        onProgress: (progressInfo) => {
-          setTotalRowsProcessed(progressInfo.rowsProcessed);
-          // Estimate progress percentage
-          setProgress(prev => Math.min(prev + 5, 90));
-        }
+        onProgress: ({ rowsProcessed }) => setTotalRowsProcessed(rowsProcessed),
       });
       if (result.rowsProcessed === 0) {
         onError(result.warnings[0] ?? 'CSV file is empty');
@@ -111,14 +105,11 @@ export function CSVUploader({ onDataLoad, onError, error }: CSVUploaderProps) {
       if (!result.outputs.detailPages) {
         throw new Error(result.warnings.join('; ') || 'Missing detailPages output in ingestion result');
       }
-      setProgress(100);
-      await new Promise(resolve => setTimeout(resolve, 200));
       onDataLoad(result, file.name);
     } catch (error) {
       onError(error instanceof Error ? error.message : 'Failed to process CSV file');
     } finally {
       setIsLoading(false);
-      setProgress(0);
       setTotalRowsProcessed(0);
     }
   };
@@ -140,8 +131,6 @@ export function CSVUploader({ onDataLoad, onError, error }: CSVUploaderProps) {
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Failed to load sample data';
       onError(message);
-      setProgress(0);
-      setTotalRowsProcessed(0);
     } finally {
       setIsSampleLoading(false);
     }
@@ -170,10 +159,11 @@ export function CSVUploader({ onDataLoad, onError, error }: CSVUploaderProps) {
   };
 
   const handleFileInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (isBusy) return;
-    const files = Array.from(e.target.files || []);
-    if (files.length > 0) {
-      startIngestion(files[0]);
+    const input = e.currentTarget;
+    const file = input.files?.[0];
+    input.value = '';
+    if (file && !isBusy) {
+      startIngestion(file);
     }
   };
 
@@ -260,11 +250,6 @@ export function CSVUploader({ onDataLoad, onError, error }: CSVUploaderProps) {
                       </Text>
                     </Stack>
                     {isLoading && (
-                      <div className="w-full max-w-sm">
-                        <ProgressBar progress={progress} bg="accent.emphasis" aria-label="File processing progress" />
-                      </div>
-                    )}
-                    {totalRowsProcessed > 0 && (
                       <Text as="p" size="small" className="text-(--fgColor-muted)">
                         {totalRowsProcessed.toLocaleString()} rows processed
                       </Text>

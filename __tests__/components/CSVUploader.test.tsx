@@ -85,7 +85,7 @@ describe('CSVUploader', () => {
 
     expect(screen.getByRole('status')).toHaveTextContent('Processing file...');
     expect(screen.getByRole('status')).toHaveTextContent('1,000 rows processed');
-    expect(screen.getByRole('progressbar', { name: 'File processing progress' })).toBeInTheDocument();
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
     expect(browse).toBeDisabled();
     expect(screen.getByRole('button', { name: /try with sample/i })).toBeDisabled();
 
@@ -125,6 +125,27 @@ describe('CSVUploader', () => {
       expect.arrayContaining(['tokens']),
       expect.any(Object)
     );
+  });
+
+  it('ingests the same selected file again after both failure and success', async () => {
+    const file = createMockFile(validCSVString, 'test-retry.csv');
+    const result = createMockIngestionResult(validCSVData);
+    mockStreamFile.mockRejectedValueOnce(new Error('Invalid CSV')).mockResolvedValue(result);
+
+    render(<CSVUploader onDataLoad={mockOnDataLoad} onError={mockOnError} />);
+    const input = screen.getByLabelText('Upload CSV file');
+
+    await user.upload(input, file);
+    expect(mockOnError).toHaveBeenCalledWith('Invalid CSV');
+    expect(input).toHaveValue('');
+
+    await user.upload(input, file);
+    expect(mockOnDataLoad).toHaveBeenCalledWith(result, file.name);
+    expect(input).toHaveValue('');
+
+    await user.upload(input, file);
+    expect(mockOnDataLoad).toHaveBeenCalledTimes(2);
+    expect(mockStreamFile).toHaveBeenCalledTimes(3);
   });
 
   it.each([
