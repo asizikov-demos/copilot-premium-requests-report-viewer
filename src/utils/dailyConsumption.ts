@@ -46,7 +46,8 @@ export function aggregateDailyConsumption(
   byDay: ReadonlyMap<string, DailyConsumptionDatum>,
   reportMonth: string | undefined
 ): DailyConsumptionDatum[] {
-  if (byDay.size === 0) {
+  // Days holding only unreported image amounts are no reason to show a chart.
+  if (![...byDay.values()].some(day => day.included !== null || day.additional !== null)) {
     return [];
   }
 
@@ -60,12 +61,15 @@ function createMetrics(
 ): ConsumptionMetrics {
   if (!showSplit) return { consumption, grossAmount, additionalUsage };
   const billedCredits = (additionalUsage ?? 0) / PRICING.AI_CREDIT_USD_VALUE;
-  // Corrections have negative credits, so their split is clamped toward zero from below.
-  const isCorrection = consumption < 0;
-  const additionalCredits = isCorrection ? Math.max(consumption, billedCredits) : Math.min(consumption, billedCredits);
-  const remaining = consumption - additionalCredits;
+  // Net corrections keep their signed split; clamping would hide usage that they offset.
+  if (consumption < 0) {
+    return {
+      consumption, includedCredits: consumption - billedCredits, additionalCredits: billedCredits, grossAmount, additionalUsage,
+    };
+  }
+  const additionalCredits = Math.min(consumption, billedCredits);
   return {
-    consumption, includedCredits: isCorrection ? Math.min(remaining, 0) : Math.max(remaining, 0),
+    consumption, includedCredits: Math.max(consumption - additionalCredits, 0),
     additionalCredits, grossAmount, additionalUsage,
   };
 }
@@ -101,7 +105,8 @@ export function buildDailyConsumptionRows(
           !imageGeneration,
         ),
       };
-    }).filter(row => row.consumption !== 0 || (imageModels.has(row.model) && dateModels?.has(row.model)))
+    }).filter(row => row.consumption !== 0 || Boolean(row.grossAmount) || Boolean(row.additionalUsage)
+      || (imageModels.has(row.model) && dateModels?.has(row.model)))
       .sort((left, right) => right.consumption - left.consumption || left.model.localeCompare(right.model));
     return {
       date: datum.date,

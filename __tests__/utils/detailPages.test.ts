@@ -72,17 +72,6 @@ describe('precomputed detail views', () => {
     }
   });
 
-  it('keeps image generation listed when its credits net to zero over the month', () => {
-    const scope = { organization: 'test-org-one', model: 'GPT Image 2.5 Flare' };
-    const artifacts = aggregateRows(new DetailPagesAggregator(), [
-      makeNormalizedRow({ ...scope, day: '2026-07-12', quantity: 2 }),
-      makeNormalizedRow({ ...scope, day: '2026-07-13', quantity: -2 }),
-    ]);
-    const { details } = selectBillingGroupDetails(artifacts, 'organization', 'test-org-one');
-    expect(details.productCosts.map(({ category, credits }) => [category, credits])).toEqual([['Image Generation', 0]]);
-    expect(details.dailyRows.map(row => row.products.map(({ credits }) => credits))).toEqual([[2], [-2]]);
-  });
-
   it('does not create a USD chart for image usage in a token-only detail export', () => {
     const row = makeNormalizedRow({ day: '2026-07-12', model: 'GPT Image 2.5 Flare', imageOutputTokens: 1 });
     const artifacts = aggregateRows(new DetailPagesAggregator(), [row]);

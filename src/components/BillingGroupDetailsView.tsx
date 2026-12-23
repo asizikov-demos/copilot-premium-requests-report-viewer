@@ -11,7 +11,8 @@ import type { BillingCostLabels } from '@/utils/billingLabels';
 import { buildBillingMonthDates } from '@/utils/dateKeys';
 import { selectDetailTimeline, type DetailArtifacts } from '@/utils/ingestion/DetailAggregator';
 import { selectBillingGroupDetails } from '@/utils/ingestion/DetailPagesAggregator';
-import type { ProductCategory } from '@/utils/productClassification';
+import { getProductDisplayLabel, type ProductCategory } from '@/utils/productClassification';
+import { PRODUCT_CATEGORY_ORDER } from '@/utils/productCosts';
 
 import { BillingGroupDailyTable } from './billing-groups/BillingGroupDailyTable';
 import { BillingGroupProductTable } from './billing-groups/BillingGroupProductTable';
@@ -72,10 +73,15 @@ export function BillingGroupDetailsContent({
   );
   const userCount = details.userRows.filter((row) => row.appClientId === undefined).length;
 
-  const productLabels = useMemo(() => productCosts.map((product) => product.label), [productCosts]);
+  // Use daily activity: a product whose month nets to zero is absent from productCosts.
+  const chartCategories = useMemo(() => {
+    const active = new Set(dailyRows.flatMap(row => row.products.map(product => product.category)));
+    return PRODUCT_CATEGORY_ORDER.filter(category => active.has(category));
+  }, [dailyRows]);
+  const productLabels = useMemo(() => chartCategories.map(getProductDisplayLabel), [chartCategories]);
   const productColors = useMemo(() => Object.fromEntries(
-    productCosts.map((product) => [product.label, PRODUCT_CATEGORY_COLORS[product.category]])
-  ), [productCosts]);
+    chartCategories.map(category => [getProductDisplayLabel(category), PRODUCT_CATEGORY_COLORS[category]])
+  ), [chartCategories]);
 
   const chartData = useMemo((): BillingGroupDailyChartDatum[] => {
     const byDate = new Map(dailyRows.map(row => [row.date, row]));

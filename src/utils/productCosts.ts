@@ -59,10 +59,7 @@ export function accumulateProductCost(
 export function getPopulatedProductCosts(buckets: Map<ProductCategory, ProductCost>): ProductCost[] {
   return PRODUCT_CATEGORY_ORDER
     .map((category) => buckets.get(category))
-    .filter((bucket): bucket is ProductCost => Boolean(bucket && (
-      // Image buckets exist only once used; keep them when a month nets to zero so daily activity stays visible.
-      bucket.category === 'Image Generation' || bucket.credits !== 0 || bucket.gross !== 0 || bucket.discount !== 0 || bucket.net !== 0
-    )));
+    .filter((bucket): bucket is ProductCost => Boolean(bucket && (bucket.credits !== 0 || bucket.gross !== 0 || bucket.discount !== 0 || bucket.net !== 0)));
 }
 
 export function aggregateProductCosts(buckets: Map<ProductCategory, ProductCost>): ProductCost[] {

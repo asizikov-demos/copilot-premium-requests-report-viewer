@@ -211,6 +211,25 @@ describe('single-month model and daily page parity', () => {
     ]);
   });
 
+  it('keeps the signed split and costs of days and models with offsetting corrections', () => {
+    const day = '2026-12-10';
+    const artifacts = makeModelDailyArtifacts([
+      { day, model: 'test-model-one', quantity: 3, grossAmount: 0.03, aicGrossAmount: 0.03, discountAmount: 0.03, netAmount: 0 },
+      { day, model: 'test-model-one', quantity: -4, grossAmount: -0.04, aicGrossAmount: -0.04, netAmount: -0.04 },
+      { day, model: 'test-model-two', quantity: 1, grossAmount: 0.01, aicGrossAmount: 0.01, discountAmount: 0.01, netAmount: 0 },
+      { day, model: 'test-model-two', quantity: -1, grossAmount: -0.01, aicGrossAmount: -0.01, netAmount: -0.01 },
+    ]);
+    const [daily] = buildDailyConsumptionRows(
+      [{ date: day, totalCredits: -1, 'test-model-one': -1, 'test-model-two': 0 }],
+      ['test-model-one', 'test-model-two'],
+      artifacts.commercialByDay,
+    );
+    expect(daily).toMatchObject({ includedCredits: 4, additionalCredits: -5 });
+    expect(daily.additionalUsage).toBeCloseTo(-0.05);
+    expect(daily.models.map(row => [row.model, row.includedCredits, row.additionalCredits]))
+      .toEqual([['test-model-two', 1, -1], ['test-model-one', 3, -4]]);
+  });
+
   it('retains aggregate cardinality rather than rows and survives the worker serialization boundary', () => {
     const aggregator = new ModelDailyAggregator();
     const row = makeNormalizedRow({ model: 'Auto: test-model-one', quantity: 2, grossAmount: 0 });

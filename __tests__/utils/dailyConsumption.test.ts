@@ -99,6 +99,13 @@ describe('aggregateDailyConsumption', () => {
     ]);
   });
 
+  it('stays empty when a gross-only report includes image generation', () => {
+    expect(aggregateDailyConsumption([
+      makeNormalizedRow({ day: '2026-12-10', grossAmount: 1 }),
+      makeNormalizedRow({ day: '2026-12-11', model: 'GPT Image 2.5 Flare', grossAmount: 1 }),
+    ])).toEqual([]);
+  });
+
   it('omits rows without daily monetary amounts', () => {
     expect(aggregateDailyConsumption([])).toEqual([]);
     expect(aggregateDailyConsumption([makeNormalizedRow({ inputTokens: 100 })])).toEqual([]);

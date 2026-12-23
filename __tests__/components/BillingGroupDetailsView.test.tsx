@@ -11,6 +11,12 @@ jest.mock('@/components/charts/DailyConsumptionChart', () => ({
   ),
 }));
 
+jest.mock('@/components/charts/ModelDailyStackedChart', () => ({
+  ModelDailyStackedChart: ({ data, models }: { data: Record<string, unknown>[]; models: string[] }) => (
+    <div data-testid="daily-product-chart">{JSON.stringify({ models, data })}</div>
+  ),
+}));
+
 function makeRow(overrides: Partial<NormalizedRow> & { day: string }): NormalizedRow {
   return {
     date: overrides.day,
@@ -155,6 +161,31 @@ describe('BillingGroupDetailsView', () => {
     const products = within(dailyTable.getByRole('table', { name: 'Mar 1, 2026 product consumption' }));
     expect(products.getByRole('rowheader', { name: 'Copilot' })).toBeInTheDocument();
     expect(products.getByRole('cell', { name: '4.00' })).toBeInTheDocument();
+  });
+
+  it('charts every product with daily activity, even when its month nets to zero', () => {
+    render(
+      <BillingGroupDetailsView
+        groupName="test-org-one"
+        groupLabel="organization"
+        groupsLabel="organizations"
+        detailIdPrefix="organization-daily-details"
+        rows={[
+          makeRow({ day: '2026-03-01', quantity: 2 }),
+          makeRow({ day: '2026-03-02', quantity: -2 }),
+          makeRow({ day: '2026-03-01', model: 'GPT Image 2.5 Flare', quantity: 5 }),
+          makeRow({ day: '2026-03-02', model: 'GPT Image 2.5 Flare', quantity: -5 }),
+        ]}
+        costLabels={getBillingCostLabels()}
+        onBack={jest.fn()}
+      />
+    );
+    const chart = JSON.parse(screen.getByTestId('daily-product-chart').textContent ?? '');
+    expect(chart.models).toEqual(['Copilot', 'Image Generation']);
+    expect(chart.data.slice(0, 2)).toEqual([
+      { date: '2026-03-01', totalCredits: 7, Copilot: 2, 'Image Generation': 5 },
+      { date: '2026-03-02', totalCredits: -7, Copilot: -2, 'Image Generation': -5 },
+    ]);
   });
 
   it('navigates back to the organizations list', () => {
