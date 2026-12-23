@@ -13,7 +13,6 @@ const billingRow: OrganizationBillingGroupRow = {
   gross: 1.2,
   discount: 0.2,
   net: 1,
-  aicGrossAmount: 0.5,
   products: [
     {
       category: 'Copilot',
@@ -37,7 +36,6 @@ describe('BillingGroupTable', () => {
         nameColumnLabel="Organization"
         rows={[billingRow]}
         hasCosts={true}
-        hasAicGross={true}
         detailIdPrefix="organization-details"
         extraColumns={[{ key: 'users', header: 'Users', render: (row) => row.users.toLocaleString() }]}
         endColumns={[{ key: 'details', header: 'Details', render: () => <button type="button">View details</button> }]}
@@ -52,7 +50,6 @@ describe('BillingGroupTable', () => {
     expect(screen.getByRole('columnheader', { name: 'Users' })).toBeInTheDocument();
     expect(screen.getByRole('columnheader', { name: 'Details' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'View details' })).toBeInTheDocument();
-    expect(screen.getAllByRole('columnheader', { name: 'AI Credits Gross' })).toHaveLength(1);
     expect(screen.getByRole('columnheader', { name: 'Gross' })).toBeInTheDocument();
     expect(screen.getByRole('columnheader', { name: 'Discount' })).toBeInTheDocument();
     expect(screen.getByRole('columnheader', { name: 'Net' })).toBeInTheDocument();
@@ -64,7 +61,7 @@ describe('BillingGroupTable', () => {
     const detailsTable = within(details as HTMLElement);
     expect(detailsTable.getByRole('columnheader', { name: 'Product' })).toBeInTheDocument();
     expect(detailsTable.getByText('Copilot')).toBeInTheDocument();
-    expect(detailsTable.getByText('$0.50')).toBeInTheDocument();
+    expect(detailsTable.getByText('$1.20')).toBeInTheDocument();
     expect(detailsTable.getByText('-$0.20')).toBeInTheDocument();
   });
 
@@ -76,14 +73,12 @@ describe('BillingGroupTable', () => {
         nameColumnLabel="Cost Center"
         rows={[billingRow]}
         hasCosts={false}
-        hasAicGross={true}
         detailIdPrefix="cost-center-details"
       />
     );
 
     expect(screen.getByRole('columnheader', { name: 'Cost Center' })).toBeInTheDocument();
     expect(screen.queryByRole('columnheader', { name: 'Users' })).not.toBeInTheDocument();
-    expect(screen.getAllByRole('columnheader', { name: 'AI Credits Gross' })).toHaveLength(1);
     expect(screen.queryByRole('columnheader', { name: 'Gross' })).not.toBeInTheDocument();
     expect(screen.queryByRole('columnheader', { name: 'Discount' })).not.toBeInTheDocument();
     expect(screen.queryByRole('columnheader', { name: 'Net' })).not.toBeInTheDocument();
@@ -97,7 +92,6 @@ describe('BillingGroupTable', () => {
         nameColumnLabel="Cost Center"
         rows={[billingRow]}
         hasCosts={true}
-        hasAicGross={false}
         detailIdPrefix="cost-center-details"
         grossColumnLabel="Gross Amount"
         discountColumnLabel="Included Credits"

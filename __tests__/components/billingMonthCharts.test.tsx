@@ -93,8 +93,7 @@ const contracts: { file: string; name: string; render: () => ReactElement }[] = 
   ...['organization', 'cost center'].map(groupLabel => ({
     file: 'charts/ModelDailyStackedChart.tsx', name: `${groupLabel} detail`,
     render: () => <BillingGroupDetailsView groupName="test-group-one" groupLabel={groupLabel}
-      groupsLabel={`${groupLabel}s`} detailIdPrefix="test-group" rows={userRows} periodRows={periodRows}
-      quantityColumnLabel="AI Credits" costLabels={getBillingCostLabels()} hasAicGross={false} onBack={jest.fn()} />,
+      groupsLabel={`${groupLabel}s`} detailIdPrefix="test-group" rows={userRows} periodRows={periodRows} costLabels={getBillingCostLabels()} onBack={jest.fn()} />,
   })),
 ];
 

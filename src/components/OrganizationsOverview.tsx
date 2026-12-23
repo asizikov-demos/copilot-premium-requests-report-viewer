@@ -1,11 +1,11 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 
 import { BillingGroupDetailsView } from '@/components/BillingGroupDetailsView';
 import { BillingGroupRow, BillingGroupTable, createDetailsColumn, useBillingGroupRows } from '@/components/BillingGroupTable';
 import { useAnalysisContext } from '@/context/AnalysisContext';
-import { useUsageBasedBillingScope } from '@/hooks/useUsageBasedBillingScope';
+import { getBillingCostLabels } from '@/utils/billingLabels';
 
 interface OrganizationRow extends BillingGroupRow {
   users: number;
@@ -13,11 +13,10 @@ interface OrganizationRow extends BillingGroupRow {
 
 export function OrganizationsOverview() {
   const { billingPagesArtifacts, billingArtifacts } = useAnalysisContext();
-  const { scopedBillingArtifacts, quantityColumnLabel, costLabels } =
-    useUsageBasedBillingScope(billingArtifacts);
+  const costLabels = useMemo(() => getBillingCostLabels(), []);
   const [selectedOrganization, setSelectedOrganization] = useState<string | null>(null);
 
-  const orgRows = useBillingGroupRows(billingPagesArtifacts.organizations, scopedBillingArtifacts?.orgTotals);
+  const orgRows = useBillingGroupRows(billingPagesArtifacts.organizations, billingArtifacts?.orgTotals);
 
   const hasCosts = orgRows.some(r => r.gross > 0 || r.net > 0);
 
@@ -29,10 +28,7 @@ export function OrganizationsOverview() {
         groupsLabel="organizations"
         detailIdPrefix="organization-daily-details"
         groupKind="organization"
-        quantityColumnLabel={quantityColumnLabel}
         costLabels={costLabels}
-        hasAicGross={false}
-        showUsers
         onBack={() => setSelectedOrganization(null)}
       />
     );
@@ -45,9 +41,7 @@ export function OrganizationsOverview() {
       nameColumnLabel="Organization"
       rows={orgRows}
       hasCosts={hasCosts}
-      hasAicGross={false}
       detailIdPrefix="organization-details"
-      quantityColumnLabel={quantityColumnLabel}
       grossColumnLabel={costLabels.gross}
       discountColumnLabel={costLabels.discount}
       netColumnLabel={costLabels.net}

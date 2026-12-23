@@ -21,7 +21,6 @@ interface AgentUsersTableProps {
   tableTitle: string;
   rows: AgentUsageTableRow[];
   showCosts: boolean;
-  quantityColumnLabel: string;
   costLabels: BillingCostLabels;
 }
 
@@ -32,7 +31,6 @@ export function AgentUsersTable({
   tableTitle,
   rows,
   showCosts,
-  quantityColumnLabel,
   costLabels,
 }: AgentUsersTableProps) {
   const [paginationState, setPaginationState] = React.useState({ rows, page: 0 });
@@ -51,7 +49,7 @@ export function AgentUsersTable({
               <th className="px-5 py-3 text-left text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">
                 {rows.some((row) => row.appClientId !== undefined) ? 'User / app' : 'User'}
               </th>
-              <th className={headerCellClassName}>{quantityColumnLabel}</th>
+              <th className={headerCellClassName}>AI Credits</th>
               {showCosts && (
                 <>
                   <th className={headerCellClassName}>{costLabels.gross}</th>

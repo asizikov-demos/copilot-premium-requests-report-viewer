@@ -32,8 +32,6 @@ export function CodingAgentOverview({
   const isMobile = useIsMobile();
   const [showChart, setShowChart] = useState(true);
   const { billingPagesArtifacts, billingArtifacts, dailyBucketsArtifacts } = useAnalysisContext();
-  const quantityColumnLabel = 'AI Credits';
-  const valueUnitLabel = 'AI Credits';
   const costLabels = useMemo(() => getBillingCostLabels(), []);
    
   const dailyCodingAgentData = useMemo(() => {
@@ -83,12 +81,12 @@ export function CodingAgentOverview({
           <div className="border-b border-(--borderColor-default) px-5 py-4">
             <h3 className="text-sm font-medium text-(--fgColor-default)">Usage Over Time</h3>
             <p className="mt-1 text-xs text-(--fgColor-muted)">
-              Daily and cumulative {valueUnitLabel} usage
+              Daily and cumulative AI Credits usage
             </p>
           </div>
           <div className="p-5">
             <div className="h-56 sm:h-72">
-              <CodingAgentUsageChart data={dailyCodingAgentData} valueUnitLabel={valueUnitLabel} />
+              <CodingAgentUsageChart data={dailyCodingAgentData} />
             </div>
           </div>
         </section>
@@ -100,7 +98,6 @@ export function CodingAgentOverview({
           tableTitle={hasCodingAgentApps ? 'Agent Users and Apps' : 'Agent Users'}
           rows={codingAgentTableRows}
           showCosts={showCosts}
-          quantityColumnLabel={quantityColumnLabel}
           costLabels={costLabels}
         />
       )}
@@ -121,12 +118,12 @@ export function CodingAgentOverview({
               <div className="border-b border-(--borderColor-default) px-5 py-4">
                 <h3 className="text-sm font-medium text-(--fgColor-default)">Usage Over Time</h3>
                 <p className="mt-1 text-xs text-(--fgColor-muted)">
-                  Daily and cumulative {valueUnitLabel} usage
+                  Daily and cumulative AI Credits usage
                 </p>
               </div>
               <div className="p-5">
                 <div className="h-56 sm:h-72">
-                  <CodingAgentUsageChart data={dailyCodeReviewData} valueUnitLabel={valueUnitLabel} />
+                  <CodingAgentUsageChart data={dailyCodeReviewData} />
                 </div>
               </div>
             </section>
@@ -138,7 +135,6 @@ export function CodingAgentOverview({
               tableTitle={hasCodeReviewApps ? 'Code Review Users and Apps' : 'Code Review Users'}
               rows={codeReviewTableRows}
               showCosts={showCosts}
-              quantityColumnLabel={quantityColumnLabel}
               costLabels={costLabels}
             />
           )}

@@ -32,7 +32,6 @@ interface TooltipProps {
   active?: boolean;
   payload?: TooltipEntry[];
   label?: string;
-  valueUnitLabel?: string;
 }
 
 const TOKEN_BREAKDOWN_ORDER = ['inputTokens', 'cacheReadTokens', 'cacheWriteTokens', 'outputTokens'];
@@ -48,7 +47,7 @@ export interface UserDetailsViewProps {
   onBack: () => void;
 }
 
-function UserDailyUsageTooltip({ active, payload, label, valueUnitLabel = 'AI Credits' }: TooltipProps) {
+function UserDailyUsageTooltip({ active, payload, label }: TooltipProps) {
   if (active && payload && payload.length && label) {
     const formattedDate = utcDateLabelFormatter(label);
 
@@ -67,15 +66,15 @@ function UserDailyUsageTooltip({ active, payload, label, valueUnitLabel = 'AI Cr
             {modelData.map((entry: TooltipEntry, entryIndex: number) => (
               <p key={entryIndex} className="text-xs ml-2 text-(--fgColor-default)">
                 <span aria-hidden="true" className="mr-1 inline-block h-2 w-2 rounded-sm" style={{ backgroundColor: entry.color }} />
-                {entry.dataKey}: {entry.value.toFixed(1)} {valueUnitLabel}
+                {entry.dataKey}: {entry.value.toFixed(1)} AI Credits
               </p>
             ))}
             <p className="text-xs font-semibold text-(--fgColor-default) ml-2 mt-1">
-              Total: {dailyTotal.toFixed(1)} {valueUnitLabel}
+              Total: {dailyTotal.toFixed(1)} AI Credits
             </p>
           </div>
         ) : (
-          <p className="text-xs text-(--fgColor-muted) mb-2">No {valueUnitLabel}</p>
+          <p className="text-xs text-(--fgColor-muted) mb-2">No AI Credits</p>
         )}
       </div>
     );
@@ -111,8 +110,6 @@ export function UserDetailsContent({
   const effectiveUserQuotaValue = artifactUserQuota !== undefined ? artifactUserQuota : userQuotaValue;
 
   const hasBillingData = details.hasBillingData;
-  const userQuantityColumnLabel = 'AI Credits';
-  const chartValueUnitLabel = 'AI Credits';
   const userCostLabels = useMemo(() => getBillingCostLabels(), []);
 
   const { userDailyData, dailyConsumption } = useMemo(
@@ -162,7 +159,6 @@ export function UserDetailsContent({
     [userModels, modelUsageTotals]
   );
 
-  const showAicGross = false;
   const showTokens = analysisCtx?.tokenArtifacts !== null && tokens.hasAnyTokenData;
   const userTokenTotals = showTokens ? tokens.totals : null;
   const hasImageTokens = IMAGE_TOKEN_COLUMNS.some(({ field }) => (userTokenTotals?.reportedRows[field] ?? 0) > 0);
@@ -294,10 +290,7 @@ export function UserDetailsContent({
               <thead>
                 <tr className="border-b border-(--borderColor-default)">
                   <th className="px-5 py-3 text-left text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">Cost Center</th>
-                  <th className="px-5 py-3 text-right text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">{userQuantityColumnLabel}</th>
-                  {showAicGross && (
-                    <th className="px-5 py-3 text-right text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">AI Credits Gross</th>
-                  )}
+                  <th className="px-5 py-3 text-right text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">AI Credits</th>
                   <th className="px-5 py-3 text-right text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">{userCostLabels.gross}</th>
                   {showIncludedCredits && (
                     <th className="px-5 py-3 text-right text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">{userCostLabels.discount}</th>
@@ -310,9 +303,6 @@ export function UserDetailsContent({
                   <tr key={costCenter.name} className="hover:bg-(--bgColor-muted) transition-colors">
                     <td className="px-5 py-3 text-sm font-medium text-(--fgColor-default)">{costCenter.name}</td>
                     <td className="px-5 py-3 text-sm text-(--fgColor-muted) text-right font-mono">{costCenter.quantity.toFixed(2)}</td>
-                    {showAicGross && (
-                      <td className="px-5 py-3 text-sm text-(--fgColor-muted) text-right font-mono">{formatCurrency(costCenter.aicGrossAmount)}</td>
-                    )}
                     <td className="px-5 py-3 text-sm text-(--fgColor-muted) text-right font-mono">{formatCurrency(costCenter.gross)}</td>
                     {showIncludedCredits && (
                       <td className="px-5 py-3 text-sm text-(--fgColor-success) text-right font-mono">-{formatCurrency(costCenter.discount)}</td>
@@ -337,10 +327,7 @@ export function UserDetailsContent({
               <thead>
                 <tr className="border-b border-(--borderColor-default)">
                   <th className="px-5 py-3 text-left text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">Product</th>
-                  <th className="px-5 py-3 text-right text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">{userQuantityColumnLabel}</th>
-                  {showAicGross && (
-                    <th className="px-5 py-3 text-right text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">AI Credits Gross</th>
-                  )}
+                  <th className="px-5 py-3 text-right text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">AI Credits</th>
                   <th className="px-5 py-3 text-right text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">{userCostLabels.gross}</th>
                   {showIncludedCredits && (
                     <th className="px-5 py-3 text-right text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">{userCostLabels.discount}</th>
@@ -353,9 +340,6 @@ export function UserDetailsContent({
                   <tr key={product.label} className="hover:bg-(--bgColor-muted) transition-colors">
                     <td className="px-5 py-3 text-sm font-medium text-(--fgColor-default)">{product.label}</td>
                     <td className="px-5 py-3 text-sm text-(--fgColor-muted) text-right font-mono">{product.credits.toFixed(2)}</td>
-                    {showAicGross && (
-                      <td className="px-5 py-3 text-sm text-(--fgColor-muted) text-right font-mono">{formatCurrency(product.aicGrossAmount)}</td>
-                    )}
                     <td className="px-5 py-3 text-sm text-(--fgColor-muted) text-right font-mono">{formatCurrency(product.gross)}</td>
                     {showIncludedCredits && (
                       <td className="px-5 py-3 text-sm text-(--fgColor-success) text-right font-mono">-{formatCurrency(product.discount)}</td>
@@ -390,7 +374,7 @@ export function UserDetailsContent({
         <div className="border-b border-(--borderColor-default) px-5 py-4">
           <h3 id="daily-model-usage-title" className="text-sm font-medium text-(--fgColor-default)">Daily Model Usage</h3>
           <p className="mt-1 text-xs text-(--fgColor-muted)">
-            Daily {userQuantityColumnLabel} by model
+            Daily AI Credits by model
           </p>
         </div>
 
@@ -402,7 +386,7 @@ export function UserDetailsContent({
                   data={userDailyData}
                   models={userModels}
                   modelColors={modelColors}
-                  tooltip={<UserDailyUsageTooltip valueUnitLabel={chartValueUnitLabel} />}
+                  tooltip={<UserDailyUsageTooltip />}
                 />
               </div>
 
@@ -462,14 +446,11 @@ export function UserDetailsContent({
                   {hasUserCostCenters && (
                     <th className="px-5 py-3 text-left text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted) whitespace-nowrap">Cost Center</th>
                   )}
-                  <th className="px-5 py-3 text-right text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted) whitespace-nowrap">{userQuantityColumnLabel}</th>
+                  <th className="px-5 py-3 text-right text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted) whitespace-nowrap">AI Credits</th>
                   {showTokens && (
                     <th scope="col" className="px-5 py-3 text-right text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted) whitespace-nowrap">
                       Cache Success Rate
                     </th>
-                  )}
-                  {showAicGross && (
-                    <th className="px-5 py-3 text-right text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted) whitespace-nowrap">AI Credits Gross</th>
                   )}
                   {hasBillingData && (
                     <>
@@ -516,9 +497,6 @@ export function UserDetailsContent({
                           <span aria-label="Not reported">—</span>
                         )}
                       </td>
-                    )}
-                    {showAicGross && (
-                      <td className="px-5 py-3 text-sm font-mono text-(--fgColor-muted) text-right">{formatCurrency(row.aicGrossAmount)}</td>
                     )}
                     {hasBillingData && (
                       <>
