@@ -108,7 +108,7 @@ const { sortedData, getColumnSort } = useSortableTable({ data: rows, columns: ['
 
 Rules:
 
-- Padding, alignment, font size and header typography come from the parts. Cell `className` is for text color and weight (body text is inherited, so a color class on a cell wins), widths (`w-16`, `min-w-40`), `align-top` on `rowSpan` cells, `pl-*` to indent a nested first column, sticky positioning and `whitespace-normal` for wrapping text. Do not pass `px-*`/`py-*`, `text-left/right` or `text-xs/sm` — two utilities setting the same property on one element have no reliable winner.
+- Padding, alignment, font size and header typography come from the parts. Cell `className` is for text color and weight (body text is inherited, so a color class on a cell wins), widths (`w-16`, `min-w-40`), `align-top` on `rowSpan` cells, `pl-*` to indent a nested first column, sticky positioning and `whitespace-normal` for wrapping text. Do not pass `px-*`/`py-*`, `text-left/right` or `text-xs/sm` — two utilities setting the same property on one element have no reliable winner. For an expanded-row cell containing a nested table, use `p-0!` to override the default padding.
 - Name the table from the card heading with `aria-labelledby` and `useId` when there is one; otherwise use `aria-label`.
 - Put clickable names inside `TableRowHeader` as `Link as="button" type="button"`; never put `onClick` on a `tr` or `th`.
 - Keep the card, title and `TablePagination` outside `Table`. Pagination and sorting state stay in the component (`paginateRows`, `useSortableTable`).
@@ -137,7 +137,7 @@ The parts follow its conventions instead: `scope` on headers, row headers, `aria
 | `<td className="… text-right font-mono [tabular-nums]">` | `<TableCell kind="number">` (keep color/weight classes) |
 | `<tr><td colSpan={n} className="… text-center">No …</td></tr>` | `<TableEmptyRow columnCount={n}>No …</TableEmptyRow>` |
 | Totals in `<tfoot>` or a last body row with `bg-(--bgColor-muted)` | `<TableFoot><TableRow><TableRowHeader>Total</TableRowHeader>…` |
-| Expanded row `<tr><td colSpan={n} className="p-0"><table className="min-w-full bg-(--bgColor-muted)">` | `<TableRow kind="detail"><TableCell colSpan={n} className="p-0"><Table density="compact" aria-label=…>`; indent its first column with `className="pl-12"` |
+| Expanded row `<tr><td colSpan={n} className="p-0"><table className="min-w-full bg-(--bgColor-muted)">` | `<TableRow kind="detail"><TableCell colSpan={n} className="p-0!"><Table density="compact" aria-label=…>`; indent its first column with `className="pl-12"` |
 | Date cell with `rowSpan` and `align-top` | `<TableRowHeader rowSpan={n} className="align-top">` |
 | Sticky first column | `TableHeader className="sticky left-0 z-30 bg-(--bgColor-muted)"`; `TableRow className="group"` with `TableRowHeader className="sticky left-0 z-10 bg-(--bgColor-default) group-hover:bg-(--bgColor-muted)"`. Wrap responsive visibility with `Table className="hidden sm:block"`. |
 | Heatmap cell colors | `style` on `TableCell` from `primerTokens.ts` helpers |
