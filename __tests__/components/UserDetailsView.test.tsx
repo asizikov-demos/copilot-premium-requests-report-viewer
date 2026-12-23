@@ -692,7 +692,7 @@ describe('UserDetailsView', () => {
       );
       expect(dailyRow).not.toBeNull();
       const cells = within(dailyRow!).getAllByRole('cell');
-      expect(cells[3]).toHaveTextContent(`$${(quantity * PRICING.AI_CREDIT_USD_VALUE).toFixed(2)}`);
+      expect(cells[2].textContent).toBe(`$${(quantity * PRICING.AI_CREDIT_USD_VALUE).toFixed(2)}`);
     }
   });
 
