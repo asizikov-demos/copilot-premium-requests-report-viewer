@@ -14,7 +14,7 @@ import {
   TableRow,
   TableRowHeader,
 } from '@/components/primitives/Table';
-import { useSortableTable } from '@/hooks/useSortableTable';
+import { useSortableTable, type ColumnSort } from '@/hooks/useSortableTable';
 
 interface ModelRow {
   model: string;
@@ -110,6 +110,38 @@ describe('Table', () => {
     expect(modelHeader).toHaveAttribute('aria-sort', 'none');
     expect(rowHeaderNames()).toEqual(['test-model-b', 'test-model-c', 'test-model-a', 'Total']);
   });
+
+  it.each([
+    [null, 'none', 'arrow-switch'],
+    ['desc', 'descending', 'triangle-down'],
+    ['asc', 'ascending', 'triangle-up'],
+  ] satisfies [ColumnSort['direction'], string, string][])(
+    'exposes a sort button and a decorative icon for direction %s',
+    async (direction, ariaSort, iconName) => {
+      const user = userEvent.setup();
+      const onSort = jest.fn();
+      render(
+        <Table aria-label="Models">
+          <TableHead>
+            <TableRow><TableHeader sort={{ direction, onSort }}>Model</TableHeader></TableRow>
+          </TableHead>
+        </Table>
+      );
+
+      const header = screen.getByRole('columnheader', { name: 'Model' });
+      expect(header).toHaveAttribute('aria-sort', ariaSort);
+      const button = within(header).getByRole('button', { name: 'Model' });
+      expect(button).toHaveAttribute('type', 'button');
+      await user.click(button);
+      expect(onSort).toHaveBeenCalledTimes(1);
+
+      const decorativeIcon = button.querySelector('svg');
+      expect(decorativeIcon).toHaveAttribute('aria-hidden', 'true');
+      expect(decorativeIcon).toHaveClass(`octicon-${iconName}`);
+      expect(decorativeIcon).toHaveAttribute('width', '16');
+      expect(decorativeIcon).toHaveAttribute('height', '16');
+    }
+  );
 
   it('spans the empty state across every column', () => {
     render(<SortableModels rows={[]} />);

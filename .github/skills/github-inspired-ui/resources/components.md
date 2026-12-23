@@ -27,7 +27,7 @@ Keep these hand-built. Their behavior is required and the Primer counterpart doe
 
 | Control | Why it stays custom |
 | --- | --- |
-| Table parts (`Table`, `TableHeader`, …) | Primer `DataTable` is a CSS grid that cannot hold row spans or expanded nested rows; see [Why not Primer `DataTable`](#why-not-primer-datatable). `SortableColumnHeader` remains only for tables not yet migrated. |
+| Table parts (`Table`, `TableHeader`, …) | Primer `DataTable` is a CSS grid that cannot hold row spans or expanded nested rows; see [Why not Primer `DataTable`](#why-not-primer-datatable). |
 | Breadcrumb buttons | Primer `Breadcrumbs` renders links. Ours are `text-2xl` heading-sized buttons that change in-memory state. |
 | `AdvisorySection` `<details>` | Native disclosure with no Primer equivalent. |
 | CSV dropzone | Native button with drag-and-drop handlers opens a labelled hidden single-file input. It keeps browser keyboard activation and the global Primer focus outline. |
@@ -132,7 +132,7 @@ The parts follow its conventions instead: `scope` on headers, row headers, `aria
 | `<div className="overflow-x-auto"><table className="min-w-full" aria-label=…>` | `<Table aria-label=…>` or `<Table aria-labelledby={titleId}>` |
 | `<thead>` / `<tr className="border-b …">` / `<th className="px-5 py-3 text-left text-xs font-semibold … bg-(--bgColor-muted)">` | `<TableHead><TableRow><TableHeader>` |
 | Right-aligned `<th … text-right>` | `<TableHeader kind="number">` |
-| `SortableColumnHeader label active direction onSort` | `<TableHeader sort={getColumnSort(key)}>` (add `kind="number"` unless `align="left"`). Delete `SortableColumnHeader` once the last use is gone. |
+| Hand-written sortable header | `<TableHeader sort={getColumnSort(key)}>` (add `kind="number"` for right alignment). |
 | `<tbody className="divide-y …">` + `<tr className="hover:bg-(--bgColor-muted) …">` | `<TableBody>` + `<TableRow>` |
 | First `<td className="… font-medium text-(--fgColor-default)">` naming the row | `<TableRowHeader>` |
 | `<td className="… text-right font-mono [tabular-nums]">` | `<TableCell kind="number">` (keep color/weight classes) |
