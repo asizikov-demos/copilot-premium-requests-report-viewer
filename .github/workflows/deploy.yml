@@ -13,6 +13,47 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  audit:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version: "24"
+
+      - name: Audit production dependencies
+        shell: bash
+        run: |
+          status=0
+          report=$(npm audit --omit=dev --audit-level=high --json) || status=$?
+
+          if ! findings=$(jq -er '
+            select(.error == null and .auditReportVersion == 2 and
+                   (.vulnerabilities | type) == "object")
+            | .metadata.vulnerabilities
+            | select((.high | type) == "number" and (.critical | type) == "number")
+            | .high + .critical
+          ' <<< "$report"); then
+            echo "::error::Dependency audit could not complete: npm did not return a valid audit report."
+            exit 1
+          fi
+          printf '%s\n' "$report"
+
+          if (( findings > 0 )); then
+            echo "::error::High or critical vulnerabilities found in production dependencies."
+            exit 1
+          fi
+
+          if (( status != 0 )); then
+            echo "::error::Dependency audit could not complete: npm exited with status $status."
+            exit 1
+          fi
+
   lint:
     runs-on: ubuntu-latest
     permissions:
