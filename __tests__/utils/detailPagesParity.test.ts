@@ -11,7 +11,7 @@ import { streamFile } from '@/utils/ingestion/streamFile';
 
 import { aggregateRows } from '../helpers/aggregateRows';
 import { normalizeRows } from '../helpers/normalizeRows';
-import { createStreamingFile, MockFileReader } from '../helpers/streamingFile';
+import { createStreamingFile, installTextDecoder } from '../helpers/streamingFile';
 import type { DetailPagesArtifacts } from '@/utils/ingestion/DetailPagesAggregator';
 
 function canonical(value: unknown): unknown {
@@ -29,31 +29,27 @@ describe.each([
   ['public/data/ai-credits-example.csv', 'ffef19b750248dac39ff330a6b7ab789d318b48624006573543257b6c3f0508e'],
 ])(
   'single-pass detail parity for %s', (filename, expectedHash) => {
+    installTextDecoder();
+
     it('preserves every user and billing-group detail artifact from the re-stream baseline', async () => {
       const csv = readFileSync(path.join(process.cwd(), filename), 'utf8');
       const rows = normalizeRows(Papa.parse<CSVData>(csv, { header: true, skipEmptyLines: true }).data);
       const views: unknown[] = [];
-      const originalReader = globalThis.FileReader;
-      globalThis.FileReader = MockFileReader as unknown as typeof FileReader;
-      try {
-        const result = await streamFile(createStreamingFile(csv), ['detailPages'], { chunkSize: 8192 });
-        expect(result.rowsProcessed).toBe(rows.length);
-        expect(result.warnings).toEqual([]);
-        const artifacts = result.outputs.detailPages as DetailPagesArtifacts;
-        expect(artifacts).toEqual(aggregateRows(new DetailPagesAggregator(), rows));
-        for (const user of artifacts.users.keys()) {
-          const current = selectUserDetails(artifacts, user);
-          views.push([user, current]);
+      const result = await streamFile(createStreamingFile(csv), ['detailPages'], { chunkSize: 8192 });
+      expect(result.rowsProcessed).toBe(rows.length);
+      expect(result.warnings).toEqual([]);
+      const artifacts = result.outputs.detailPages as DetailPagesArtifacts;
+      expect(artifacts).toEqual(aggregateRows(new DetailPagesAggregator(), rows));
+      for (const user of artifacts.users.keys()) {
+        const current = selectUserDetails(artifacts, user);
+        views.push([user, current]);
+      }
+      for (const kind of ['organization', 'costCenter'] as const) {
+        const groups = kind === 'organization' ? artifacts.organizations : artifacts.costCenters;
+        for (const name of groups.keys()) {
+          const current = selectBillingGroupDetails(artifacts, kind, name);
+          views.push([kind, name, current]);
         }
-        for (const kind of ['organization', 'costCenter'] as const) {
-          const groups = kind === 'organization' ? artifacts.organizations : artifacts.costCenters;
-          for (const name of groups.keys()) {
-            const current = selectBillingGroupDetails(artifacts, kind, name);
-            views.push([kind, name, current]);
-          }
-        }
-      } finally {
-        globalThis.FileReader = originalReader;
       }
       // Captured while all scopes were also checked against the filtered re-stream path.
       expect(createHash('sha256').update(JSON.stringify(canonical(views))).digest('hex')).toBe(expectedHash);

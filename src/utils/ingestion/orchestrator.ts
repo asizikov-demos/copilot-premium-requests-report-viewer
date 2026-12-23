@@ -1,174 +1,122 @@
-/**
- * Streaming CSV ingestion orchestrator.
- * Coordinates aggregators during PapaParse streaming, ensuring single-pass O(R) processing.
- */
-
-import Papa from 'papaparse';
 import { PRICING } from '@/constants/pricing';
-import { createDateNormalizer, detectDateFormat, normalizeDateToIso, type DateNormalizer } from './dateNormalization';
-import { normalizeRow } from './normalizeRow';
 import { getUsageUnitKind, isLegacyRequestRow } from '@/utils/unitType';
-import {
-  Aggregator,
-  AggregatorContext,
-  IngestOptions,
-  IngestionResult,
-  IngestionProgress,
-} from './types';
 
-/**
- * Stream and process a CSV file using composable aggregators.
- * Each row is normalized once and dispatched to all registered aggregators.
- */
-export function ingestStream(
-  file: File,
-  aggregators: Aggregator[],
-  opts: IngestOptions
-): void {
-  const {
-    chunkSize = 1024 * 1024,
-    progressResolution = 1000,
-    onProgress,
-    onComplete,
-    onError
-  } = opts;
-  
-  // Create shared context
-  const ctx: AggregatorContext = {
-    pricing: PRICING
-  };
-  
-  // Initialize aggregators
-  for (const aggregator of aggregators) {
-    aggregator.init?.(ctx);
-  }
-  
+import { normalizeDateToIso } from './dateNormalization';
+import { SKIPPED_ROW_LABELS, UNREADABLE_TEXT_WARNING } from './diagnostics';
+import { normalizeRow } from './normalizeRow';
+import { parseCsvChunks } from './parseCsvChunks';
+import type { Aggregator, AggregatorContext, IngestOptions, SkippedRowReason } from './types';
+
+/** Stream, validate and dispatch each usable row once to every aggregator. */
+export async function ingestStream(file: File, aggregators: Aggregator[], opts: IngestOptions): Promise<void> {
+  const { chunkSize = 1024 * 1024, progressResolution = 1000, onProgress, onComplete, onError, signal } = opts;
+  const ctx: AggregatorContext = { pricing: PRICING };
+  const t0 = performance.now();
   let rowsProcessed = 0;
   let rowsScanned = 0;
-  let sawLegacyRows = false;
-  let sawSupportedRows = false;
-  let failed = false;
-  const warnings: string[] = [];
-  const t0 = performance.now();
-
-  // Date parser is selected once from the first row that carries a date value,
-  // then reused for every subsequent row to avoid per-row format detection.
-  let dateNormalizer: DateNormalizer | undefined;
   let reportMonth: string | undefined;
-  
-  Papa.parse(file, {
-    header: true,
-    skipEmptyLines: true,
-    dynamicTyping: false,
-    chunkSize,
-    chunk: ({ data, errors }, parser) => {
-      if (opts.signal?.aborted) {
-        failed = true;
-        parser.abort();
-        return;
-      }
-      // Handle parse errors
-      if (errors.length > 0) {
-        failed = true;
-        parser.abort();
-        onError?.(`CSV parsing error: ${errors[0].message}`);
-        return;
-      }
-      
-      // Process each row in chunk
-      for (const rawRow of data as Record<string, unknown>[]) {
-        rowsScanned++;
-        const rawDate = rawRow.date;
-        const day = typeof rawDate === 'string'
-          ? dateNormalizer?.(rawDate) ?? normalizeDateToIso(rawDate)
-          : undefined;
-        if (day) {
-          const month = day.slice(0, 7);
-          if (reportMonth !== undefined && month !== reportMonth) {
-            failed = true;
-            parser.abort();
-            onError?.(`This report spans multiple months (${reportMonth} and ${month}). Please upload a report covering a single calendar month (UTC).`);
-            return;
-          }
-          reportMonth = month;
+  let lastRawDate: string | undefined;
+  let day: string | null = null;
+  let hasUnreadableText = false;
+  const flagUnreadableText = () => { hasUnreadableText = true; };
+  const skippedRows: Partial<Record<SkippedRowReason, number>> = {};
+  const valueWarnings = new Map<string, number>();
+  const aggregatorErrors = new Map<string, string>();
+  const diagnostics = {
+    skip(reason: SkippedRowReason) {
+      skippedRows[reason] = (skippedRows[reason] ?? 0) + 1;
+    },
+    warn(message: string) {
+      valueWarnings.set(message, (valueWarnings.get(message) ?? 0) + 1);
+    },
+  };
+
+  try {
+    for (const aggregator of aggregators) aggregator.init?.(ctx);
+
+    for await (const { data, errors } of parseCsvChunks(file, chunkSize, flagUnreadableText, signal)) {
+      let mismatch = 0;
+      for (const rawRow of data) {
+        if (signal?.aborted) return;
+        const rowIndex = rowsScanned++;
+        const rawDate = typeof rawRow.date === 'string' ? rawRow.date : undefined;
+        if (rawDate !== lastRawDate) {
+          day = rawDate === undefined ? null : normalizeDateToIso(rawDate);
+          lastRawDate = rawDate;
         }
+        if (day) {
+          if (reportMonth === undefined) reportMonth = day.slice(0, 7);
+          else if (!day.startsWith(reportMonth)) {
+            throw new Error(`This report spans multiple months (${reportMonth} and ${day.slice(0, 7)}). Please upload a report covering a single calendar month (UTC).`);
+          }
+        }
+
+        // Papa numbers field mismatches from the first data row, excluding blank lines.
+        const error = errors[mismatch];
+        if (error?.row === rowIndex) {
+          diagnostics.skip(error.code === 'TooFewFields' ? 'tooFewFields' : 'tooManyFields');
+          mismatch++;
+          continue;
+        }
+
         const unitType = typeof rawRow.unit_type === 'string' ? rawRow.unit_type : undefined;
         const sku = typeof rawRow.sku === 'string' ? rawRow.sku : undefined;
         if (isLegacyRequestRow(unitType, sku)) {
-          sawLegacyRows = true;
+          diagnostics.skip('premiumRequest');
           continue;
         }
         if (getUsageUnitKind(unitType, sku) === 'unknown') {
-          failed = true;
-          parser.abort();
-          onError?.(`Unsupported usage unit in CSV: expected AI Credits, received ${unitType || sku || 'no unit or SKU'}`);
-          return;
+          throw new Error(`Unsupported usage unit in CSV: expected AI Credits, received ${unitType || sku || 'no unit or SKU'}`);
         }
-        if (!dateNormalizer && typeof rawDate === 'string' && rawDate.trim() !== '') {
-          const format = detectDateFormat(rawDate);
-          if (format === 'unknown') {
-            warnings.push(`Unrecognized date format in CSV: ${rawDate}`);
-          }
-          dateNormalizer = createDateNormalizer(format);
-        }
-        const normalized = normalizeRow(rawRow, warnings, { normalizeDate: dateNormalizer });
+
+        const normalized = normalizeRow(rawRow, diagnostics, day);
         if (!normalized) continue;
-        sawSupportedRows = true;
-        
-        // Dispatch to all aggregators
         for (const aggregator of aggregators) {
           try {
             aggregator.onRow(normalized, ctx);
-          } catch (err) {
-            warnings.push(`Aggregator ${aggregator.id} error: ${err}`);
+          } catch (error) {
+            if (!aggregatorErrors.has(aggregator.id)) {
+              aggregatorErrors.set(aggregator.id, `Aggregator ${aggregator.id} error: ${error}`);
+            }
           }
         }
-        
+
         rowsProcessed++;
-        
-        // Progress callback
         if (progressResolution > 0 && rowsProcessed % progressResolution === 0) {
-          const progress: IngestionProgress = {
-            rowsProcessed, rowsScanned
-          };
-          onProgress?.(progress);
+          onProgress?.({ rowsProcessed, rowsScanned });
         }
       }
-      
-      // Chunk end hook
-      for (const aggregator of aggregators) {
-        aggregator.onChunkEnd?.();
-      }
+
+      if (signal?.aborted) return;
+      for (const aggregator of aggregators) aggregator.onChunkEnd?.();
       onProgress?.({ rowsProcessed, rowsScanned });
-    },
-    complete: () => {
-      if (failed) return;
-      if (rowsProcessed === 0 && sawLegacyRows && !sawSupportedRows) {
-        onError?.('This report contains only unsupported premium-request rows. Please upload an AI Credit billing export.');
-        return;
-      }
-      // Finalize all aggregators
-      const outputs: Record<string, unknown> = {};
-      for (const aggregator of aggregators) {
-        try {
-          outputs[aggregator.id] = aggregator.finalize(ctx);
-        } catch (err) {
-          warnings.push(`Aggregator ${aggregator.id} finalize error: ${err}`);
-          outputs[aggregator.id] = null;
-        }
-      }
-      
-      const result: IngestionResult = {
-        outputs,
-        rowsProcessed,
-        warnings,
-        durationMs: performance.now() - t0
-      };
-      
-      onComplete(result);
-    },
-    error: (error) => {
-      onError?.(`File reading error: ${error.message}`);
     }
-  });
+
+    if (signal?.aborted) return;
+    if (rowsScanned > 0 && skippedRows.premiumRequest === rowsScanned) {
+      throw new Error('This report contains only unsupported premium-request rows. Please upload an AI Credit billing export.');
+    }
+
+    const skipDetails = (Object.keys(skippedRows) as SkippedRowReason[])
+      .map(reason => `${SKIPPED_ROW_LABELS[reason]}: ${skippedRows[reason]}`);
+    const warnings = [
+      ...(rowsProcessed === 0 && skipDetails.length ? [`No usable CSV rows. Skipped: ${skipDetails.join(', ')}.`] : skipDetails),
+      ...Array.from(valueWarnings, ([message, count]) => `${message} (${count})`),
+      ...aggregatorErrors.values(),
+    ];
+    const outputs: Record<string, unknown> = {};
+    for (const aggregator of aggregators) {
+      try {
+        outputs[aggregator.id] = aggregator.finalize(ctx);
+      } catch (error) {
+        warnings.push(`Aggregator ${aggregator.id} finalize error: ${error}`);
+        outputs[aggregator.id] = null;
+      }
+    }
+
+    if (hasUnreadableText) warnings.push(UNREADABLE_TEXT_WARNING);
+    onComplete({ outputs, rowsProcessed, warnings, skippedRows, hasUnreadableText, durationMs: performance.now() - t0 });
+  } catch (error) {
+    if (!signal?.aborted) onError?.(error instanceof Error ? error.message : String(error));
+  }
 }

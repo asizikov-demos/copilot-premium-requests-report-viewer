@@ -13,11 +13,6 @@
  * `new Date("5/29/26")` would apply (violating the app's UTC-only rule).
  */
 
-type DateFormat = 'iso' | 'us-slash' | 'unknown';
-
-/** Converts a single date value into ISO `YYYY-MM-DD`, or `null` if unsupported. */
-export type DateNormalizer = (value: string) => string | null;
-
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})/;
 const US_SLASH_DATE = /^(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})$/;
 
@@ -42,59 +37,19 @@ function isValidMonthDay(year: number, month: number, day: number): boolean {
   return month >= 1 && month <= 12 && day >= 1 && day <= daysInMonth(year, month);
 }
 
-/**
- * Detect the date format of a sample value (typically the first streamed row).
- * Detection is purely structural; it does not attempt to infer month/day order.
- */
-export function detectDateFormat(value: string): DateFormat {
+export function normalizeDateToIso(value: string): string | null {
   const trimmed = value.trim();
-  if (ISO_DATE.test(trimmed)) return 'iso';
-  if (US_SLASH_DATE.test(trimmed)) return 'us-slash';
-  return 'unknown';
-}
+  const iso = ISO_DATE.exec(trimmed);
+  if (iso) {
+    if (!isValidMonthDay(Number(iso[1]), Number(iso[2]), Number(iso[3]))) return null;
+    return trimmed.slice(0, 10);
+  }
 
-function normalizeIso(value: string): string | null {
-  const match = ISO_DATE.exec(value.trim());
-  if (!match) return null;
-  const year = Number(match[1]);
-  const month = Number(match[2]);
-  const day = Number(match[3]);
-  if (!isValidMonthDay(year, month, day)) return null;
-  return `${match[1]}-${match[2]}-${match[3]}`;
-}
-
-function normalizeUsSlash(value: string): string | null {
-  const match = US_SLASH_DATE.exec(value.trim());
+  const match = US_SLASH_DATE.exec(trimmed);
   if (!match) return null;
   const month = Number(match[1]);
   const day = Number(match[2]);
   const year = match[3].length === 2 ? TWO_DIGIT_YEAR_BASE + Number(match[3]) : Number(match[3]);
   if (!isValidMonthDay(year, month, day)) return null;
   return `${year}-${pad2(month)}-${pad2(day)}`;
-}
-
-/**
- * Create a normalizer bound to a detected format. Selecting the parser once
- * (e.g. from the first streamed row) avoids re-detecting on every row. The
- * returned normalizer still validates each value and returns `null` for inputs
- * that do not match the expected format, so callers can warn and skip rather
- * than crash on malformed data.
- */
-export function createDateNormalizer(format: DateFormat): DateNormalizer {
-  switch (format) {
-    case 'iso':
-      return normalizeIso;
-    case 'us-slash':
-      return normalizeUsSlash;
-    default:
-      return () => null;
-  }
-}
-
-/**
- * Universal normalizer that detects the format of each value individually.
- * Used as the default when no pre-selected normalizer is supplied.
- */
-export function normalizeDateToIso(value: string): string | null {
-  return createDateNormalizer(detectDateFormat(value))(value);
 }

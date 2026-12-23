@@ -1,3 +1,5 @@
+import { Buffer } from 'node:buffer';
+
 import { PRICING } from '@/constants/pricing';
 import { selectBillingGroupDetails, selectUserDetails, type DetailPagesArtifacts } from '@/utils/ingestion/DetailPagesAggregator';
 import type { BillingPagesArtifacts } from '@/utils/ingestion/BillingPagesAggregator';
@@ -11,30 +13,7 @@ import type {
 } from '@/utils/ingestion/types';
 import { TokenAggregator } from '@/utils/ingestion/TokenAggregator';
 
-interface FileLikeChunk {
-  content: string;
-}
-
-class MockFileReader {
-  onload: ((event: { target: { result: string } }) => void) | null = null;
-  onerror: (() => void) | null = null;
-  error: Error | null = null;
-
-  readAsText(chunk: FileLikeChunk): void {
-    this.onload?.({ target: { result: chunk.content } });
-  }
-}
-
-function createStreamingCsvFile(csv: string): File {
-  const file = new File([csv], 'test-usage.csv', { type: 'text/csv' });
-  Object.defineProperty(file, 'size', { value: csv.length });
-  Object.defineProperty(file, 'slice', {
-    value: (start = 0, end = csv.length): FileLikeChunk => ({
-      content: csv.slice(start, end),
-    }),
-  });
-  return file;
-}
+import { createStreamingFile, installTextDecoder } from '../helpers/streamingFile';
 
 function createCapturingAggregator(): Aggregator<NormalizedRow[]> {
   const rows: NormalizedRow[] = [];
@@ -53,25 +32,18 @@ function ingestCsv(
   aggregators: Aggregator[] = [createCapturingAggregator()],
   chunkSize?: number
 ): Promise<IngestionResult> {
-  const originalFileReader = globalThis.FileReader;
-  globalThis.FileReader = MockFileReader as unknown as typeof FileReader;
-
   return new Promise((resolve, reject) => {
-    ingestStream(createStreamingCsvFile(csv), aggregators, {
+    void ingestStream(createStreamingFile(csv), aggregators, {
       chunkSize,
-      onComplete: (result) => {
-        globalThis.FileReader = originalFileReader;
-        resolve(result);
-      },
-      onError: (error) => {
-        globalThis.FileReader = originalFileReader;
-        reject(new Error(error));
-      },
+      onComplete: resolve,
+      onError: error => reject(new Error(error)),
     });
   });
 }
 
-describe('ingestStream date format normalization', () => {
+describe('streaming ingestion', () => {
+  installTextDecoder();
+
   it.each([
     {
       name: 'request unit',
@@ -83,27 +55,17 @@ describe('ingestStream date format normalization', () => {
       sku: 'copilot_premium_request',
       unitType: 'ai-credits',
     },
-  ])('rejects a $name import exactly once without completing', ({ sku, unitType }) => {
+  ])('rejects a $name import exactly once without completing', async ({ sku, unitType }) => {
     const csv = [
       'date,username,sku,unit_type,model,quantity',
       `2026-07-01,test-user-one,${sku},${unitType},test-model-one,2`,
     ].join('\n');
     const onComplete = jest.fn();
     const onError = jest.fn();
-    const originalFileReader = globalThis.FileReader;
-    globalThis.FileReader = MockFileReader as unknown as typeof FileReader;
-
-    try {
-      ingestStream(createStreamingCsvFile(csv), [createCapturingAggregator()], {
-        onComplete,
-        onError,
-      });
-      expect(onError).toHaveBeenCalledTimes(1);
-      expect(onError).toHaveBeenCalledWith(expect.stringContaining('unsupported premium-request rows'));
-      expect(onComplete).not.toHaveBeenCalled();
-    } finally {
-      globalThis.FileReader = originalFileReader;
-    }
+    await ingestStream(createStreamingFile(csv), [createCapturingAggregator()], { onComplete, onError });
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(onError).toHaveBeenCalledWith(expect.stringContaining('unsupported premium-request rows'));
+    expect(onComplete).not.toHaveBeenCalled();
   });
 
   it('accepts an AI-credit SKU without unit_type or optional billing columns', async () => {
@@ -241,7 +203,8 @@ describe('ingestStream date format normalization', () => {
     const result = await ingestCsv(csv, [createCapturingAggregator()], 96);
     const rows = result.outputs.capturedRows as NormalizedRow[];
     expect(result.rowsProcessed).toBe(2);
-    expect(result.warnings).toEqual([]);
+    expect(result.skippedRows).toEqual({ premiumRequest: 2 });
+    expect(result.warnings).toEqual(['premium requests: 2']);
     expect(rows.map(row => ({
       user: row.user,
       quantity: row.quantity,
@@ -308,25 +271,21 @@ describe('ingestStream date format normalization', () => {
     expect(rows.map(row => row.day)).toEqual(['2026-05-29', '2026-05-01']);
   });
 
-  it('warns and skips rows when the first streamed date format is unrecognized', async () => {
+  it('skips a bad first date without dropping later ISO and slash dates', async () => {
     const csv = [
       'date,username,product,sku,model,quantity,total_monthly_quota,organization,cost_center_name',
       `May 29 2026,test-user-one,copilot,copilot_ai_credit,Claude Sonnet 4,2,${PRICING.ENTERPRISE_AI_CREDIT_QUOTA},test-org-one,test-cost-center-one`,
       `2026-05-30,test-user-two,copilot,copilot_ai_credit,Claude Sonnet 4,3,${PRICING.ENTERPRISE_AI_CREDIT_QUOTA},test-org-two,test-cost-center-two`,
+      `5/31/26,test-user-two,copilot,copilot_ai_credit,Claude Sonnet 4,4,${PRICING.ENTERPRISE_AI_CREDIT_QUOTA},test-org-two,test-cost-center-two`,
     ].join('\n');
 
     const result = await ingestCsv(csv);
     const rows = result.outputs.capturedRows as NormalizedRow[];
 
-    expect(result.rowsProcessed).toBe(0);
-    expect(rows).toEqual([]);
-    expect(result.warnings).toContain('Unrecognized date format in CSV: May 29 2026');
-    expect(result.warnings).toEqual(
-      expect.arrayContaining([
-        'Unrecognized date format for user=test-user-one date=May 29 2026',
-        'Unrecognized date format for user=test-user-two date=2026-05-30',
-      ])
-    );
+    expect(result.rowsProcessed).toBe(2);
+    expect(rows.map(row => row.day)).toEqual(['2026-05-30', '2026-05-31']);
+    expect(result.skippedRows).toEqual({ invalidDate: 1 });
+    expect(result.warnings).toEqual(['invalid date: 1']);
   });
 
   it('continues to normalize ISO dates through ingestStream', async () => {
@@ -345,5 +304,148 @@ describe('ingestStream date format normalization', () => {
       day: '2026-05-29',
       user: 'test-user-one',
     });
+  });
+});
+
+describe('CSV input validation', () => {
+  installTextDecoder();
+
+  const header = 'date,username,sku,model,quantity,net_amount,input';
+  const row = (day: string, quantity: string, money = '', tokens = '') =>
+    `${day},test-user-one,copilot_ai_credit,test-model,${quantity},${money},${tokens}`;
+
+  it('keeps valid decimals and optional blanks, warns on malformed money, and skips malformed quantities', async () => {
+    const result = await ingestCsv([
+      header,
+      row('2026-06-01', '-2.5', '1.2E-05'),
+      row('6/2/26', '1.2E-05', '-.25'),
+      row('2026-06-02', '.5', '  '),
+      row('2026-06-02', '+2.', 'N/A', '-1'),
+      row('2026-06-02', '2', '"1,234.5"'),
+      row('2026-06-02', '2', '12abc'),
+      ...['"1,234.5"', '12abc', '0x10', '1e999', 'Infinity'].map(value => row('2026-06-02', value)),
+    ].join('\n'), undefined, 89);
+
+    expect(result.rowsProcessed).toBe(6);
+    expect(result.skippedRows).toEqual({ invalidQuantity: 5 });
+    expect(result.warnings).toEqual(['invalid quantity: 5', 'Invalid number in net_amount (3)', 'Invalid token count in input (1)']);
+    const rows = result.outputs.capturedRows as NormalizedRow[];
+    expect(rows.map(r => [r.day, r.quantity, r.netAmount])).toEqual([
+      ['2026-06-01', -2.5, 0.000012],
+      ['2026-06-02', 0.000012, -0.25],
+      ['2026-06-02', 0.5, undefined],
+      ['2026-06-02', 2, undefined],
+      ['2026-06-02', 2, undefined],
+      ['2026-06-02', 2, undefined],
+    ]);
+  });
+
+  it('counts short, extra, and missing-field rows once across chunks and blank lines', async () => {
+    const result = await ingestCsv([
+      header,
+      '2026-06-01,test-user-one',
+      '',
+      row('2026-06-01', '1'),
+      `${row('2026-06-01', '4')},extra`,
+      row('2026-06-01', ''),
+      row('', '25'),
+      row('2026-06-01', '2'),
+      '2026-06-01,test-user-one,copilot_ai_credit,test-model',
+    ].join('\r\n'), undefined, 31);
+    expect(result.skippedRows).toEqual({ tooFewFields: 2, tooManyFields: 1, missingRequiredFields: 2 });
+    expect(result.warnings).toHaveLength(3);
+    expect((result.outputs.capturedRows as NormalizedRow[]).map(r => r.quantity)).toEqual([1, 2]);
+  });
+
+  it('preserves billed credits and cost on rows with a blank model', async () => {
+    const charge = 2 * PRICING.AI_CREDIT_USD_VALUE;
+    const result = await ingestCsv([
+      header,
+      row('2026-06-01', '2', String(charge)),
+      ...Array(2).fill(`2026-06-01,test-user-one,copilot_ai_credit,,2,${charge},`),
+    ].join('\n'), createAggregators(REPORT_AGGREGATOR_IDS));
+
+    expect(result.rowsProcessed).toBe(3);
+    expect(result.warnings).toEqual([]);
+    expect((result.outputs.billing as BillingArtifacts).totals).toMatchObject({ aicQuantity: 6 });
+    expect((result.outputs.billing as BillingArtifacts).totals.net).toBeCloseTo(3 * charge);
+  });
+
+  it('reports a bounded and useful first warning even when every row is rejected', async () => {
+    const invalidRows = Array.from({ length: 25_000 }, (_, index) => `${row('6/2/26', `${index}abc`)}\n`).join('');
+    const result = await ingestCsv(`${header}\n${invalidRows}bad-date,test-user-one`);
+    expect(result.rowsProcessed).toBe(0);
+    expect(result.skippedRows).toEqual({ invalidQuantity: 25_000, tooFewFields: 1 });
+    expect(result.warnings).toEqual(['No usable CSV rows. Skipped: invalid quantity: 25000, too few fields: 1.']);
+  });
+
+  it('summarizes repeated warnings for kept rows without counting those rows as skipped', async () => {
+    const rows = Array.from({ length: 2000 }, (_, i) => row('6/2/26', '1', `${i}abc`, `${i}abc`));
+    const result = await ingestCsv([header, ...rows].join('\n'));
+    expect(result.rowsProcessed).toBe(2000);
+    expect(result.skippedRows).toEqual({});
+    expect(result.warnings).toEqual(['Invalid number in net_amount (2000)', 'Invalid token count in input (2000)']);
+  });
+
+  it('preserves a UTF-8 character split across the default 1 MiB byte boundary', async () => {
+    const prefix = `${header}\n2026-06-01,test-user-one,copilot_ai_credit,`;
+    const padding = 'x'.repeat(1024 * 1024 - Buffer.byteLength(prefix) - 1);
+    const csv = `${prefix}${padding}雪,1,,\n2026-06-02,test-user-雪,copilot_ai_credit,test-model,2,,`;
+    const result = await ingestCsv(csv);
+    expect(result.warnings).toEqual([]);
+    expect(result.outputs.capturedRows).toEqual([
+      expect.objectContaining({ model: `${padding}雪`, quantity: 1 }),
+      expect.objectContaining({ user: 'test-user-雪', quantity: 2 }),
+    ]);
+  });
+
+  it('does not mistake a chunk split after a quoted field or in a multiline cell for broken quoting', async () => {
+    const csv = `${header}\r\n2026-06-01,test-user-one,copilot_ai_credit,"test\r\n""model""",2,,\r\n`;
+    const result = await ingestCsv(csv, undefined, 1);
+    expect(result.warnings).toEqual([]);
+    expect(result.outputs.capturedRows).toEqual([expect.objectContaining({ model: 'test\r\n"model"', quantity: 2 })]);
+  });
+
+  it('warns but keeps rows containing invalid UTF-8 without guessing their encoding', async () => {
+    const file = createStreamingFile(
+      `${header},cost_center_name\n${row('6/2/26', '1')},test-cost-center-`,
+      Uint8Array.of(0xfc),
+      `\n${row('6/2/26', '2')},test-cost-center-雪`,
+    );
+    const result = await new Promise<IngestionResult>((resolve, reject) => {
+      void ingestStream(file, [createCapturingAggregator()], {
+        chunkSize: 1,
+        onComplete: resolve,
+        onError: error => reject(new Error(error)),
+      });
+    });
+    expect(result.hasUnreadableText).toBe(true);
+    expect(result.warnings).toEqual(['Some text could not be read. Names may be incorrect.']);
+    expect(result.skippedRows).toEqual({});
+    expect(result.outputs.capturedRows).toEqual([
+      expect.objectContaining({ costCenter: 'test-cost-center-\uFFFD', quantity: 1 }),
+      expect.objectContaining({ costCenter: 'test-cost-center-雪', quantity: 2 }),
+    ]);
+  });
+
+  it('does not warn when the replacement character was correctly UTF-8 encoded', async () => {
+    const result = await ingestCsv(`${header},cost_center_name\n${row('6/2/26', '1')},test-cost-center-\uFFFD`, undefined, 1);
+    expect(result.warnings).toEqual([]);
+    expect(result.rowsProcessed).toBe(1);
+  });
+
+  it('still rejects an unknown usage unit', async () => {
+    await expect(ingestCsv(`${header}\n2026-06-02,test-user-one,test-unknown-sku,test-model,2,,`))
+      .rejects.toThrow('Unsupported usage unit');
+  });
+
+  it('detects the header delimiter even when most data rows are truncated', async () => {
+    const result = await ingestCsv([
+      header.replaceAll(',', ';'),
+      ...Array(12).fill('2026-06-02'),
+      row('2026-06-02', '1').replaceAll(',', ';'),
+    ].join('\n'), undefined, 126);
+    expect(result.rowsProcessed).toBe(1);
+    expect(result.skippedRows).toEqual({ tooFewFields: 12 });
   });
 });
