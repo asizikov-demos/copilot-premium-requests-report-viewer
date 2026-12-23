@@ -13,7 +13,7 @@
 
 .infoBar {
   position: sticky;
-  top: 4rem;
+  top: calc(4rem + var(--report-warning-banner-height, 0px));
   z-index: 45;
 }
 
@@ -28,7 +28,7 @@
 @media (min-width: 63.25rem) and (min-height: 42rem) {
   .sidebar {
     position: fixed;
-    inset: calc(4rem + var(--report-bar-height)) auto 0 0;
+    inset: calc(4rem + var(--report-warning-banner-height, 0px) + var(--report-bar-height)) auto 0 0;
     z-index: 40;
     display: flex;
     flex-direction: column;
