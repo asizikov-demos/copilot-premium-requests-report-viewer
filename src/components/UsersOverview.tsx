@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo, useCallback, useId } from 'react';
 import { SearchIcon, XIcon } from '@primer/octicons-react';
 import { Button, FormControl, IconButton, Link, TextInput } from '@primer/react';
 
@@ -19,8 +19,8 @@ import {
 
 import { UsersConsumptionHeatmap } from './charts/UsersConsumptionHeatmap';
 import { UserDetailsView } from './UserDetailsView';
-import { SortableColumnHeader } from './primitives/SortableColumnHeader';
 import { SelectPanelDropdown } from './primitives/SelectPanelDropdown';
+import { Table, TableBody, TableCell, TableFoot, TableHead, TableHeader, TableRow, TableRowHeader } from './primitives/Table';
 import { paginateRows, TablePagination } from './primitives/TablePagination';
 
 type DailyCumulativeData = { date: string; [user: string]: string | number };
@@ -66,6 +66,7 @@ export function UsersOverview({ userData, dailyCumulativeData, quotaArtifacts, u
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedUser, setSelectedUser] = useState<string | null>(null);
   const isMobile = useIsMobile();
+  const usersTitleId = useId();
 
   type ColumnKey = 'plan' | 'totalCredits' | 'gross' | 'discount' | 'net';
 
@@ -207,9 +208,7 @@ export function UsersOverview({ userData, dailyCumulativeData, quotaArtifacts, u
 
   const {
     sortedData: sortedUserData,
-    sortBy,
-    sortDirection,
-    handleSort
+    getColumnSort,
   } = useSortableTable({
     data: filteredUserData,
     columns,
@@ -232,10 +231,15 @@ export function UsersOverview({ userData, dailyCumulativeData, quotaArtifacts, u
     [selectedUser, userData]
   );
 
-  // Reset to first page when sorting changes
-  const handleSortWithReset = (column: ColumnKey) => {
-    handleSort(column);
-    setCurrentPage(0);
+  const getColumnSortWithReset = (column: ColumnKey) => {
+    const sort = getColumnSort(column);
+    return {
+      ...sort,
+      onSort: () => {
+        sort.onSort();
+        setCurrentPage(0);
+      },
+    };
   };
   
   if (selectedUser) {
@@ -269,42 +273,40 @@ export function UsersOverview({ userData, dailyCumulativeData, quotaArtifacts, u
       </div>
 
       <div className="bg-(--bgColor-default) border border-(--borderColor-default) rounded-md overflow-hidden">
-        <table className="min-w-full" aria-label="Copilot plan summary">
-          <thead>
-            <tr className="border-b border-(--borderColor-default)">
-              <th className="px-5 py-3 text-left text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">
-                Plan
-              </th>
-              <th className="px-5 py-3 text-right text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">
-                Users
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-(--borderColor-default)">
+        <Table aria-label="Copilot plan summary">
+          <TableHead>
+            <TableRow>
+              <TableHeader>Plan</TableHeader>
+              <TableHeader kind="number">Users</TableHeader>
+            </TableRow>
+          </TableHead>
+          <TableBody>
             {planSummary.accessUsers > 0 && (
-              <tr className="hover:bg-(--bgColor-muted) transition-colors duration-150">
-                <td className="px-5 py-3 whitespace-nowrap text-sm font-medium text-(--fgColor-default)">Copilot access</td>
-                <td className="px-5 py-3 whitespace-nowrap text-sm font-mono tabular-nums text-(--fgColor-muted) text-right">{formatUserCount(planSummary.accessUsers)}</td>
-              </tr>
+              <TableRow>
+                <TableRowHeader>Copilot access</TableRowHeader>
+                <TableCell kind="number">{formatUserCount(planSummary.accessUsers)}</TableCell>
+              </TableRow>
             )}
-            <tr className="hover:bg-(--bgColor-muted) transition-colors duration-150">
-              <td className="px-5 py-3 whitespace-nowrap text-sm font-medium text-(--fgColor-default)">Copilot Business</td>
-              <td className="px-5 py-3 whitespace-nowrap text-sm font-mono tabular-nums text-(--fgColor-muted) text-right">{formatUserCount(planSummary.businessUsers)}</td>
-            </tr>
-            <tr className="hover:bg-(--bgColor-muted) transition-colors duration-150">
-              <td className="px-5 py-3 whitespace-nowrap text-sm font-medium text-(--fgColor-default)">Copilot Enterprise</td>
-              <td className="px-5 py-3 whitespace-nowrap text-sm font-mono tabular-nums text-(--fgColor-muted) text-right">{formatUserCount(planSummary.enterpriseUsers)}</td>
-            </tr>
-            <tr className="hover:bg-(--bgColor-muted) transition-colors duration-150">
-              <td className="px-5 py-3 whitespace-nowrap text-sm font-medium text-(--fgColor-default)">Others</td>
-              <td className="px-5 py-3 whitespace-nowrap text-sm font-mono tabular-nums text-(--fgColor-muted) text-right">{formatUserCount(planSummary.otherUsers)}</td>
-            </tr>
-            <tr className="bg-(--bgColor-muted)">
-              <td className="px-5 py-3 whitespace-nowrap text-sm font-semibold text-(--fgColor-default)">Total</td>
-              <td className="px-5 py-3 whitespace-nowrap text-sm font-mono font-semibold tabular-nums text-(--fgColor-default) text-right">{formatUserCount(planSummary.totalUsers)}</td>
-            </tr>
-          </tbody>
-        </table>
+            <TableRow>
+              <TableRowHeader>Copilot Business</TableRowHeader>
+              <TableCell kind="number">{formatUserCount(planSummary.businessUsers)}</TableCell>
+            </TableRow>
+            <TableRow>
+              <TableRowHeader>Copilot Enterprise</TableRowHeader>
+              <TableCell kind="number">{formatUserCount(planSummary.enterpriseUsers)}</TableCell>
+            </TableRow>
+            <TableRow>
+              <TableRowHeader>Others</TableRowHeader>
+              <TableCell kind="number">{formatUserCount(planSummary.otherUsers)}</TableCell>
+            </TableRow>
+          </TableBody>
+          <TableFoot>
+            <TableRow>
+              <TableRowHeader>Total</TableRowHeader>
+              <TableCell kind="number">{formatUserCount(planSummary.totalUsers)}</TableCell>
+            </TableRow>
+          </TableFoot>
+        </Table>
       </div>
 
       {/* Filters */}
@@ -416,7 +418,7 @@ export function UsersOverview({ userData, dailyCumulativeData, quotaArtifacts, u
       {(!isMobile || !showChart || !canShowChart) && (
         <div className="bg-(--bgColor-default) border border-(--borderColor-default) rounded-md overflow-hidden">
           <div className="px-5 py-4 border-b border-(--borderColor-default)">
-            <h3 className="text-sm font-medium text-(--fgColor-default)">{hasApps ? 'Users and apps' : 'Users'}</h3>
+            <h3 id={usersTitleId} className="text-sm font-medium text-(--fgColor-default)">{hasApps ? 'Users and apps' : 'Users'}</h3>
             <p className="text-xs text-(--fgColor-muted) mt-0.5">
               Showing {filteredUserData.length} of {userData.length} {hasApps ? 'users and apps' : 'users'}
             </p>
@@ -469,114 +471,74 @@ export function UsersOverview({ userData, dailyCumulativeData, quotaArtifacts, u
           )}
 
           {/* Desktop Table */}
-          <div className="hidden sm:block overflow-auto">
-            <table className="min-w-full" aria-label={hasApps ? 'Users and apps' : 'Users'}>
-            <thead className="bg-(--bgColor-muted) sticky top-0 z-20">
-              <tr>
-                <th scope="col" className="px-4 py-3 text-left text-xs font-semibold text-(--fgColor-muted) uppercase tracking-[0.05em] bg-(--bgColor-muted) sticky left-0 z-30 min-w-40 border-r border-(--borderColor-default)">
-                  User
-                </th>
-                <SortableColumnHeader
-                  label="Plan"
-                  active={sortBy === 'plan'}
-                  direction={sortDirection}
-                  onSort={() => handleSortWithReset('plan')}
-                  className="min-w-24"
-                />
-                <SortableColumnHeader
-                  label="Total AI Credits"
-                  active={sortBy === 'totalCredits'}
-                  direction={sortDirection}
-                  onSort={() => handleSortWithReset('totalCredits')}
-                  className="min-w-32"
-                />
-                {hasCosts && (
-                  <>
-                    <SortableColumnHeader
-                      label={costLabels.gross}
-                      active={sortBy === 'gross'}
-                      direction={sortDirection}
-                      onSort={() => handleSortWithReset('gross')}
-                      className="min-w-28"
-                    />
-                    <SortableColumnHeader
-                      label={costLabels.discount}
-                      active={sortBy === 'discount'}
-                      direction={sortDirection}
-                      onSort={() => handleSortWithReset('discount')}
-                      className="min-w-28"
-                    />
-                    <SortableColumnHeader
-                      label={costLabels.net}
-                      active={sortBy === 'net'}
-                      direction={sortDirection}
-                      onSort={() => handleSortWithReset('net')}
-                      className="min-w-24"
-                    />
-                  </>
-                )}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-(--borderColor-muted)">
-              {paginatedUserData.map((user) => {
-                const userKey = getUserKey(user);
-                const credits = userCredits.get(userKey) ?? user.totalCredits;
-                const planDisplay = user.appClientId === undefined ? getUserPlanDisplayName(userKey) : '—';
-                const accountName = formatUsageAccount(user);
+          <div className="hidden sm:block">
+            <Table aria-labelledby={usersTitleId}>
+              <TableHead>
+                <TableRow>
+                  <TableHeader className="sticky left-0 z-30 min-w-40 border-r border-(--borderColor-default) bg-(--bgColor-muted)">
+                    User
+                  </TableHeader>
+                  <TableHeader kind="number" sort={getColumnSortWithReset('plan')} className="min-w-24">Plan</TableHeader>
+                  <TableHeader kind="number" sort={getColumnSortWithReset('totalCredits')} className="min-w-32">Total AI Credits</TableHeader>
+                  {hasCosts && (
+                    <>
+                      <TableHeader kind="number" sort={getColumnSortWithReset('gross')} className="min-w-28">{costLabels.gross}</TableHeader>
+                      <TableHeader kind="number" sort={getColumnSortWithReset('discount')} className="min-w-28">{costLabels.discount}</TableHeader>
+                      <TableHeader kind="number" sort={getColumnSortWithReset('net')} className="min-w-24">{costLabels.net}</TableHeader>
+                    </>
+                  )}
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {paginatedUserData.map((user) => {
+                  const userKey = getUserKey(user);
+                  const credits = userCredits.get(userKey) ?? user.totalCredits;
+                  const costs = userCosts?.get(userKey);
+                  const planDisplay = user.appClientId === undefined ? getUserPlanDisplayName(userKey) : '—';
+                  const accountName = formatUsageAccount(user);
 
-                return (
-                <tr key={userKey} className="group hover:bg-(--bgColor-muted) transition-colors duration-150">
-                  <td className="px-4 py-3 whitespace-nowrap text-sm font-medium sticky left-0 z-10 bg-(--bgColor-default) group-hover:bg-(--bgColor-muted) transition-colors duration-150 border-r border-(--borderColor-default)">
-                    <Link
-                      as="button"
-                      type="button"
-                      onClick={() => setSelectedUser(userKey)}
-                      title={`View details for ${accountName}${user.userId ? ` (user ID ${user.userId})` : ''}`}
-                    >
-                      {accountName}
-                    </Link>
-                    {user.userId && (
-                      <span className="ml-2 text-xs text-(--fgColor-muted)">ID: {user.userId}</span>
-                    )}
-                  </td>
-                  <td className="px-4 py-3 whitespace-nowrap text-sm text-(--fgColor-muted)">
-                    {planDisplay}
-                  </td>
-                  <td className="px-4 py-3 whitespace-nowrap text-sm font-mono font-medium tabular-nums text-right text-(--fgColor-default)">
-                    {credits.toFixed(2)}
-                  </td>
-                  {(() => {
-                    const costs = userCosts?.get(userKey);
-                    return (
-                      <>
-                        {hasCosts && (
-                          <>
-                            <td className="px-4 py-3 whitespace-nowrap text-sm text-(--fgColor-muted) font-mono tabular-nums text-right">
-                              {formatCurrency(costs?.gross ?? 0)}
-                            </td>
-                            <td className="px-4 py-3 whitespace-nowrap text-sm text-(--fgColor-success) font-mono tabular-nums text-right">
-                              -{formatCurrency(costs?.discount ?? 0)}
-                            </td>
-                            <td className="px-4 py-3 whitespace-nowrap text-sm font-semibold text-(--fgColor-default) font-mono tabular-nums text-right">
-                              {formatCurrency(costs?.net ?? 0)}
-                            </td>
-                          </>
+                  return (
+                    <TableRow key={userKey} className="group">
+                      <TableRowHeader className="sticky left-0 z-10 border-r border-(--borderColor-default) bg-(--bgColor-default) group-hover:bg-(--bgColor-muted) transition-colors duration-150">
+                        <Link
+                          as="button"
+                          type="button"
+                          onClick={() => setSelectedUser(userKey)}
+                          title={`View details for ${accountName}${user.userId ? ` (user ID ${user.userId})` : ''}`}
+                        >
+                          {accountName}
+                        </Link>
+                        {user.userId && (
+                          <span className="ml-2 text-xs text-(--fgColor-muted)">ID: {user.userId}</span>
                         )}
-                      </>
-                    );
-                  })()}
-                </tr>
-              )})}
-            </tbody>
-          </table>
+                      </TableRowHeader>
+                      <TableCell>{planDisplay}</TableCell>
+                      <TableCell kind="number" className="font-medium text-(--fgColor-default)">
+                        {credits.toFixed(2)}
+                      </TableCell>
+                      {hasCosts && (
+                        <>
+                          <TableCell kind="number">{formatCurrency(costs?.gross ?? 0)}</TableCell>
+                          <TableCell kind="number" className="text-(--fgColor-success)">
+                            -{formatCurrency(costs?.discount ?? 0)}
+                          </TableCell>
+                          <TableCell kind="number" className="font-semibold text-(--fgColor-default)">
+                            {formatCurrency(costs?.net ?? 0)}
+                          </TableCell>
+                        </>
+                      )}
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
 
-          {/* Desktop Pagination */}
-          <TablePagination
-            ariaLabel="Users pagination"
-            currentPage={activePage}
-            itemCount={sortedUserData.length}
-            onPageChange={setCurrentPage}
-          />
+            <TablePagination
+              ariaLabel="Users pagination"
+              currentPage={activePage}
+              itemCount={sortedUserData.length}
+              onPageChange={setCurrentPage}
+            />
           </div>
         </div>
       )}

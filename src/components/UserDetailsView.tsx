@@ -1,12 +1,12 @@
 'use client';
 
-import React, { useContext, useMemo } from 'react';
-import { Banner } from '@primer/react';
+import { useContext, useId, useMemo } from 'react';
 
 import { UserDetailsHeader } from '@/components/UserDetailsHeader';
 import { UserConsumptionMetrics } from '@/components/UserConsumptionMetrics';
 import { IMAGE_TOKEN_COLUMNS, TOKEN_COLUMNS, TokenValue } from '@/components/TokenValue';
 import { DailyConsumptionChart } from '@/components/charts/DailyConsumptionChart';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableRowHeader } from '@/components/primitives/Table';
 import { AnalysisContext, useAnalysisContext } from '@/context/AnalysisContext';
 import { selectUserDetails, type UserDetailResult } from '@/utils/ingestion/DetailPagesAggregator';
 import { UserDailyStackedChart } from '@/components/charts/UserDailyStackedChart';
@@ -111,6 +111,9 @@ export function UserDetailsContent({
 
   const hasBillingData = details.hasBillingData;
   const userCostLabels = useMemo(() => getBillingCostLabels(), []);
+  const costCenterTitleId = useId();
+  const productTitleId = useId();
+  const dailyBreakdownTitleId = useId();
 
   const { userDailyData, dailyConsumption } = useMemo(
     () => selectDetailTimeline(details, reportMonth), [details, reportMonth]);
@@ -283,36 +286,34 @@ export function UserDetailsContent({
       {costCenterCosts.length > 0 && (
         <div className="bg-(--bgColor-default) border border-(--borderColor-default) rounded-md overflow-hidden">
           <div className="px-5 py-4 border-b border-(--borderColor-default)">
-            <h3 className="text-sm font-medium text-(--fgColor-default)">Cost per Cost Center</h3>
+            <h3 id={costCenterTitleId} className="text-sm font-medium text-(--fgColor-default)">Cost per Cost Center</h3>
           </div>
-          <div className="overflow-x-auto">
-            <table className="min-w-full" aria-label="Cost per Cost Center">
-              <thead>
-                <tr className="border-b border-(--borderColor-default)">
-                  <th className="px-5 py-3 text-left text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">Cost Center</th>
-                  <th className="px-5 py-3 text-right text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">AI Credits</th>
-                  <th className="px-5 py-3 text-right text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">{userCostLabels.gross}</th>
+          <Table aria-labelledby={costCenterTitleId}>
+              <TableHead>
+                <TableRow>
+                  <TableHeader>Cost Center</TableHeader>
+                  <TableHeader kind="number">AI Credits</TableHeader>
+                  <TableHeader kind="number">{userCostLabels.gross}</TableHeader>
                   {showIncludedCredits && (
-                    <th className="px-5 py-3 text-right text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">{userCostLabels.discount}</th>
+                    <TableHeader kind="number">{userCostLabels.discount}</TableHeader>
                   )}
-                  <th className="px-5 py-3 text-right text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">{userCostLabels.net}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-(--borderColor-default)">
+                  <TableHeader kind="number">{userCostLabels.net}</TableHeader>
+                </TableRow>
+              </TableHead>
+              <TableBody>
                 {costCenterCosts.map((costCenter) => (
-                  <tr key={costCenter.name} className="hover:bg-(--bgColor-muted) transition-colors">
-                    <td className="px-5 py-3 text-sm font-medium text-(--fgColor-default)">{costCenter.name}</td>
-                    <td className="px-5 py-3 text-sm text-(--fgColor-muted) text-right font-mono">{costCenter.quantity.toFixed(2)}</td>
-                    <td className="px-5 py-3 text-sm text-(--fgColor-muted) text-right font-mono">{formatCurrency(costCenter.gross)}</td>
+                  <TableRow key={costCenter.name}>
+                    <TableRowHeader className="whitespace-normal">{costCenter.name}</TableRowHeader>
+                    <TableCell kind="number">{costCenter.quantity.toFixed(2)}</TableCell>
+                    <TableCell kind="number">{formatCurrency(costCenter.gross)}</TableCell>
                     {showIncludedCredits && (
-                      <td className="px-5 py-3 text-sm text-(--fgColor-success) text-right font-mono">-{formatCurrency(costCenter.discount)}</td>
+                      <TableCell kind="number" className="text-(--fgColor-success)">-{formatCurrency(costCenter.discount)}</TableCell>
                     )}
-                    <td className="px-5 py-3 text-sm font-semibold text-(--fgColor-default) text-right font-mono">{formatCurrency(costCenter.net)}</td>
-                  </tr>
+                    <TableCell kind="number" className="font-semibold text-(--fgColor-default)">{formatCurrency(costCenter.net)}</TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
-          </div>
+              </TableBody>
+          </Table>
         </div>
       )}
 
@@ -320,36 +321,34 @@ export function UserDetailsContent({
       {productCosts.length > 0 && (
         <div className="bg-(--bgColor-default) border border-(--borderColor-default) rounded-md overflow-hidden">
           <div className="px-5 py-4 border-b border-(--borderColor-default)">
-            <h3 className="text-sm font-medium text-(--fgColor-default)">Cost per Product</h3>
+            <h3 id={productTitleId} className="text-sm font-medium text-(--fgColor-default)">Cost per Product</h3>
           </div>
-          <div className="overflow-x-auto">
-            <table className="min-w-full">
-              <thead>
-                <tr className="border-b border-(--borderColor-default)">
-                  <th className="px-5 py-3 text-left text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">Product</th>
-                  <th className="px-5 py-3 text-right text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">AI Credits</th>
-                  <th className="px-5 py-3 text-right text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">{userCostLabels.gross}</th>
+          <Table aria-labelledby={productTitleId}>
+              <TableHead>
+                <TableRow>
+                  <TableHeader>Product</TableHeader>
+                  <TableHeader kind="number">AI Credits</TableHeader>
+                  <TableHeader kind="number">{userCostLabels.gross}</TableHeader>
                   {showIncludedCredits && (
-                    <th className="px-5 py-3 text-right text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">{userCostLabels.discount}</th>
+                    <TableHeader kind="number">{userCostLabels.discount}</TableHeader>
                   )}
-                  <th className="px-5 py-3 text-right text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">{userCostLabels.net}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-(--borderColor-default)">
+                  <TableHeader kind="number">{userCostLabels.net}</TableHeader>
+                </TableRow>
+              </TableHead>
+              <TableBody>
                 {productCosts.map((product) => (
-                  <tr key={product.label} className="hover:bg-(--bgColor-muted) transition-colors">
-                    <td className="px-5 py-3 text-sm font-medium text-(--fgColor-default)">{product.label}</td>
-                    <td className="px-5 py-3 text-sm text-(--fgColor-muted) text-right font-mono">{product.credits.toFixed(2)}</td>
-                    <td className="px-5 py-3 text-sm text-(--fgColor-muted) text-right font-mono">{formatCurrency(product.gross)}</td>
+                  <TableRow key={product.label}>
+                    <TableRowHeader className="whitespace-normal">{product.label}</TableRowHeader>
+                    <TableCell kind="number">{product.credits.toFixed(2)}</TableCell>
+                    <TableCell kind="number">{formatCurrency(product.gross)}</TableCell>
                     {showIncludedCredits && (
-                      <td className="px-5 py-3 text-sm text-(--fgColor-success) text-right font-mono">-{formatCurrency(product.discount)}</td>
+                      <TableCell kind="number" className="text-(--fgColor-success)">-{formatCurrency(product.discount)}</TableCell>
                     )}
-                    <td className="px-5 py-3 text-sm font-semibold text-(--fgColor-default) text-right font-mono">{formatCurrency(product.net)}</td>
-                  </tr>
+                    <TableCell kind="number" className="font-semibold text-(--fgColor-default)">{formatCurrency(product.net)}</TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
-          </div>
+              </TableBody>
+          </Table>
         </div>
       )}
 
@@ -430,57 +429,51 @@ export function UserDetailsContent({
       {dailyBreakdownRows.length > 0 && (
         <div className="bg-(--bgColor-default) border border-(--borderColor-default) rounded-md overflow-hidden">
           <div className="px-5 py-4 border-b border-(--borderColor-default)">
-            <h3 className="text-sm font-medium text-(--fgColor-default)">Daily Model Usage Breakdown</h3>
+            <h3 id={dailyBreakdownTitleId} className="text-sm font-medium text-(--fgColor-default)">Daily Model Usage Breakdown</h3>
             {showTokens && (
               <p className="text-xs text-(--fgColor-muted) mt-1">
                 Cache success rate = cache read ÷ (input + cache read + cache write). Partial rates use rows with all three counts reported; — means no rows reported all counts or their combined total is zero.
               </p>
             )}
           </div>
-          <div className="overflow-x-auto">
-            <table className="min-w-full" aria-label="Daily Model Usage Breakdown">
-              <thead>
-                <tr className="border-b border-(--borderColor-default)">
-                  <th className="px-5 py-3 w-28 text-left text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted) whitespace-nowrap">Date</th>
-                  <th className="px-5 py-3 text-left text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">Model</th>
+          <Table aria-labelledby={dailyBreakdownTitleId}>
+              <TableHead>
+                <TableRow>
+                  <TableHeader className="w-28">Date</TableHeader>
+                  <TableHeader>Model</TableHeader>
                   {hasUserCostCenters && (
-                    <th className="px-5 py-3 text-left text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted) whitespace-nowrap">Cost Center</th>
+                    <TableHeader>Cost Center</TableHeader>
                   )}
-                  <th className="px-5 py-3 text-right text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted) whitespace-nowrap">AI Credits</th>
+                  <TableHeader kind="number">AI Credits</TableHeader>
                   {showTokens && (
-                    <th scope="col" className="px-5 py-3 text-right text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted) whitespace-nowrap">
-                      Cache Success Rate
-                    </th>
+                    <TableHeader kind="number">Cache Success Rate</TableHeader>
                   )}
                   {hasBillingData && (
                     <>
-                      <th className="px-5 py-3 text-right text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted) whitespace-nowrap">{userCostLabels.gross}</th>
+                      <TableHeader kind="number">{userCostLabels.gross}</TableHeader>
                       {showIncludedCredits && (
-                    <th className="px-5 py-3 text-right text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted) whitespace-nowrap">{userCostLabels.discountSummary}</th>
-                  )}
-                      <th className="px-5 py-3 text-right text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted) whitespace-nowrap">{userCostLabels.netSummary}</th>
+                        <TableHeader kind="number">{userCostLabels.discountSummary}</TableHeader>
+                      )}
+                      <TableHeader kind="number">{userCostLabels.netSummary}</TableHeader>
                     </>
                   )}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-(--borderColor-default)">
+                </TableRow>
+              </TableHead>
+              <TableBody>
                 {dailyBreakdownRows.map((row, idx) => (
-                  <tr key={`${row.date}-${row.model}-${idx}`} className="hover:bg-(--bgColor-muted) transition-colors">
-                    {row.isFirstInDate ? (
-                      <td
-                        rowSpan={row.rowSpan}
-                        className="px-5 py-3 w-28 text-sm font-medium text-(--fgColor-default) whitespace-nowrap align-top"
-                      >
+                  <TableRow key={`${row.date}-${row.model}-${idx}`}>
+                    {row.isFirstInDate && (
+                      <TableRowHeader rowSpan={row.rowSpan} className="w-28 align-top">
                         {row.date}
-                      </td>
-                    ) : null}
-                    <td className="px-5 py-3 text-sm text-(--fgColor-muted)">- {row.model}</td>
-                    {hasUserCostCenters && (
-                      <td className="px-5 py-3 text-sm text-(--fgColor-muted) whitespace-nowrap">{row.costCenter ?? '—'}</td>
+                      </TableRowHeader>
                     )}
-                    <td className="px-5 py-3 text-sm font-mono text-(--fgColor-default) text-right">{row.credits.toFixed(2)}</td>
+                    <TableCell className="whitespace-normal">- {row.model}</TableCell>
+                    {hasUserCostCenters && (
+                      <TableCell>{row.costCenter ?? '—'}</TableCell>
+                    )}
+                    <TableCell kind="number" className="text-(--fgColor-default)">{row.credits.toFixed(2)}</TableCell>
                     {showTokens && (
-                      <td className="px-5 py-3 text-sm font-mono tabular-nums text-(--fgColor-muted) text-right whitespace-nowrap">
+                      <TableCell kind="number">
                         {row.cacheSuccessRate ? (
                           <>
                             {row.cacheSuccessRate.percent.toFixed(1)}%
@@ -496,22 +489,21 @@ export function UserDetailsContent({
                         ) : (
                           <span aria-label="Not reported">—</span>
                         )}
-                      </td>
+                      </TableCell>
                     )}
                     {hasBillingData && (
                       <>
-                        <td className="px-5 py-3 text-sm font-mono text-(--fgColor-muted) text-right">{formatCurrency(row.gross)}</td>
+                        <TableCell kind="number">{formatCurrency(row.gross)}</TableCell>
                         {showIncludedCredits && (
-                          <td className="px-5 py-3 text-sm font-mono text-(--fgColor-success) text-right">-{formatCurrency(row.discount)}</td>
+                          <TableCell kind="number" className="text-(--fgColor-success)">-{formatCurrency(row.discount)}</TableCell>
                         )}
-                        <td className="px-5 py-3 text-sm font-mono font-semibold text-(--fgColor-default) text-right">{formatCurrency(row.net)}</td>
+                        <TableCell kind="number" className="font-semibold text-(--fgColor-default)">{formatCurrency(row.net)}</TableCell>
                       </>
                     )}
-                  </tr>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
-          </div>
+              </TableBody>
+          </Table>
         </div>
       )}
     </div>
