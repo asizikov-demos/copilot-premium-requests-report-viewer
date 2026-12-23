@@ -14,7 +14,8 @@ export default defineConfig({
   use: {
     baseURL: `http://127.0.0.1:${PORT}`,
     locale: 'en-US',
-    timezoneId: 'UTC',
+    // Behind UTC, so converting a billing date to local time moves the 1st of the month into the previous month.
+    timezoneId: 'America/Los_Angeles',
     trace: 'retain-on-failure',
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],

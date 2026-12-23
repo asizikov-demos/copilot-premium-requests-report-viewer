@@ -1,14 +1,14 @@
-import type { AggregatorId } from './registry';
+import type { AggregatorId, OutputsFor } from './registry';
 import type { IngestionProgress, IngestionResult } from './types';
 
-export interface IngestionRequest {
+export interface IngestionRequest<Id extends AggregatorId = AggregatorId> {
   file: File;
-  aggregatorIds: readonly AggregatorId[];
+  aggregatorIds: readonly Id[];
   chunkSize?: number;
   progressResolution?: number;
 }
 
-export type IngestionResponse =
+export type IngestionResponse<Id extends AggregatorId = AggregatorId> =
   | { type: 'progress'; progress: IngestionProgress }
-  | { type: 'complete'; result: IngestionResult }
+  | { type: 'complete'; result: IngestionResult<OutputsFor<Id>> }
   | { type: 'error'; error: string };

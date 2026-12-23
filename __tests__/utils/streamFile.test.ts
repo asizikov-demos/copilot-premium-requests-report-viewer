@@ -1,7 +1,6 @@
 import { createIngestionWorker } from '@/utils/ingestion/createIngestionWorker';
 import { streamFile } from '@/utils/ingestion/streamFile';
 import type { DailyBucketsArtifacts, UsageArtifacts } from '@/utils/ingestion/types';
-import type { IngestionResponse } from '@/utils/ingestion/workerProtocol';
 
 import { createStreamingFile as createFile, installTextDecoder } from '../helpers/streamingFile';
 
@@ -93,7 +92,8 @@ describe('streamFile worker transport', () => {
       file,
       aggregatorIds: ['usage'],
     }));
-    const send = (data: IngestionResponse) => worker.onmessage?.(new MessageEvent('message', { data }));
+    // Raw structured-clone payload: streamFile passes it through unchanged.
+    const send = (data: unknown) => worker.onmessage?.(new MessageEvent('message', { data }));
     send({ type: 'progress', progress: { rowsProcessed: 1000 } });
     expect(onProgress).toHaveBeenCalledWith({ rowsProcessed: 1000 });
 

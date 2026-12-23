@@ -5,10 +5,14 @@ import { normalizeDateToIso } from './dateNormalization';
 import { SKIPPED_ROW_LABELS, UNREADABLE_TEXT_WARNING } from './diagnostics';
 import { normalizeRow } from './normalizeRow';
 import { parseCsvChunks } from './parseCsvChunks';
-import type { Aggregator, AggregatorContext, IngestOptions, SkippedRowReason } from './types';
+import type { Aggregator, AggregatorContext, AggregatorOutputs, IngestOptions, SkippedRowReason } from './types';
 
 /** Stream, validate and dispatch each usable row once to every aggregator. */
-export async function ingestStream(file: File, aggregators: Aggregator[], opts: IngestOptions): Promise<void> {
+export async function ingestStream<A extends Aggregator>(
+  file: File,
+  aggregators: readonly A[],
+  opts: IngestOptions<AggregatorOutputs<A>>,
+): Promise<void> {
   const { chunkSize = 1024 * 1024, progressResolution = 1000, onProgress, onComplete, onError, signal } = opts;
   const ctx: AggregatorContext = { pricing: PRICING };
   const t0 = performance.now();
@@ -115,7 +119,9 @@ export async function ingestStream(file: File, aggregators: Aggregator[], opts: 
     }
 
     if (hasUnreadableText) warnings.push(UNREADABLE_TEXT_WARNING);
-    onComplete({ outputs, rowsProcessed, warnings, skippedRows, hasUnreadableText, durationMs: performance.now() - t0 });
+    // The only assertion on outputs: keyed by each aggregator's own id, holding its finalize result or null.
+    const typedOutputs = outputs as AggregatorOutputs<A>;
+    onComplete({ outputs: typedOutputs, rowsProcessed, warnings, skippedRows, hasUnreadableText, durationMs: performance.now() - t0 });
   } catch (error) {
     if (!signal?.aborted) onError?.(error instanceof Error ? error.message : String(error));
   }
