@@ -112,7 +112,7 @@ export function UserResults({
               <TableHeader className="sticky left-0 z-30 min-w-40 border-r border-(--borderColor-default) bg-(--bgColor-muted)">
                 User
               </TableHeader>
-              <TableHeader kind="number" sort={getColumnSort('plan')} className="min-w-24">Plan</TableHeader>
+              <TableHeader sort={getColumnSort('plan')} className="min-w-24">Plan</TableHeader>
               <TableHeader kind="number" sort={getColumnSort('totalCredits')} className="min-w-32">Total AI Credits</TableHeader>
               {hasCosts && (
                 <>
