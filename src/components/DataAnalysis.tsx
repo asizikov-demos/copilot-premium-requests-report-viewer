@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useId, useMemo, useState } from 'react';
 import {
   AgentIcon,
   AiModelIcon,
@@ -34,6 +34,7 @@ import { ModelCreditsTreemap } from './charts/ModelCreditsTreemap';
 import { ModelUsageTrendsOverview } from './ModelUsageTrendsOverview';
 import { OrganizationsOverview } from './OrganizationsOverview';
 import { UsersOverview } from './UsersOverview';
+import { Table, TableBody, TableCell, TableFoot, TableHead, TableHeader, TableRow, TableRowHeader } from './primitives/Table';
 import { TablePagination } from './primitives/TablePagination';
 import styles from './DataAnalysis.module.css';
 
@@ -73,6 +74,9 @@ const NAV_ITEMS: NavigationItem[] = [
 const AI_USAGE_NAV_ITEM: NavigationItem = { key: 'aiUsage', label: 'AI Usage', icon: CreditCardIcon };
 
 function DataAnalysisInner() {
+  const costPerProductId = useId();
+  const autoModeSavingsId = useId();
+  const modelDetailsId = useId();
   const [modelPageState, setModelPageState] = useState<{ rows: ModelDetailsRow[]; page: number } | null>(null);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const {
@@ -364,42 +368,40 @@ function DataAnalysisInner() {
               {productCosts.length > 0 && (
                 <div className="bg-(--bgColor-default) border border-(--borderColor-default) rounded-md overflow-hidden opacity-0 animate-fade-in-up" style={{ animationDelay: '100ms' }}>
                   <div className="px-6 py-4 border-b border-(--borderColor-default)">
-                    <h3 className="text-lg font-semibold text-(--fgColor-default)">Cost per Product</h3>
+                    <h3 id={costPerProductId} className="text-lg font-semibold text-(--fgColor-default)">Cost per Product</h3>
                   </div>
-                  <div className="overflow-x-auto">
-                    <table className="min-w-full">
-                      <thead>
-                        <tr className="border-b border-(--borderColor-default)">
-                          <th className="px-6 py-3 text-left text-xs font-bold text-(--fgColor-muted) uppercase tracking-wider">Product</th>
-                          <th className="px-6 py-3 text-right text-xs font-bold text-(--fgColor-muted) uppercase tracking-wider">AI Credits</th>
+                  <Table aria-labelledby={costPerProductId}>
+                    <TableHead>
+                      <TableRow>
+                        <TableHeader>Product</TableHeader>
+                        <TableHeader kind="number">AI Credits</TableHeader>
+                        {showProductCosts && (
+                          <>
+                            <TableHeader kind="number">Gross</TableHeader>
+                            <TableHeader kind="number">{costLabels.discount}</TableHeader>
+                            <TableHeader kind="number">{costLabels.net}</TableHeader>
+                          </>
+                        )}
+                      </TableRow>
+                    </TableHead>
+                    <TableBody>
+                      {productCosts.map((product) => (
+                        <TableRow key={product.label}>
+                          <TableRowHeader>{product.label}</TableRowHeader>
+                          <TableCell kind="number">
+                            {product.credits.toFixed(2)}
+                          </TableCell>
                           {showProductCosts && (
                             <>
-                              <th className="px-6 py-3 text-right text-xs font-bold text-(--fgColor-muted) uppercase tracking-wider">Gross</th>
-                              <th className="px-6 py-3 text-right text-xs font-bold text-(--fgColor-muted) uppercase tracking-wider">{costLabels.discount}</th>
-                              <th className="px-6 py-3 text-right text-xs font-bold text-(--fgColor-muted) uppercase tracking-wider">{costLabels.net}</th>
+                              <TableCell kind="number">{formatCurrency(product.gross)}</TableCell>
+                              <TableCell kind="number" className="text-(--fgColor-success)">-{formatCurrency(product.discount)}</TableCell>
+                              <TableCell kind="number" className="font-semibold text-(--fgColor-default)">{formatCurrency(product.net)}</TableCell>
                             </>
                           )}
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-(--borderColor-default)">
-                        {productCosts.map((product) => (
-                          <tr key={product.label} className="hover:bg-(--bgColor-muted) transition-colors duration-150">
-                            <td className="px-6 py-3.5 text-sm font-medium text-(--fgColor-default)">{product.label}</td>
-                            <td className="px-6 py-3.5 text-sm text-(--fgColor-muted) text-right font-mono">
-                              {product.credits.toFixed(2)}
-                            </td>
-                            {showProductCosts && (
-                              <>
-                                <td className="px-6 py-3.5 text-sm text-(--fgColor-muted) text-right font-mono">{formatCurrency(product.gross)}</td>
-                                <td className="px-6 py-3.5 text-sm text-(--fgColor-success) text-right font-mono">-{formatCurrency(product.discount)}</td>
-                                <td className="px-6 py-3.5 text-sm font-semibold text-(--fgColor-default) text-right font-mono">{formatCurrency(product.net)}</td>
-                              </>
-                            )}
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
                 </div>
               )}
 
@@ -422,7 +424,7 @@ function DataAnalysisInner() {
                   <div className="px-6 py-4 border-b border-(--borderColor-default)">
                     <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
                       <div>
-                        <h3 className="text-lg font-semibold text-(--fgColor-default)">Auto Mode Savings</h3>
+                        <h3 id={autoModeSavingsId} className="text-lg font-semibold text-(--fgColor-default)">Auto Mode Savings</h3>
                         <p className="text-sm text-(--fgColor-muted) mt-0.5">
                           Savings compare billed cost with the cost before Auto Mode&apos;s {PRICING.AUTO_MODE_DISCOUNT_RATE * 100}% AI Credits discount.
                         </p>
@@ -432,36 +434,34 @@ function DataAnalysisInner() {
                       </span>
                     </div>
                   </div>
-                  <div className="overflow-x-auto">
-                    <table className="min-w-full">
-                      <thead>
-                        <tr className="border-b border-(--borderColor-default)">
-                          <th className="px-6 py-3 text-left text-xs font-bold text-(--fgColor-muted) uppercase tracking-wider">Model</th>
-                          <th className="px-6 py-3 text-right text-xs font-bold text-(--fgColor-muted) uppercase tracking-wider">AI Credits</th>
-                          <th className="px-6 py-3 text-right text-xs font-bold text-(--fgColor-muted) uppercase tracking-wider">Cost Before Auto</th>
-                          <th className="px-6 py-3 text-right text-xs font-bold text-(--fgColor-muted) uppercase tracking-wider">Savings</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-(--borderColor-default)">
-                        {autoModeSavingsRows.map((item) => (
-                          <tr key={item.model} className="hover:bg-(--bgColor-muted) transition-colors duration-150">
-                            <td className="px-6 py-3.5 text-sm font-medium text-(--fgColor-default)">{item.model}</td>
-                            <td className="px-6 py-3.5 text-sm text-(--fgColor-muted) text-right font-mono">{item.quantity.toFixed(2)}</td>
-                            <td className="px-6 py-3.5 text-sm text-(--fgColor-muted) text-right font-mono">{formatCurrency(item.costBeforeAuto)}</td>
-                            <td className="px-6 py-3.5 text-sm font-semibold text-(--fgColor-success) text-right font-mono">{formatCurrency(item.savings)}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                      <tfoot>
-                        <tr className="border-t-2 border-(--borderColor-default) bg-(--bgColor-muted)">
-                          <td className="px-6 py-3.5 text-sm font-bold text-(--fgColor-default)">Total</td>
-                          <td className="px-6 py-3.5 text-sm font-bold text-(--fgColor-default) text-right font-mono">{autoModeSavingsTotal.quantity.toFixed(2)}</td>
-                          <td className="px-6 py-3.5 text-sm font-bold text-(--fgColor-default) text-right font-mono">{formatCurrency(autoModeSavingsTotal.costBeforeAuto)}</td>
-                          <td className="px-6 py-3.5 text-sm font-bold text-(--fgColor-success) text-right font-mono">{formatCurrency(autoModeSavingsTotal.savings)}</td>
-                        </tr>
-                      </tfoot>
-                    </table>
-                  </div>
+                  <Table aria-labelledby={autoModeSavingsId}>
+                    <TableHead>
+                      <TableRow>
+                        <TableHeader>Model</TableHeader>
+                        <TableHeader kind="number">AI Credits</TableHeader>
+                        <TableHeader kind="number">Cost Before Auto</TableHeader>
+                        <TableHeader kind="number">Savings</TableHeader>
+                      </TableRow>
+                    </TableHead>
+                    <TableBody>
+                      {autoModeSavingsRows.map((item) => (
+                        <TableRow key={item.model}>
+                          <TableRowHeader>{item.model}</TableRowHeader>
+                          <TableCell kind="number">{item.quantity.toFixed(2)}</TableCell>
+                          <TableCell kind="number">{formatCurrency(item.costBeforeAuto)}</TableCell>
+                          <TableCell kind="number" className="font-semibold text-(--fgColor-success)">{formatCurrency(item.savings)}</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                    <TableFoot>
+                      <TableRow>
+                        <TableRowHeader>Total</TableRowHeader>
+                        <TableCell kind="number">{autoModeSavingsTotal.quantity.toFixed(2)}</TableCell>
+                        <TableCell kind="number">{formatCurrency(autoModeSavingsTotal.costBeforeAuto)}</TableCell>
+                        <TableCell kind="number" className="text-(--fgColor-success)">{formatCurrency(autoModeSavingsTotal.savings)}</TableCell>
+                      </TableRow>
+                    </TableFoot>
+                  </Table>
                 </div>
               )}
 
@@ -482,55 +482,53 @@ function DataAnalysisInner() {
 
               <div className="bg-(--bgColor-default) border border-(--borderColor-default) rounded-md overflow-hidden opacity-0 animate-fade-in-up" style={{ animationDelay: '300ms' }}>
                 <div className="px-6 py-4 border-b border-(--borderColor-default)">
-                  <h3 className="text-lg font-semibold text-(--fgColor-default)">Model Details</h3>
+                  <h3 id={modelDetailsId} className="text-lg font-semibold text-(--fgColor-default)">Model Details</h3>
                 </div>
-                <div className="overflow-x-auto">
-                  <table className="min-w-full">
-                    <thead>
-                      <tr className="border-b border-(--borderColor-default)">
-                        <th className="px-6 py-3 text-left text-xs font-bold text-(--fgColor-muted) uppercase tracking-wider">Model</th>
-                        <th className="px-6 py-3 text-right text-xs font-bold text-(--fgColor-muted) uppercase tracking-wider">AI Credits</th>
-                        {hasModelCosts && (
-                          <>
-                            <th className="px-6 py-3 text-right text-xs font-bold text-(--fgColor-muted) uppercase tracking-wider">{costLabels.gross}</th>
-                            <th className="px-6 py-3 text-right text-xs font-bold text-(--fgColor-muted) uppercase tracking-wider">{costLabels.discount}</th>
-                            <th className="px-6 py-3 text-right text-xs font-bold text-(--fgColor-muted) uppercase tracking-wider">{costLabels.net}</th>
-                          </>
-                        )}
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-(--borderColor-default)">
-                      {visibleModelRows.map((item) => {
-                        return (
-                          <tr key={item.model} className="hover:bg-(--bgColor-muted) transition-colors duration-150">
-                            <td className="px-6 py-3.5 text-sm font-medium text-(--fgColor-default)">
-                              <div className="flex items-center gap-2">
-                                <div className="w-2 h-2 rounded-full" style={{ backgroundColor: getModelColor(item.model) }}></div>
-                                {item.model}
-                              </div>
-                            </td>
-                            <td className="px-6 py-3.5 text-sm text-(--fgColor-muted) text-right font-mono">
-                              {item.credits.toFixed(2)}
-                            </td>
-                            {hasModelCosts && (
-                              <>
-                                <td className="px-6 py-3.5 text-sm text-(--fgColor-muted) text-right font-mono">
-                                  {formatCurrency(item.gross)}
-                                </td>
-                                <td className="px-6 py-3.5 text-sm text-(--fgColor-success) text-right font-mono">
-                                  -{formatCurrency(item.discount)}
-                                </td>
-                                <td className="px-6 py-3.5 text-sm font-semibold text-(--fgColor-default) text-right font-mono">
-                                  {formatCurrency(item.net)}
-                                </td>
-                              </>
-                            )}
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
+                <Table aria-labelledby={modelDetailsId}>
+                  <TableHead>
+                    <TableRow>
+                      <TableHeader>Model</TableHeader>
+                      <TableHeader kind="number">AI Credits</TableHeader>
+                      {hasModelCosts && (
+                        <>
+                          <TableHeader kind="number">{costLabels.gross}</TableHeader>
+                          <TableHeader kind="number">{costLabels.discount}</TableHeader>
+                          <TableHeader kind="number">{costLabels.net}</TableHeader>
+                        </>
+                      )}
+                    </TableRow>
+                  </TableHead>
+                  <TableBody>
+                    {visibleModelRows.map((item) => {
+                      return (
+                        <TableRow key={item.model}>
+                          <TableRowHeader>
+                            <div className="flex items-center gap-2">
+                              <div className="w-2 h-2 rounded-full" style={{ backgroundColor: getModelColor(item.model) }}></div>
+                              {item.model}
+                            </div>
+                          </TableRowHeader>
+                          <TableCell kind="number">
+                            {item.credits.toFixed(2)}
+                          </TableCell>
+                          {hasModelCosts && (
+                            <>
+                              <TableCell kind="number">
+                                {formatCurrency(item.gross)}
+                              </TableCell>
+                              <TableCell kind="number" className="text-(--fgColor-success)">
+                                -{formatCurrency(item.discount)}
+                              </TableCell>
+                              <TableCell kind="number" className="font-semibold text-(--fgColor-default)">
+                                {formatCurrency(item.net)}
+                              </TableCell>
+                            </>
+                          )}
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
                 <TablePagination
                   ariaLabel="Model details pagination"
                   currentPage={activeModelPage}

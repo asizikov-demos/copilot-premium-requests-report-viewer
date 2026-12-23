@@ -39,18 +39,26 @@ describe('DailyConsumptionTable', () => {
     );
 
     expect(screen.getByRole('heading', { name: 'Daily Consumption' })).toBeInTheDocument();
-    expect(screen.getByRole('columnheader', { name: 'Included credits' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Aug 1, 2026/ })).toHaveAttribute('aria-expanded', 'false');
+    const table = within(screen.getByRole('table', { name: 'Daily consumption' }));
+    expect(table.getByRole('columnheader', { name: 'Included credits' })).toBeInTheDocument();
+    const date = table.getByRole('rowheader', { name: 'Aug 1, 2026' });
+    const toggle = within(date).getByRole('button', { name: 'Aug 1, 2026', expanded: false });
 
-    fireEvent.click(screen.getByRole('button', { name: /Aug 1, 2026/ }));
+    fireEvent.click(toggle);
 
     const details = screen.getByRole('table', { name: 'Aug 1, 2026 model consumption' });
-    expect(screen.getByRole('button', { name: /Aug 1, 2026/ })).toHaveAttribute('aria-expanded', 'true');
-    expect(within(details).getByText('test-model-one')).toBeInTheDocument();
-    expect(within(details).getByText('test-model-two')).toBeInTheDocument();
-    expect(within(details).getByText('$0.20')).toBeInTheDocument();
-    expect(within(details).getByText('$0.50')).toBeInTheDocument();
-    expect(within(details).queryByText('$99.00')).not.toBeInTheDocument();
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    const controlledId = toggle.getAttribute('aria-controls');
+    expect(controlledId).toBeTruthy();
+    expect(document.getElementById(controlledId!)).toContainElement(details);
+    expect(within(details).getByRole('rowheader', { name: 'test-model-one' })).toBeInTheDocument();
+    expect(within(details).getByRole('rowheader', { name: 'test-model-two' })).toBeInTheDocument();
+    expect(within(details).getByRole('cell', { name: '$0.20' })).toBeInTheDocument();
+    expect(within(details).getByRole('cell', { name: '$0.50' })).toBeInTheDocument();
+
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('table', { name: 'Aug 1, 2026 model consumption' })).not.toBeInTheDocument();
   });
 
   it('renders AI-credit columns when older datasets omit billing fields', () => {

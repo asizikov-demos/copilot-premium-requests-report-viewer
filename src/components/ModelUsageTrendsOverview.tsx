@@ -1,11 +1,12 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useId, useMemo, useState } from 'react';
 
 import { DailyConsumptionTable } from '@/components/DailyConsumptionTable';
 import { useAnalysisContext } from '@/context/AnalysisContext';
 import { ModelBucketDistributionCharts } from '@/components/charts/ModelBucketDistributionCharts';
 import { ModelDailyStackedChart } from '@/components/charts/ModelDailyStackedChart';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableRowHeader } from '@/components/primitives/Table';
 import { paginateRows, TablePagination } from '@/components/primitives/TablePagination';
 import { formatCurrency, formatDecimalQuantity } from '@/utils/formatters';
 import { buildDailyModelUsageFromArtifacts } from '@/utils/ingestion/analytics';
@@ -19,6 +20,8 @@ interface TopAicModelRow {
 }
 
 export function ModelUsageTrendsOverview() {
+  const topModelsId = useId();
+  const appModelsId = useId();
   const {
     usageArtifacts,
     dailyBucketsArtifacts,
@@ -97,68 +100,64 @@ export function ModelUsageTrendsOverview() {
       {topAicModelRows.length > 0 && (
         <div className="bg-(--bgColor-default) border border-(--borderColor-default) rounded-md overflow-hidden">
           <div className="px-5 py-4 border-b border-(--borderColor-default)">
-            <h3 className="text-sm font-medium text-(--fgColor-default)">Top AI Credits Models</h3>
+            <h3 id={topModelsId} className="text-sm font-medium text-(--fgColor-default)">Top AI Credits Models</h3>
             <p className="text-xs text-(--fgColor-muted) mt-0.5">Top 3 models by AI Credits consumed</p>
             <p className="text-sm text-(--fgColor-default) mt-3">
               Top 3 models drive <span className="font-semibold">{topAicModelShare.toFixed(1)}%</span> of total AI Credits consumption.
             </p>
           </div>
-          <div className="overflow-x-auto">
-            <table className="min-w-full" aria-label="Top AI Credits models">
-              <thead>
-                <tr className="border-b border-(--borderColor-default)">
-                  <th className="px-5 py-3 text-left text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">Rank</th>
-                  <th className="px-5 py-3 text-left text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">Model</th>
-                  <th className="px-5 py-3 text-right text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted) whitespace-nowrap">AI Credits</th>
-                  <th className="px-5 py-3 text-right text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted) whitespace-nowrap">AI Credits Gross</th>
-                  <th className="px-5 py-3 text-right text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted) whitespace-nowrap">Share</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-(--borderColor-default)">
-                {topAicModelRows.map((row, index) => (
-                  <tr key={row.model} className="hover:bg-(--bgColor-muted) transition-colors">
-                    <td className="px-5 py-3 text-sm font-mono text-(--fgColor-muted)">#{index + 1}</td>
-                    <td className="px-5 py-3 text-sm font-medium text-(--fgColor-default)">{row.model}</td>
-                    <td className="px-5 py-3 text-sm font-mono font-semibold text-(--fgColor-default) text-right">
-                      {formatDecimalQuantity(row.aicQuantity)}
-                    </td>
-                    <td className="px-5 py-3 text-sm font-mono text-(--fgColor-muted) text-right">{formatCurrency(row.aicGrossAmount)}</td>
-                    <td className="px-5 py-3 text-sm font-mono text-(--fgColor-muted) text-right">{row.share.toFixed(1)}%</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <Table aria-labelledby={topModelsId}>
+            <TableHead>
+              <TableRow>
+                <TableHeader>Rank</TableHeader>
+                <TableHeader>Model</TableHeader>
+                <TableHeader kind="number">AI Credits</TableHeader>
+                <TableHeader kind="number">AI Credits Gross</TableHeader>
+                <TableHeader kind="number">Share</TableHeader>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {topAicModelRows.map((row, index) => (
+                <TableRow key={row.model}>
+                  <TableCell className="font-mono">#{index + 1}</TableCell>
+                  <TableRowHeader>{row.model}</TableRowHeader>
+                  <TableCell kind="number" className="font-semibold text-(--fgColor-default)">
+                    {formatDecimalQuantity(row.aicQuantity)}
+                  </TableCell>
+                  <TableCell kind="number">{formatCurrency(row.aicGrossAmount)}</TableCell>
+                  <TableCell kind="number">{row.share.toFixed(1)}%</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
         </div>
       )}
 
       {appRows.length > 0 && (
         <section className="bg-(--bgColor-default) border border-(--borderColor-default) rounded-md overflow-hidden">
           <div className="px-5 py-4 border-b border-(--borderColor-default)">
-            <h3 className="text-sm font-medium text-(--fgColor-default)">GitHub App Usage by Model</h3>
+            <h3 id={appModelsId} className="text-sm font-medium text-(--fgColor-default)">GitHub App Usage by Model</h3>
           </div>
-          <div className="overflow-x-auto">
-            <table className="min-w-full" aria-label="GitHub App usage by model">
-              <thead className="border-b border-(--borderColor-default) bg-(--bgColor-muted)">
-                <tr>
-                  <th scope="col" className="px-5 py-3 text-left text-xs font-semibold text-(--fgColor-muted)">App client ID</th>
-                  <th scope="col" className="px-5 py-3 text-left text-xs font-semibold text-(--fgColor-muted)">Model</th>
-                  <th scope="col" className="px-5 py-3 text-right text-xs font-semibold text-(--fgColor-muted)">AI Credits</th>
-                  <th scope="col" className="px-5 py-3 text-right text-xs font-semibold text-(--fgColor-muted)">Net amount</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-(--borderColor-default)">
-                {appPageRows.map(({ appClientId, model, quantity, net }) => (
-                  <tr key={JSON.stringify([appClientId, model])} className="hover:bg-(--bgColor-muted) transition-colors">
-                    <td className="px-5 py-3 text-sm font-mono text-(--fgColor-default)">{appClientId}</td>
-                    <td className="px-5 py-3 text-sm text-(--fgColor-default)">{model}</td>
-                    <td className="px-5 py-3 text-sm text-right font-mono tabular-nums">{formatDecimalQuantity(quantity)}</td>
-                    <td className="px-5 py-3 text-sm text-right font-mono tabular-nums">{net === undefined ? '—' : formatCurrency(net)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <Table aria-labelledby={appModelsId}>
+            <TableHead>
+              <TableRow>
+                <TableHeader><span className="normal-case tracking-normal">App client ID</span></TableHeader>
+                <TableHeader><span className="normal-case tracking-normal">Model</span></TableHeader>
+                <TableHeader kind="number"><span className="normal-case tracking-normal">AI Credits</span></TableHeader>
+                <TableHeader kind="number"><span className="normal-case tracking-normal">Net amount</span></TableHeader>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {appPageRows.map(({ appClientId, model, quantity, net }) => (
+                <TableRow key={JSON.stringify([appClientId, model])}>
+                  <TableRowHeader><span className="font-mono">{appClientId}</span></TableRowHeader>
+                  <TableCell className="text-(--fgColor-default)">{model}</TableCell>
+                  <TableCell kind="number">{formatDecimalQuantity(quantity)}</TableCell>
+                  <TableCell kind="number">{net === undefined ? '—' : formatCurrency(net)}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
           <TablePagination ariaLabel="GitHub App model usage pagination" currentPage={activeAppPage} itemCount={appRows.length} onPageChange={setAppPage} />
         </section>
       )}
