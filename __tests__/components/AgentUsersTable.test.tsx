@@ -21,7 +21,9 @@ describe('AgentUsersTable', () => {
         costLabels={getBillingCostLabels()}
       />
     );
+    expect(screen.getByRole('table', { name: 'Agent Users' })).toBeInTheDocument();
     expect(screen.getByRole('columnheader', { name: 'AI Credits' })).toBeInTheDocument();
+    expect(screen.getByRole('rowheader', { name: 'test-user-one' })).toBeInTheDocument();
     expect(screen.queryByRole('columnheader', { name: 'Gross Amount' })).not.toBeInTheDocument();
     expect(within(screen.getByText('test-user-one').closest('tr')!).getByText('4.25')).toBeInTheDocument();
   });
