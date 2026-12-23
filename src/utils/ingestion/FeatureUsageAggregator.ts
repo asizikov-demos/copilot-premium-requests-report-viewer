@@ -16,7 +16,9 @@
 import {
   Aggregator, AggregatorContext, FeatureUsageArtifacts, getUserIdentityKey, hasUserAttribution, NormalizedRow,
 } from './types';
-import { isCodeQualityProduct, isCodeReviewModel, isCodingAgentModel, isSparkProduct } from '@/utils/productClassification';
+import {
+  isCodeQualityProduct, isCodeReviewModel, isCodingAgentModel, isImageGenerationUsage, isSparkProduct,
+} from '@/utils/productClassification';
 export class FeatureUsageAggregator implements Aggregator<FeatureUsageArtifacts> {
   readonly id = 'featureUsage';
 
@@ -55,6 +57,8 @@ export class FeatureUsageAggregator implements Aggregator<FeatureUsageArtifacts>
     const isUser = hasUserAttribution(row);
     const appTotals = row.app_client_id === undefined ? undefined
       : (this.appTotals ??= { codeReview: 0, codingAgent: 0, spark: 0, codeQuality: 0 });
+    // Image generation is its own product, even when billed under another feature's product or SKU.
+    if (isImageGenerationUsage(row.model, row.sku)) return;
 
     if (isCodeReviewModel(row.model)) {
       this.codeReviewTotal += qty;

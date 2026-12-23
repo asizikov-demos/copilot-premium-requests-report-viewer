@@ -36,6 +36,24 @@ describe('FeatureUsageAggregator', () => {
     expect(out.featureUsers.codeReview.has('u2')).toBeTruthy();
   });
 
+  test('keeps image generation out of every feature total, whatever product or SKU bills it', () => {
+    const agg = new FeatureUsageAggregator();
+    const ctx: AggregatorContext = { pricing: PRICING };
+    agg.init?.(ctx);
+    const user = 'test-user-one';
+    const image = { user, model: 'GPT Image 2.5 Flare', quantity: 9, billingQuantity: 9 };
+    for (const row of [
+      makeNormalizedRow({ user, model: 'test-model-one', product: 'spark', sku: 'spark_ai_credit', quantity: 2 }),
+      makeNormalizedRow({ ...image, product: 'spark', sku: 'spark_ai_credit' }),
+      makeNormalizedRow({ ...image, product: 'code_quality', sku: 'code_quality_ai_credit' }),
+      makeNormalizedRow({ ...image, sku: 'coding_agent_ai_credit' }),
+    ]) agg.onRow(row, ctx);
+
+    const out = agg.finalize(ctx);
+    expect(out.featureTotals).toEqual({ codeReview: 0, codingAgent: 0, spark: 2, codeQuality: 0 });
+    expect(out.featureUsers.codeQuality.size).toBe(0);
+  });
+
   test('counts unattributed Code Review AI credits in totals but not in named-user counts', () => {
     const agg = new FeatureUsageAggregator();
     const ctx: AggregatorContext = { pricing: PRICING };
