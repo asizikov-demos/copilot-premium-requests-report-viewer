@@ -85,7 +85,7 @@ describe('BillingGroupDetailsView', () => {
     };
     const { rerender } = render(<BillingGroupDetailsView {...props} />);
     const consumption = screen.getByRole('region', { name: 'Daily Consumption (USD)' });
-    const productTable = screen.getByRole('table', { name: 'Spend per product' });
+    const productTable = screen.getByRole('table', { name: 'Spend per Product' });
     expect(consumption.compareDocumentPosition(productTable) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(within(consumption).getByText('Included and additional usage by day in USD')).toBeInTheDocument();
     expect(JSON.parse(within(consumption).getByTestId('daily-usd-consumption-chart').textContent ?? '')).toEqual([
@@ -126,31 +126,35 @@ describe('BillingGroupDetailsView', () => {
 
     expect(screen.getByRole('button', { name: /test-org-one/ })).toBeInTheDocument();
     expect(screen.getByText('2 users')).toBeInTheDocument();
-    expect(within(screen.getByRole('table', { name: 'Summary' })).getByText('6.00')).toBeInTheDocument();
+    const summary = within(screen.getByRole('table', { name: 'test-org-one summary' }));
+    expect(summary.getByRole('cell', { name: '6.00' })).toBeInTheDocument();
   });
 
   it('breaks spend down per product', () => {
     renderView();
 
-    const productTable = within(screen.getByRole('table', { name: 'Spend per product' }));
-    expect(productTable.getByText('Copilot')).toBeInTheDocument();
-    expect(productTable.getByText('Cloud Agent')).toBeInTheDocument();
-    expect(productTable.getByText('$0.12')).toBeInTheDocument();
-    expect(productTable.getAllByText('$0.08').length).toBeGreaterThan(0);
+    const productTable = within(screen.getByRole('table', { name: 'Spend per Product' }));
+    expect(productTable.getByRole('rowheader', { name: 'Copilot' })).toBeInTheDocument();
+    expect(productTable.getByRole('rowheader', { name: 'Cloud Agent' })).toBeInTheDocument();
+    expect(productTable.getByRole('cell', { name: '$0.12' })).toBeInTheDocument();
+    expect(productTable.getAllByRole('cell', { name: '$0.08' }).length).toBeGreaterThan(0);
   });
 
   it('lists daily consumption including days without usage and expands product details', () => {
     renderView();
 
-    const dailyTable = within(screen.getByRole('table', { name: 'Daily consumption breakdown' }));
+    const dailyTable = within(screen.getByRole('table', { name: 'Daily Consumption Breakdown' }));
     // Mar 1 through Mar 3 inclusive, with Mar 2 filled as a zero-usage day.
     expect(dailyTable.getAllByRole('row')).toHaveLength(4);
 
-    fireEvent.click(dailyTable.getByRole('button', { name: /Mar 1, 2026/ }));
+    const date = within(dailyTable.getByRole('rowheader', { name: 'Mar 1, 2026' })).getByRole('button');
+    expect(date).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(date);
+    expect(date).toHaveAttribute('aria-expanded', 'true');
 
-    const detailRow = within(document.getElementById('organization-daily-details-0') as HTMLElement);
-    expect(detailRow.getByText('Copilot')).toBeInTheDocument();
-    expect(detailRow.getByText('4.00')).toBeInTheDocument();
+    const products = within(dailyTable.getByRole('table', { name: 'Mar 1, 2026 product consumption' }));
+    expect(products.getByRole('rowheader', { name: 'Copilot' })).toBeInTheDocument();
+    expect(products.getByRole('cell', { name: '4.00' })).toBeInTheDocument();
   });
 
   it('navigates back to the organizations list', () => {
@@ -179,9 +183,12 @@ describe('BillingGroupDetailsView', () => {
     expect(screen.getByRole('button', { name: /test-cost-center-one/ })).toBeInTheDocument();
     expect(screen.getByText(/attributed to this cost center/)).toBeInTheDocument();
 
-    const dailyTable = within(screen.getByRole('table', { name: 'Daily consumption breakdown' }));
-    fireEvent.click(dailyTable.getByRole('button', { name: /Mar 1, 2026/ }));
-    expect(document.getElementById('cost-center-daily-details-0')).not.toBeNull();
+    const dailyTable = within(screen.getByRole('table', { name: 'Daily Consumption Breakdown' }));
+    const date = dailyTable.getByRole('button', { name: /Mar 1, 2026/ });
+    fireEvent.click(date);
+    expect(date).toHaveAttribute('aria-controls', 'cost-center-daily-details-0');
+    const products = dailyTable.getByRole('table', { name: 'Mar 1, 2026 product consumption' });
+    expect(document.getElementById('cost-center-daily-details-0')).toContainElement(products);
 
     fireEvent.click(screen.getByRole('button', { name: 'cost centers' }));
     expect(onBack).toHaveBeenCalledTimes(1);
@@ -209,10 +216,10 @@ describe('BillingGroupDetailsView', () => {
       const bodyRows = usersTable.getAllByRole('row').slice(1);
 
       expect(bodyRows).toHaveLength(2);
-      expect(within(bodyRows[0]).getByText('test-user-one')).toBeInTheDocument();
-      expect(within(bodyRows[0]).getByText('4.00')).toBeInTheDocument();
-      expect(within(bodyRows[0]).getByText('$0.12')).toBeInTheDocument();
-      expect(within(bodyRows[1]).getByText('test-user-two')).toBeInTheDocument();
+      expect(within(bodyRows[0]).getByRole('rowheader', { name: 'test-user-one' })).toBeInTheDocument();
+      expect(within(bodyRows[0]).getByRole('cell', { name: '4.00' })).toBeInTheDocument();
+      expect(within(bodyRows[0]).getByRole('cell', { name: '$0.12' })).toBeInTheDocument();
+      expect(within(bodyRows[1]).getByRole('rowheader', { name: 'test-user-two' })).toBeInTheDocument();
     });
 
     it('excludes non-attributable usage rows', () => {
