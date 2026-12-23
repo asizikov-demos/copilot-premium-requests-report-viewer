@@ -27,7 +27,7 @@ Keep these hand-built. Their behavior is required and the Primer counterpart doe
 
 | Control | Why it stays custom |
 | --- | --- |
-| `SortableColumnHeader` | Puts `aria-sort` on the `<th>` and a keyboard-focusable `<button>` inside it. The tables are not Primer `DataTable`. |
+| Table parts (`Table`, `TableHeader`, …) | Primer `DataTable` is a CSS grid that cannot hold row spans or expanded nested rows; see [Why not Primer `DataTable`](#why-not-primer-datatable). `SortableColumnHeader` remains only for tables not yet migrated. |
 | Breadcrumb buttons | Primer `Breadcrumbs` renders links. Ours are `text-2xl` heading-sized buttons that change in-memory state. |
 | `AdvisorySection` `<details>` | Native disclosure with no Primer equivalent. |
 | CSV dropzone | Native button with drag-and-drop handlers opens a labelled hidden single-file input. It keeps browser keyboard activation and the global Primer focus outline. |
@@ -65,41 +65,84 @@ Hero/landing cards may add `shadow-(--shadow-resting-small)`.
 </div>
 ```
 
-## Tables (Primer: DataTable)
+## Tables
+
+Build every data table from the parts in `src/components/primitives/Table.tsx`. They give each table one style and correct semantics by default; do not hand-write `<table>` markup.
+
+| Part | Renders | What it adds |
+| --- | --- | --- |
+| `Table` | scroll container + `<table>` | Requires `aria-label` or `aria-labelledby` (TypeScript enforces one). Scrolls horizontally; while the table overflows, the container becomes a named `role="region"` with `tabIndex={0}` so the keyboard can scroll it. `density="compact"` for nested tables. `className` goes on the scroll container (e.g. `hidden sm:block`). |
+| `TableHead` / `TableBody` / `TableFoot` | `thead` / `tbody` / `tfoot` | Muted header band with a bottom border; body dividers and muted body text; foot is the totals row (muted surface, top border, semibold). |
+| `TableRow` | `tr` | Body rows highlight on hover. `kind="detail"` for the row holding expanded content (muted, no hover). |
+| `TableHeader` | `th scope="col"` | `kind="number"` right-aligns. `sort={getColumnSort('key')}` turns it into a sort button with `aria-sort`. |
+| `TableRowHeader` | `th scope="row"` | The first cell that names the row (user, model, date, "Total"). Accepts `rowSpan`. |
+| `TableCell` | `td` | `kind="number"` right-aligns with `font-mono tabular-nums`. Accepts `colSpan`, `rowSpan`, `style`, `id`. |
+| `TableEmptyRow` | `tr > td colSpan` | Centered muted message for an empty table or a search without matches. Pass `columnCount`. |
 
 ```tsx
-<table className="min-w-full">
-  <thead>
-    <tr className="border-b border-(--borderColor-default)">
-      <th className="px-6 py-3 text-left text-xs font-semibold text-(--fgColor-muted) uppercase tracking-wider bg-(--bgColor-muted)">
-        Column
-      </th>
-    </tr>
-  </thead>
-  <tbody className="divide-y divide-(--borderColor-muted)">
-    <tr className="hover:bg-(--bgColor-muted) transition-colors duration-150">
-      <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-(--fgColor-default)">Cell</td>
-      <td className="px-6 py-4 whitespace-nowrap text-sm font-mono text-(--fgColor-muted) text-right tabular-nums">123.45</td>
-    </tr>
-  </tbody>
-</table>
+const titleId = useId();
+const { sortedData, getColumnSort } = useSortableTable({ data: rows, columns: ['user', 'credits'], getSortableValue });
+
+<h3 id={titleId} className="text-sm font-medium text-(--fgColor-default)">Agent Users</h3>
+<Table aria-labelledby={titleId}>
+  <TableHead>
+    <TableRow>
+      <TableHeader sort={getColumnSort('user')}>User</TableHeader>
+      <TableHeader kind="number" sort={getColumnSort('credits')}>AI Credits</TableHeader>
+      {showCosts && <TableHeader kind="number">{costLabels.net}</TableHeader>}
+    </TableRow>
+  </TableHead>
+  <TableBody>
+    {sortedData.map(row => (
+      <TableRow key={row.userKey}>
+        <TableRowHeader>{row.user}</TableRowHeader>
+        <TableCell kind="number" className="text-(--fgColor-default)">{formatDecimalQuantity(row.credits)}</TableCell>
+        {showCosts && <TableCell kind="number" className="font-semibold text-(--fgColor-default)">{formatCurrency(row.net)}</TableCell>}
+      </TableRow>
+    ))}
+    {sortedData.length === 0 && <TableEmptyRow columnCount={showCosts ? 3 : 2}>No users in this report.</TableEmptyRow>}
+  </TableBody>
+</Table>
+<TablePagination ariaLabel="Agent Users pagination" ... />
 ```
 
-### Sortable headers
+Rules:
 
-Use `SortableColumnHeader` from `src/components/primitives/SortableColumnHeader.tsx`. It renders `<th scope="col" aria-sort>` wrapping a keyboard-focusable `<button>`, hides the arrow from assistive tech, and applies the selected background to the active column:
+- Padding, alignment, font size and header typography come from the parts. Cell `className` is for text color and weight (body text is inherited, so a color class on a cell wins), widths (`w-16`, `min-w-40`), `align-top` on `rowSpan` cells, `pl-*` to indent a nested first column, sticky positioning and `whitespace-normal` for wrapping text. Do not pass `px-*`/`py-*`, `text-left/right` or `text-xs/sm` — two utilities setting the same property on one element have no reliable winner.
+- Name the table from the card heading with `aria-labelledby` and `useId` when there is one; otherwise use `aria-label`.
+- Put clickable names inside `TableRowHeader` as `Link as="button" type="button"`; never put `onClick` on a `tr` or `th`.
+- Keep the card, title and `TablePagination` outside `Table`. Pagination and sorting state stay in the component (`paginateRows`, `useSortableTable`).
 
-```tsx
-<SortableColumnHeader
-  label="Total AI Credits"
-  active={sortField === 'totalCredits'}
-  direction={sortDirection}
-  onSort={() => handleSort('totalCredits')}
-  className="min-w-32"
-/>
-```
+### Why not Primer `DataTable`
 
-Never put `onClick` directly on a `<th>`; it is not reachable by keyboard. Give non-sortable headers `scope="col"`.
+`@primer/react` 38 ships `DataTable` and `Table` parts in `@primer/react/experimental`. We do not use them:
+
+- Its table is `display: grid` with `grid-template-columns`, so `rowSpan` (daily model usage) and full-width expanded rows with nested tables (billing groups, daily consumption) do not lay out.
+- `DataTable` is driven by a column configuration and sorts internally; our tables combine `useSortableTable` with `paginateRows`/`TablePagination` and conditional cost columns.
+- Its cells are 12px with side borders, unlike the rest of the app; restyling Primer internals with Tailwind is not allowed (see above).
+- It is exported from `experimental`.
+
+The parts follow its conventions instead: `scope` on headers, row headers, `aria-sort` on sortable headers, `end`-aligned numeric columns.
+
+### Migrating a hand-written table
+
+| Old pattern | New |
+| --- | --- |
+| `<div className="overflow-x-auto"><table className="min-w-full" aria-label=…>` | `<Table aria-label=…>` or `<Table aria-labelledby={titleId}>` |
+| `<thead>` / `<tr className="border-b …">` / `<th className="px-5 py-3 text-left text-xs font-semibold … bg-(--bgColor-muted)">` | `<TableHead><TableRow><TableHeader>` |
+| Right-aligned `<th … text-right>` | `<TableHeader kind="number">` |
+| `SortableColumnHeader label active direction onSort` | `<TableHeader sort={getColumnSort(key)}>` (add `kind="number"` unless `align="left"`). Delete `SortableColumnHeader` once the last use is gone. |
+| `<tbody className="divide-y …">` + `<tr className="hover:bg-(--bgColor-muted) …">` | `<TableBody>` + `<TableRow>` |
+| First `<td className="… font-medium text-(--fgColor-default)">` naming the row | `<TableRowHeader>` |
+| `<td className="… text-right font-mono [tabular-nums]">` | `<TableCell kind="number">` (keep color/weight classes) |
+| `<tr><td colSpan={n} className="… text-center">No …</td></tr>` | `<TableEmptyRow columnCount={n}>No …</TableEmptyRow>` |
+| Totals in `<tfoot>` or a last body row with `bg-(--bgColor-muted)` | `<TableFoot><TableRow><TableRowHeader>Total</TableRowHeader>…` |
+| Expanded row `<tr><td colSpan={n} className="p-0"><table className="min-w-full bg-(--bgColor-muted)">` | `<TableRow kind="detail"><TableCell colSpan={n} className="p-0"><Table density="compact" aria-label=…>`; indent its first column with `className="pl-12"` |
+| Date cell with `rowSpan` and `align-top` | `<TableRowHeader rowSpan={n} className="align-top">` |
+| Sticky first column | `TableHeader className="sticky left-0 z-30 bg-(--bgColor-muted)"`; `TableRow className="group"` with `TableRowHeader className="sticky left-0 z-10 bg-(--bgColor-default) group-hover:bg-(--bgColor-muted)"`. Wrap responsive visibility with `Table className="hidden sm:block"`. |
+| Heatmap cell colors | `style` on `TableCell` from `primerTokens.ts` helpers |
+
+Test tables by role: `getByRole('table', { name })`, `columnheader`, `rowheader`, `cell`, and `aria-sort` on the header.
 
 ## Labels / Counters (Primer: Label, CounterLabel)
 
