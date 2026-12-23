@@ -18,7 +18,7 @@
     "@primer/react": "^38.42.0",
     "@types/papaparse": "^5.3.16",
     "next": "16.5.1",
-    "papaparse": "^5.5.3",
+    "papaparse": "^5.7.1",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-is": "^19.3.0",
