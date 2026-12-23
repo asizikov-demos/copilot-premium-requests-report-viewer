@@ -6,6 +6,7 @@ import { Button, Link } from '@primer/react';
 
 import { CSVUploader } from '@/components/CSVUploader';
 import { DataAnalysis } from '@/components/DataAnalysis';
+import { ReportWarningsBanner } from '@/components/ReportWarningsBanner';
 import { IngestionResult } from '@/utils/ingestion';
 
 import { useAppTheme } from './providers';
@@ -17,12 +18,14 @@ export default function Home() {
   const [filename, setFilename] = useState<string>('');
   const [isDataLoaded, setIsDataLoaded] = useState(false);
   const [error, setError] = useState<string>('');
+  const [isWarningDismissed, setIsWarningDismissed] = useState(false);
 
   const handleDataLoad = (result: IngestionResult, filename: string) => {
     setIngestionResult(result);
     setFilename(filename);
     setIsDataLoaded(true);
     setError('');
+    setIsWarningDismissed(false);
   };
 
   const handleError = (errorMessage: string) => {
@@ -65,6 +68,13 @@ export default function Home() {
           </div>
         </div>
       </header>
+
+      {isDataLoaded && ingestionResult && !isWarningDismissed && (
+        <ReportWarningsBanner
+          warnings={ingestionResult.warnings}
+          onDismiss={() => setIsWarningDismissed(true)}
+        />
+      )}
 
       {/* Content */}
       <div className={isDataLoaded ? 'flex-1 px-6 py-8 pb-12' : 'flex-1 px-4 sm:px-6'}>
