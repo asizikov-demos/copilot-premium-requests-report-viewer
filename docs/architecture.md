@@ -1,6 +1,6 @@
-# Ingestion architecture
+# Application architecture
 
-For developers: how an uploaded CSV becomes the report. Code lives in [`src/utils/ingestion/`](../src/utils/ingestion/).
+Follow an uploaded CSV through the [ingestion pipeline](../src/utils/ingestion/) into the report, then see how browser history and on-demand loading work in the static export.
 
 ```mermaid
 flowchart LR

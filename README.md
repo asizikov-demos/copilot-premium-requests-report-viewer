@@ -37,7 +37,7 @@ npm run dev
 ## Documentation
 
 - [Report format and interpretation](docs/report-format.md): for people analyzing a report
-- [Ingestion architecture](docs/architecture.md): how a CSV becomes the report
+- [Application architecture](docs/architecture.md): CSV ingestion, report navigation, and on-demand loading
 - [Development and testing](docs/development.md): commands, browser tests, CI and deployment
 
 ## Contributing

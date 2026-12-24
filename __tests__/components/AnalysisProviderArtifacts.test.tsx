@@ -1,20 +1,18 @@
 import '@testing-library/jest-dom';
 import { render, screen } from '@testing-library/react';
+
 import { DataAnalysis } from '@/components/DataAnalysis';
 import { REPORT_AGGREGATOR_IDS } from '@/utils/ingestion/streamFile';
 
 import { ingestRows } from '../helpers/aggregateRows';
 
-// Ensure ResponsiveContainer does not throw in test environment
 beforeAll(() => {
-  // Typed minimal ResizeObserver stub for JSDOM test environment (no layout measurements required).
-  class ResizeObserver {
-    observe(_target: Element, _options?: unknown): void {}
-    unobserve(_target: Element): void {}
+  // ResponsiveContainer needs the observer, but these tests don't measure layout.
+  globalThis.ResizeObserver = class {
+    observe(): void {}
+    unobserve(): void {}
     disconnect(): void {}
-  }
-  // Assign to globalThis with a lightweight structural type to avoid 'any' and suppressions.
-  (globalThis as Record<string, unknown>).ResizeObserver = ResizeObserver;
+  };
 });
 
 describe('AnalysisProvider artifacts', () => {
