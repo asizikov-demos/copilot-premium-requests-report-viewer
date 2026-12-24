@@ -2,6 +2,7 @@ import '@testing-library/jest-dom';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
 import { DataAnalysis } from '@/components/DataAnalysis';
+import { preloadReportCode } from '@/components/analysis/reportViews';
 import { PRICING } from '@/constants/pricing';
 import type { CSVData } from '@/types/csv';
 import type { DailyConsumptionDatum } from '@/utils/dailyConsumption';
@@ -96,6 +97,9 @@ function makeUsageBasedRows(): CSVData[] {
     }),
   ];
 }
+
+// The dashboard and its sections are downloaded on demand; load them up front so they render synchronously.
+beforeAll(() => preloadReportCode());
 
 describe('DataAnalysis billing summary', () => {
   it('shows app attribution in account, organization, model and AI usage views', () => {

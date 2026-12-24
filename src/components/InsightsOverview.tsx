@@ -1,9 +1,11 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { ArrowLeftIcon } from '@primer/octicons-react';
 import { Button } from '@primer/react';
 
+import { describeFocus } from '@/navigation/focus';
+import { useReportRoute } from '@/navigation/ReportNavigation';
 import { buildAdvisoriesFromCategories } from '@/utils/analytics/advisory';
 import { CONSUMPTION_THRESHOLDS } from '@/utils/analytics/insights';
 import { formatDecimalQuantity } from '@/utils/formatters';
@@ -21,14 +23,18 @@ interface InsightsOverviewProps {
 
 type Category = 'powerUsers' | 'averageUsers' | 'lowAdoptionUsers';
 
-const categories: { id: Category; title: string; threshold: string; dot: string; description: string }[] = [
-  { id: 'powerUsers', title: 'Power users', threshold: `${CONSUMPTION_THRESHOLDS.powerMinPct}%+ of quota`, dot: 'bg-(--bgColor-success-emphasis)', description: 'High consumption. Learn from established workflows and share useful practices.' },
-  { id: 'averageUsers', title: 'Average users', threshold: `${CONSUMPTION_THRESHOLDS.averageMinPct}% to <${CONSUMPTION_THRESHOLDS.powerMinPct}%`, dot: 'bg-(--bgColor-attention-emphasis)', description: 'Moderate consumption. Look for opportunities to broaden useful workflows.' },
-  { id: 'lowAdoptionUsers', title: 'Low adoption', threshold: `<${CONSUMPTION_THRESHOLDS.averageMinPct}% of quota`, dot: 'bg-(--bgColor-danger-emphasis)', description: 'Low consumption is a conversation starter, not a measure of productivity.' },
+const categories: { id: Category; slug: string; title: string; threshold: string; dot: string; description: string }[] = [
+  { id: 'powerUsers', slug: 'power-users', title: 'Power users', threshold: `${CONSUMPTION_THRESHOLDS.powerMinPct}%+ of quota`, dot: 'bg-(--bgColor-success-emphasis)', description: 'High consumption. Learn from established workflows and share useful practices.' },
+  { id: 'averageUsers', slug: 'average-users', title: 'Average users', threshold: `${CONSUMPTION_THRESHOLDS.averageMinPct}% to <${CONSUMPTION_THRESHOLDS.powerMinPct}%`, dot: 'bg-(--bgColor-attention-emphasis)', description: 'Moderate consumption. Look for opportunities to broaden useful workflows.' },
+  { id: 'lowAdoptionUsers', slug: 'low-adoption', title: 'Low adoption', threshold: `<${CONSUMPTION_THRESHOLDS.averageMinPct}% of quota`, dot: 'bg-(--bgColor-danger-emphasis)', description: 'Low consumption is a conversation starter, not a measure of productivity.' },
 ];
 
 export function InsightsOverview({ quotaArtifacts, usageArtifacts, featureUsageArtifacts }: InsightsOverviewProps) {
-  const [selectedCategory, setSelectedCategory] = useState<Category | null>(null);
+  const { route, history } = useReportRoute();
+  const selectedCategory = route.view === 'insights'
+    ? categories.find(category => category.slug === route.detail)?.id ?? null
+    : null;
+  const isUnknownGroup = route.view === 'insights' && route.detail !== null && selectedCategory === null;
   const detailHeading = useRef<HTMLHeadingElement>(null);
   const returnTarget = useRef<HTMLButtonElement | null>(null);
   const returnCategory = useRef<Category | null>(null);
@@ -49,6 +55,16 @@ export function InsightsOverview({ quotaArtifacts, usageArtifacts, featureUsageA
   ];
 
   useEffect(() => {
+    if (isUnknownGroup) history.navigate({ view: 'insights', detail: null }, { replace: true });
+  }, [history, isUnknownGroup]);
+
+  const openCategory = (category: Category) => {
+    returnCategory.current = category;
+    const slug = categories.find(entry => entry.id === category)!.slug;
+    history.navigate({ view: 'insights', detail: slug }, { parent: true, opener: describeFocus() });
+  };
+
+  useEffect(() => {
     if (selectedCategory) detailHeading.current?.focus();
     else returnTarget.current?.focus();
   }, [selectedCategory]);
@@ -61,7 +77,7 @@ export function InsightsOverview({ quotaArtifacts, usageArtifacts, featureUsageA
       </div>
       {selected && selectedCategory ? (
         <div className="space-y-4">
-          <Button leadingVisual={ArrowLeftIcon} onClick={() => setSelectedCategory(null)}>
+          <Button leadingVisual={ArrowLeftIcon} onClick={() => history.closeDetail()}>
             Back to overview
           </Button>
           <section className="overflow-hidden rounded-md border border-(--borderColor-default) bg-(--bgColor-default)">
@@ -79,7 +95,7 @@ export function InsightsOverview({ quotaArtifacts, usageArtifacts, featureUsageA
               <button
                 key={category.id}
                 ref={element => { if (element && returnCategory.current === category.id) returnTarget.current = element; }}
-                onClick={() => { returnCategory.current = category.id; setSelectedCategory(category.id); }}
+                onClick={() => openCategory(category.id)}
                 className="group bg-(--bgColor-default) p-5 text-left transition-colors hover:bg-(--bgColor-muted)"
               >
                 <span className="flex items-center gap-2 text-xs font-medium text-(--fgColor-muted)"><span className={`h-2 w-2 rounded-full ${category.dot}`} />{category.title}</span>
@@ -110,7 +126,7 @@ export function InsightsOverview({ quotaArtifacts, usageArtifacts, featureUsageA
                 <p className="py-4 text-xs leading-5 text-(--fgColor-muted)">Users may use multiple features. Unattributed usage is included in credit totals, not user counts.</p>
               </div>
             </section>
-            <AdvisorySection advisories={advisories} onExplore={() => { returnCategory.current = 'lowAdoptionUsers'; setSelectedCategory('lowAdoptionUsers'); }} />
+            <AdvisorySection advisories={advisories} onExplore={() => openCategory('lowAdoptionUsers')} />
           </div>
         </>
       )}

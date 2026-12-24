@@ -66,12 +66,14 @@ function buildPublicAssetUrl(assetPath: string): string {
 }
 
 interface CSVUploaderProps {
+  /** Called when a file starts processing, e.g. to download the dashboard meanwhile. */
+  onProcessingStart?: () => void;
   onDataLoad: (result: IngestionResult, filename: string) => void;
   onError: (error: string) => void;
   error?: string;
 }
 
-export function CSVUploader({ onDataLoad, onError, error }: CSVUploaderProps) {
+export function CSVUploader({ onProcessingStart, onDataLoad, onError, error }: CSVUploaderProps) {
   const [isDragOver, setIsDragOver] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isSampleLoading, setIsSampleLoading] = useState(false);
@@ -89,6 +91,7 @@ export function CSVUploader({ onDataLoad, onError, error }: CSVUploaderProps) {
     }
 
     // Reset state
+    onProcessingStart?.();
     setIsLoading(true);
     setTotalRowsProcessed(0);
 
@@ -118,6 +121,7 @@ export function CSVUploader({ onDataLoad, onError, error }: CSVUploaderProps) {
     if (isBusy) return;
 
     setIsSampleLoading(true);
+    onProcessingStart?.();
     try {
       const sampleUrl = buildPublicAssetUrl(`/data/${SAMPLE_DATA_FILENAME}`);
       const response = await fetch(sampleUrl);

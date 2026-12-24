@@ -59,3 +59,15 @@ Daily views use `buildBillingMonthDates(reportMonth)` from [`dateKeys.ts`](../sr
 ## Memory
 
 Memory grows with aggregate cardinality (users, models, days, cost centers and their combinations), not with the number of rows or file size. [`detailPagesScale.test.ts`](../__tests__/utils/detailPagesScale.test.ts) feeds 620,000 rows for 1,000 users, 31 days and four models, and checks that five repetitions take essentially the same space as one. Structured cloning briefly holds both the worker's and the UI's copy of the artifacts.
+
+## Navigation and loading
+
+The report lives only in memory, so the app keeps its own browser history instead of using routes. [`ReportHistory`](../src/navigation/reportHistory.ts) is the only code that calls the History API; components use the hooks in [`ReportNavigation.tsx`](../src/navigation/ReportNavigation.tsx).
+
+- Each page has a hash address such as `#/users` or `#/insights/power-users`, which works under any base path in a static export. The uploader has no hash.
+- Names from the report never reach the URL, page title or `history.state`. A user, organization or cost center page uses an opaque number (`#/users/3`) that maps to the name in memory, and `history.state` holds only the report's random ID, an entry number and whether the previous entry is the page's parent. `ReportHistory` keeps the Next.js router's own `history.state` keys on every entry.
+- Back and Forward move between the uploader, sections and detail pages. In-app back buttons call `history.back()` when the previous entry is the parent page, so they don't add entries.
+- An address opened without a report, or an entry left by a replaced report, shows the uploader and corrects the address. Back to the uploader keeps the report in memory, so Forward returns to it. An address for a section the report lacks shows Overview.
+- [`RouteFocus`](../src/navigation/RouteFocus.tsx) scrolls new pages to the top and restores the scroll position on Back and Forward. When the clicked control disappears, focus moves to the page's content region; going back returns focus to the control that opened the page.
+
+The uploader is the only part of the first download. [`reportViews.ts`](../src/components/analysis/reportViews.ts) loads the dashboard shell and each section with [`lazyComponent`](../src/navigation/lazyComponent.tsx): the shell and Overview start downloading while a file is processed, the other sections when the browser is idle or a section link is hovered or focused. A download that fails, for example because a deployment replaced the files, shows an error with **Try again** in place of that section ([`ViewBoundary`](../src/components/analysis/ViewBoundary.tsx)); the report and the other sections stay usable. `React.lazy` and `next/dynamic` keep a failed import, so they can't retry.

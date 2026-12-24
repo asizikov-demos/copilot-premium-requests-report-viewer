@@ -1,8 +1,9 @@
 'use client';
 
-import React, { createContext, useContext, useMemo, useState, ReactNode } from 'react';
+import React, { createContext, useContext, useMemo, ReactNode } from 'react';
 
 import { useArtifactAnalysis } from '@/hooks/useArtifactAnalysis';
+import { ReportHistoryProvider, useReportHistory } from '@/navigation/ReportNavigation';
 import type { DetailPagesArtifacts } from '@/utils/ingestion/DetailPagesAggregator';
 import type {
   IngestionResult,
@@ -16,9 +17,6 @@ import type {
   BillingPagesArtifacts,
 } from '@/utils/ingestion';
 import { requireReportOutputs } from '@/utils/ingestion/reportOutputs';
-
-// Types
-type ViewType = 'overview' | 'users' | 'costCenters' | 'organizations' | 'codingAgent' | 'insights' | 'modelTrends' | 'aiUsage';
 
 interface AnalysisProviderProps {
   ingestionResult: IngestionResult;
@@ -50,10 +48,6 @@ interface AnalysisContextValue {
 
   reportMonth?: string;
 
-  // UI state
-  view: ViewType;
-  setView: (v: ViewType) => void;
-
   // Misc
   filename: string;
   onReset: () => void;
@@ -64,8 +58,7 @@ interface AnalysisContextValue {
 export const AnalysisContext = createContext<AnalysisContextValue | null>(null);
 
 export function AnalysisProvider({ ingestionResult, filename, onReset, children }: AnalysisProviderProps) {
-  // Local UI state that was previously in DataAnalysis
-  const [view, setView] = useState<ViewType>('overview');
+  const history = useReportHistory();
 
   // Extract aggregator outputs
   const artifacts = useMemo(() => {
@@ -109,16 +102,16 @@ export function AnalysisProvider({ ingestionResult, filename, onReset, children 
     codingAgentAnalysis,
     codeReviewAnalysis,
     reportMonth,
-    view,
-    setView,
     filename,
     onReset
   };
 
   return (
-    <AnalysisContext.Provider value={value}>
-      {children}
-    </AnalysisContext.Provider>
+    <ReportHistoryProvider value={history}>
+      <AnalysisContext.Provider value={value}>
+        {children}
+      </AnalysisContext.Provider>
+    </ReportHistoryProvider>
   );
 }
 

@@ -1,16 +1,17 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 
 import { BillingGroupDetailsView } from '@/components/BillingGroupDetailsView';
 import { BillingGroupTable, createDetailsColumn, useBillingGroupRows } from '@/components/BillingGroupTable';
 import { useAnalysisContext } from '@/context/AnalysisContext';
+import { useDetailSelection } from '@/navigation/ReportNavigation';
 import { getBillingCostLabels } from '@/utils/billingLabels';
 
 export function CostCentersOverview() {
   const { billingPagesArtifacts, billingArtifacts } = useAnalysisContext();
   const costLabels = useMemo(() => getBillingCostLabels(), []);
-  const [selectedCostCenter, setSelectedCostCenter] = useState<string | null>(null);
+  const { selected: selectedCostCenter, open: openCostCenter, close: closeCostCenter } = useDetailSelection('costCenters', 'costCenter');
 
   const costCenterRows = useBillingGroupRows(billingPagesArtifacts.costCenters, billingArtifacts?.costCenterTotals);
 
@@ -25,7 +26,7 @@ export function CostCentersOverview() {
         detailIdPrefix="cost-center-daily-details"
         groupKind="costCenter"
         costLabels={costLabels}
-        onBack={() => setSelectedCostCenter(null)}
+        onBack={closeCostCenter}
       />
     );
   }
@@ -41,7 +42,7 @@ export function CostCentersOverview() {
       grossColumnLabel={costLabels.gross}
       discountColumnLabel={costLabels.discount}
       netColumnLabel={costLabels.net}
-      endColumns={[createDetailsColumn(setSelectedCostCenter)]}
+      endColumns={[createDetailsColumn(openCostCenter)]}
     />
   );
 }
