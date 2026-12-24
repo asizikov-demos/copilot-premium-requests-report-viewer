@@ -1,5 +1,7 @@
 # Development and testing
 
+See [Application architecture](architecture.md) for CSV ingestion, report navigation, and on-demand loading.
+
 ## Setup
 
 Use a Node version allowed by `engines` in [`package.json`](../package.json).
@@ -12,7 +14,7 @@ npm run dev    # http://localhost:3000
 | Command | Purpose |
 |---|---|
 | `npm test` | Jest unit and component tests (`test:watch`, `test:coverage` also available) |
-| `npm run lint` | ESLint |
+| `npm run lint` | ESLint with Next.js Core Web Vitals and TypeScript rules; warnings fail the check |
 | `npm run build` | Static export to `out/` |
 | `npm run build:e2e` | Static export at the root path, for browser tests |
 | `npm run test:e2e` | Playwright browser tests |
