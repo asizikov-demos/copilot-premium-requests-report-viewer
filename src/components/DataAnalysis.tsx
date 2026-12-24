@@ -18,17 +18,13 @@ import { ActionList, ActionMenu, Button, NavList, Tooltip } from '@primer/react'
 
 import { AnalysisProvider, useAnalysisContext } from '@/context/AnalysisContext';
 import { useNavigationSnapshot, useReportHistory } from '@/navigation/ReportNavigation';
+import { whenIdle } from '@/navigation/lazyComponent';
 import { RouteFocus } from '@/navigation/RouteFocus';
 import { VIEW_LABELS, type ViewKey } from '@/navigation/routes';
 
-import { AiUsageOverview } from './AiUsageOverview';
-import { CodingAgentOverview } from './CodingAgentOverview';
-import { CostCentersOverview } from './CostCentersOverview';
-import { InsightsOverview } from './InsightsOverview';
-import { ModelUsageTrendsOverview } from './ModelUsageTrendsOverview';
-import { OrganizationsOverview } from './OrganizationsOverview';
-import { UsersOverview } from './UsersOverview';
-import { ReportOverview, type OverviewModelPageState } from './overview/ReportOverview';
+import { ViewBoundary } from './analysis/ViewBoundary';
+import { ReportViews } from './analysis/reportViews';
+import type { OverviewModelPageState } from './overview/ReportOverview';
 import styles from './DataAnalysis.module.css';
 
 interface DataAnalysisProps {
@@ -120,6 +116,24 @@ function DataAnalysisInner() {
     return () => { document.title = APP_TITLE; };
   }, [pageLabel]);
 
+  // Download the other sections in the background so switching feels instant.
+  useEffect(() => {
+    let cancelIdle = () => {};
+    let cancelled = false;
+    const remaining = navItems.map(item => item.key);
+    const next = () => {
+      cancelIdle = whenIdle(() => {
+        const key = remaining.shift();
+        if (key && !cancelled) void ReportViews[key].preload().then(next);
+      });
+    };
+    next();
+    return () => {
+      cancelled = true;
+      cancelIdle();
+    };
+  }, [navItems]);
+
   const showView = (key: ViewKey) => history.navigate({ view: key, detail: null });
   // Focus stays on the navigation after choosing a section, so page changes are announced.
   const announcement = snapshot.cause === 'start' ? '' : pageLabel;
@@ -147,6 +161,8 @@ function DataAnalysisInner() {
               aria-current={view === item.key ? 'page' : undefined}
               tooltipText={sidebarCollapsed ? item.label : undefined}
               onClick={() => showView(item.key)}
+              onMouseEnter={() => void ReportViews[item.key].preload()}
+              onFocus={() => void ReportViews[item.key].preload()}
             >
               <NavList.LeadingVisual>
                 <item.icon size={16} />
@@ -197,10 +213,11 @@ function DataAnalysisInner() {
         data-report-content
         tabIndex={-1}
         aria-label={pageLabel}
-        className="w-full min-w-0 outline-none"
+        className="w-full min-w-0"
       >
+        <ViewBoundary key={view} label={VIEW_LABELS[view]}>
           {view === 'users' ? (
-            <UsersOverview
+            <ReportViews.users
               userData={userData}
               dailyCumulativeData={dailyCumulativeData}
               quotaArtifacts={quotaArtifacts}
@@ -208,31 +225,32 @@ function DataAnalysisInner() {
               billingArtifacts={billingArtifacts}
             />
           ) : view === 'costCenters' ? (
-            <CostCentersOverview />
+            <ReportViews.costCenters />
           ) : view === 'organizations' ? (
-            <OrganizationsOverview />
+            <ReportViews.organizations />
           ) : view === 'codingAgent' ? (
-            <CodingAgentOverview
+            <ReportViews.codingAgent
               codingAgentUsers={codingAgentAnalysis.users}
               totalUniqueUsers={codingAgentAnalysis.totalUniqueUsers}
               adoptionRate={codingAgentAnalysis.adoptionRate}
               codeReviewAnalysis={codeReviewAnalysis}
             />
           ) : view === 'insights' ? (
-            <InsightsOverview
+            <ReportViews.insights
               quotaArtifacts={quotaArtifacts}
               usageArtifacts={usageArtifacts}
               featureUsageArtifacts={featureUsageArtifacts}
             />
           ) : view === 'modelTrends' ? (
-            <ModelUsageTrendsOverview />
+            <ReportViews.modelTrends />
           ) : view === 'aiUsage' ? (
-            <AiUsageOverview />
+            <ReportViews.aiUsage />
           ) : (
-            <ReportOverview modelPageState={modelPageState} onModelPageChange={setModelPageState} />
+            <ReportViews.overview modelPageState={modelPageState} onModelPageChange={setModelPageState} />
           )}
+          <RouteFocus contentRef={contentRef} snapshot={snapshot} history={history} />
+        </ViewBoundary>
       </section>
-      <RouteFocus contentRef={contentRef} snapshot={snapshot} history={history} />
       <p className="sr-only" role="status" data-route-announcer>{announcement}</p>
       </div>
     </div>

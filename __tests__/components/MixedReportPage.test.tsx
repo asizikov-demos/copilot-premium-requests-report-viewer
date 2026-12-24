@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 
 import Home from '@/app/page';
 import { PrimerProviders } from '@/app/providers';
+import { preloadReportCode } from '@/components/analysis/reportViews';
 import type { IngestionResult } from '@/utils/ingestion';
 
 import { ingestRows } from '../helpers/aggregateRows';
@@ -47,6 +48,9 @@ jest.mock('@/components/DataAnalysis', () => ({
     return <div>AI-credit analysis</div>;
   },
 }));
+
+// The dashboard and its sections are downloaded on demand; load them up front so they render synchronously.
+beforeAll(() => preloadReportCode());
 
 describe('mixed billing export', () => {
   it('passes processing errors into the upload screen', () => {

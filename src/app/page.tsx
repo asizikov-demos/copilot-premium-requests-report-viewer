@@ -1,11 +1,12 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { MarkGithubIcon, MoonIcon, SunIcon } from '@primer/octicons-react';
 import { Button, Link } from '@primer/react';
 
 import { CSVUploader } from '@/components/CSVUploader';
-import { DataAnalysis } from '@/components/DataAnalysis';
+import { ReportDashboard, ReportViews } from '@/components/analysis/reportViews';
+import { DelayedLoading } from '@/components/primitives/DelayedLoading';
 import { ReportWarningsBanner } from '@/components/ReportWarningsBanner';
 import { createReportId } from '@/navigation/reportHistory';
 import { ReportHistoryProvider, useBrowserReportHistory, useNavigationSnapshot } from '@/navigation/ReportNavigation';
@@ -34,6 +35,12 @@ export default function Home() {
   useEffect(() => {
     if (snapshot.report === null && snapshot.cause !== 'start') window.scrollTo(0, 0);
   }, [snapshot]);
+
+  // Download the dashboard while the file is being processed.
+  const handleProcessingStart = () => {
+    void ReportDashboard.preload();
+    void ReportViews.overview.preload();
+  };
 
   const handleDataLoad = (ingestionResult: IngestionResult, filename: string) => {
     const id = createReportId();
@@ -93,11 +100,13 @@ export default function Home() {
       {/* Content */}
       <div className={isDataLoaded ? 'flex-1 px-6 py-8 pb-12' : 'flex-1 px-4 sm:px-6'}>
         {!isDataLoaded ? (
-          <CSVUploader onDataLoad={handleDataLoad} onError={handleError} error={error} />
+          <CSVUploader onProcessingStart={handleProcessingStart} onDataLoad={handleDataLoad} onError={handleError} error={error} />
         ) : (
           <ReportHistoryProvider value={history}>
             <ReportErrorBoundary key={report.id} onReset={handleReset}>
-              <DataAnalysis ingestionResult={report.ingestionResult} filename={report.filename} onReset={handleReset} />
+              <Suspense fallback={<DelayedLoading label="report" />}>
+                <ReportDashboard ingestionResult={report.ingestionResult} filename={report.filename} onReset={handleReset} />
+              </Suspense>
             </ReportErrorBoundary>
           </ReportHistoryProvider>
         )}
