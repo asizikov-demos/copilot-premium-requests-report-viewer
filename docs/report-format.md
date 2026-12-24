@@ -76,7 +76,7 @@ The whole upload fails, with an error, when the file:
 
 **Groups.** Rows without an organization or cost center, including unattributed usage, are grouped as `Unassigned`.
 
-**Tokens.** Token counts never affect AI Credits, quotas or costs. Missing counts display as `—`, distinct from reported zeros, and leave gaps in token charts rather than false zeros. Image tokens are shown separately because their overlap with the other token types is not specified.
+**Tokens.** The viewer never derives AI Credits, quotas or costs from token counts. Missing counts display as `—`, distinct from reported zeros, and leave gaps in token charts rather than false zeros. Image tokens are separate token types: text sent to an image generation model counts as input, images sent to it count as image input, and the generated image counts as image output ([models and pricing](https://docs.github.com/copilot/reference/copilot-billing/models-and-pricing#image-generation-models)). [Image generation](https://docs.github.com/copilot/concepts/agent-capabilities/agent-powered-workflows-and-operations/image-generation) is billed separately from the session's model, and its text and image tokens count toward AI Credits.
 
 ## Report views
 
