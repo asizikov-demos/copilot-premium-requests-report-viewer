@@ -32,7 +32,7 @@ export function ModelDailyStackedChart({
 }: ModelDailyStackedChartProps) {
   return (
     <ResponsiveContainer width="100%" height={height}>
-      <BarChart data={data} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
+      <BarChart data={data} stackOffset="sign" margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
         <CartesianGrid strokeDasharray="3 3" stroke={borderColor.muted} />
         <XAxis
           dataKey="date"
