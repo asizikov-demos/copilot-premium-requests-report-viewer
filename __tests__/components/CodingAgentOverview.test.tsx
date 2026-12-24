@@ -1,23 +1,17 @@
 import { render, screen, within } from '@testing-library/react';
+import type { ContextType } from 'react';
 
 import { AnalysisContext } from '@/context/AnalysisContext';
 import { CodingAgentOverview } from '@/components/CodingAgentOverview';
 import { PRICING } from '@/constants/pricing';
 import type { CodeReviewAnalysis, CodingAgentUser } from '@/types/csv';
-import type {
-  BillingArtifacts,
-  NormalizedRow,
-  FeatureUsageArtifacts,
-  QuotaArtifacts,
-  UsageArtifacts,
-} from '@/utils/ingestion';
+import { BillingAggregator, BillingPagesAggregator, type NormalizedRow } from '@/utils/ingestion';
+import { DetailPagesAggregator } from '@/utils/ingestion/DetailPagesAggregator';
 
 import { makeDailyBucketsArtifacts } from '../helpers/makeArtifacts';
 import { makeNormalizedRow } from '../helpers/makeNormalizedRow';
 import { aggregateRows } from '../helpers/aggregateRows';
-import { BillingAggregator, BillingPagesAggregator } from '@/utils/ingestion';
 import { makeModelDailyArtifacts } from '../helpers/modelDailyArtifacts';
-import { DetailPagesAggregator } from '@/utils/ingestion/DetailPagesAggregator';
 
 jest.mock('recharts', () => ({
   ResponsiveContainer: ({ children }: { children: React.ReactNode }) => <div data-testid="chart-container">{children}</div>,
@@ -32,7 +26,7 @@ jest.mock('recharts', () => ({
   Legend: () => <div data-testid="legend" />,
 }));
 
-function createContextValue(rows: NormalizedRow[] = []) {
+function createContextValue(rows: NormalizedRow[] = []): NonNullable<ContextType<typeof AnalysisContext>> {
   return {
     detailPagesArtifacts: aggregateRows(new DetailPagesAggregator(), rows),
     modelDailyArtifacts: makeModelDailyArtifacts(),
@@ -44,13 +38,13 @@ function createContextValue(rows: NormalizedRow[] = []) {
       distinctQuotas: new Set(),
       hasMixedQuotas: false,
       hasMixedLicenses: false,
-    } as QuotaArtifacts,
+    },
     usageArtifacts: {
       users: [],
       modelTotals: {},
       userCount: 0,
       modelCount: 0,
-    } as UsageArtifacts,
+    },
     dailyBucketsArtifacts: makeDailyBucketsArtifacts([], {
       dateRange: { min: '2025-06-01', max: '2025-06-02' },
     }),
@@ -58,8 +52,8 @@ function createContextValue(rows: NormalizedRow[] = []) {
       featureTotals: { codeReview: 0, codingAgent: 0, spark: 0, codeQuality: 0 },
       featureUsers: { codeReview: new Set(), codingAgent: new Set(), spark: new Set(), codeQuality: new Set() },
       specialTotals: { unattributedCodeReview: 0, unattributedCodeQuality: 0 },
-    } as FeatureUsageArtifacts,
-    billingArtifacts: aggregateRows(new BillingAggregator(), rows) as BillingArtifacts | undefined,
+    },
+    billingArtifacts: aggregateRows(new BillingAggregator(), rows),
     billingPagesArtifacts: aggregateRows(new BillingPagesAggregator(), rows),
     analysis: {
       timeFrame: { start: '', end: '' },
@@ -71,13 +65,8 @@ function createContextValue(rows: NormalizedRow[] = []) {
     userData: [],
     allModels: [],
     dailyCumulativeData: [],
-    dailyAicCumulativeData: [],
     codingAgentAnalysis: { totalUsers: 0, totalUniqueUsers: 0, totalCodingAgentCredits: 0, adoptionRate: 0, users: [] },
     codeReviewAnalysis: { totalUsers: 0, totalUniqueUsers: 0, totalCodeReviewCredits: 0, adoptionRate: 0, users: [] },
-    view: 'codingAgent' as const,
-    setView: jest.fn(),
-    isDetailViewActive: true,
-    chartData: [],
     filename: 'report.csv',
     onReset: jest.fn(),
   };
