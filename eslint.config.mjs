@@ -1,4 +1,5 @@
-import nextConfig from "eslint-config-next";
+import nextVitals from "eslint-config-next/core-web-vitals";
+import nextTypeScript from "eslint-config-next/typescript";
 
 const eslintConfig = [
   {
@@ -14,7 +15,15 @@ const eslintConfig = [
       "next-env.d.ts",
     ],
   },
-  ...nextConfig,
+  ...nextVitals,
+  ...nextTypeScript,
+  {
+    // Jest loads these files as CommonJS.
+    files: ["jest.config.js", "jest.environment.js"],
+    rules: {
+      "@typescript-eslint/no-require-imports": "off",
+    },
+  },
 ];
 
 export default eslintConfig;

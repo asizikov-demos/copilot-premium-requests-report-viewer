@@ -8,7 +8,7 @@ import {
   getSpecialUsageBucketLabel, UNASSIGNED_BILLING_GROUP,
   getUserIdentityKey, hasUserAttribution,
   resolveDisplayUser,
-  type Aggregator, type AggregatorContext, type NormalizedRow,
+  type Aggregator, type NormalizedRow,
 } from './types';
 
 export interface BillingPageGroup {
@@ -47,7 +47,7 @@ export class BillingPagesAggregator implements Aggregator<BillingPagesArtifacts>
     this.artifacts = emptyArtifacts();
   }
 
-  onRow(row: NormalizedRow, _ctx: AggregatorContext): void {
+  onRow(row: NormalizedRow): void {
     for (const [groups, name] of [
       [this.artifacts.organizations, row.organization || UNASSIGNED_BILLING_GROUP],
       [this.artifacts.costCenters, row.costCenter || UNASSIGNED_BILLING_GROUP],

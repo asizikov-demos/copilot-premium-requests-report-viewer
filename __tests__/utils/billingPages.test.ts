@@ -1,5 +1,4 @@
 /** @jest-environment node */
-import { PRICING } from '@/constants/pricing';
 import {
   BillingPagesAggregator, buildAgentBillingRows, buildBillingGroupRows,
   getSpecialUsageBucketLabel, UNASSIGNED_BILLING_GROUP,
@@ -81,9 +80,8 @@ describe('single-month billing page view models', () => {
 
   it('keeps state bounded by group/user/product keys, not input row count', () => {
     const aggregator = new BillingPagesAggregator();
-    const context = { pricing: PRICING };
     const row = rows[0];
-    for (let index = 0; index < 10000; index++) aggregator.onRow(row, context);
+    for (let index = 0; index < 10000; index++) aggregator.onRow(row);
     const result = aggregator.finalize();
     expect(result.organizations.size).toBe(1);
     expect(result.organizations.get('test-org-one')?.users.size).toBe(1);
