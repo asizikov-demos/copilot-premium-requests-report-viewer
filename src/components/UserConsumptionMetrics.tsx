@@ -60,7 +60,7 @@ export function UserConsumptionMetrics({ metrics, reportMonth }: {
             <div>
               <h3 className="text-sm font-medium text-(--fgColor-default)">Token Usage Over Time</h3>
               <p className="text-xs text-(--fgColor-muted) mt-1">
-                Daily UTC counts by token type. {hasImageTokens && 'Image counts are shown separately and may overlap other types. '}
+                Daily UTC counts by token type.
                 Missing or partial counts are omitted.
               </p>
             </div>
