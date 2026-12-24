@@ -45,8 +45,8 @@ describe('ModelBucketDistributionCharts', () => {
 
   it('shows model, gross USD cost, and credit share above the ring in its tooltip', async () => {
     const { container } = render(<ModelBucketDistributionCharts rows={[
-      { user: 'test-user-one', model: 'Auto: test-model-one', quantity: 300, aicGrossAmount: 2 },
-      { user: 'test-user-one', model: 'Auto: test-model-two', quantity: 100, aicGrossAmount: 1 },
+      { user: 'test-user-one', model: 'Auto: test-model-one', quantity: 300, grossAmount: 2 },
+      { user: 'test-user-one', model: 'Auto: test-model-two', quantity: 100, grossAmount: 1 },
     ]} />);
     fireEvent.mouseEnter(container.querySelector('.recharts-pie-sector')!);
     await waitFor(() => {
@@ -167,9 +167,9 @@ describe('ModelBucketDistributionCharts', () => {
 
   it('uses reported gross USD amounts, preserves explicit zero, and leaves rings in credits', () => {
     render(<ModelBucketDistributionCharts rows={[
-      { user: 'test-user-one', model: 'Auto: test-model-one', quantity: 300, aicGrossAmount: 2 },
-      { user: 'test-user-one', model: 'Auto: test-model-one', quantity: 100, aicGrossAmount: 0.5 },
-      { user: 'test-user-one', model: 'Auto: test-model-two', quantity: 100, aicGrossAmount: 0 },
+      { user: 'test-user-one', model: 'Auto: test-model-one', quantity: 300, grossAmount: 2 },
+      { user: 'test-user-one', model: 'Auto: test-model-one', quantity: 100, grossAmount: 0.5 },
+      { user: 'test-user-one', model: 'Auto: test-model-two', quantity: 100, grossAmount: 0 },
     ]} />);
     const auto = within(screen.getByRole('region', { name: 'Auto model distribution' }));
     expect(auto.getByText('500.00')).toBeInTheDocument();

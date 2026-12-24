@@ -35,7 +35,6 @@ export interface SpecialBillingBucketTotals {
   discount?: number;
   net?: number;
   aicQuantity?: number;
-  aicGrossAmount?: number;
   quotaValue: 0;
 }
 
@@ -67,7 +66,6 @@ export interface NormalizedRow extends TokenCounts {
   discountAmount?: number;
   netAmount?: number;
   aicQuantity?: number;
-  aicGrossAmount?: number;
   app_client_id?: string;
   reportedUsername?: string;
   reportedUserId?: string;
@@ -305,7 +303,6 @@ export interface BillingUserTotals {
   discount?: number;
   net?: number;
   aicQuantity?: number;
-  aicGrossAmount?: number;
 }
 
 export interface BillingFieldTotals {
@@ -313,7 +310,6 @@ export interface BillingFieldTotals {
   discount: number;
   net: number;
   aicQuantity: number;
-  aicGrossAmount: number;
 }
 
 export interface BillingGroupTotals extends BillingFieldTotals {
@@ -328,6 +324,6 @@ export interface BillingArtifacts {
   costCenterTotals: Map<string, BillingGroupTotals>;
   billingByModel: Map<string, BillingGroupTotals>;
   hasAnyBillingData: boolean; // true if at least one billing numeric column encountered
-  hasAnyAicData: boolean; // true if at least one AI Credits numeric column encountered
+  hasAnyAicData: boolean; // true if at least one gross amount encountered
   specialBuckets?: SpecialBillingBucketTotals[];
 }

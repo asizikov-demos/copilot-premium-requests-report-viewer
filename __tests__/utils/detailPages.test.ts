@@ -41,12 +41,12 @@ describe('precomputed detail views', () => {
       makeNormalizedRow({
         date: '2026-07-12', day: '2026-07-12', model: 'test-model-one', quantity: 2,
         user: 'test-user-one', organization: 'test-org-one', costCenter: 'test-cost-center-one',
-        grossAmount: 10, discountAmount: 2, netAmount: 8, aicQuantity: 5, aicGrossAmount: 10,
+        grossAmount: 10, discountAmount: 2, netAmount: 8, aicQuantity: 5,
       }),
       makeNormalizedRow({
         date: '2026-07-12', day: '2026-07-12', model: 'test-model-one', quantity: 3,
         user: 'test-user-one', organization: 'test-org-one', costCenter: 'test-cost-center-one',
-        grossAmount: 20, discountAmount: 3, netAmount: 17, aicGrossAmount: 20,
+        grossAmount: 20, discountAmount: 3, netAmount: 17,
       }),
     ];
     const billing = buildBillingArtifactsFromRows(billingRows);
@@ -60,34 +60,31 @@ describe('precomputed detail views', () => {
       discount: total.discount + product.discount,
       net: total.net + product.net,
       aicQuantity: total.aicQuantity + product.aicQuantity,
-      aicGrossAmount: total.aicGrossAmount + product.aicGrossAmount,
-    }), { gross: 0, discount: 0, net: 0, aicQuantity: 0, aicGrossAmount: 0 });
+    }), { gross: 0, discount: 0, net: 0, aicQuantity: 0 });
 
     expect(productTotals).toEqual({
       gross: billing.totals.gross,
       discount: billing.totals.discount,
       net: billing.totals.net,
       aicQuantity: billing.totals.aicQuantity,
-      aicGrossAmount: billing.totals.aicGrossAmount,
     });
     expect(orgDetails.userRows).toEqual([
       expect.objectContaining({
         user: 'test-user-one', quantity: expectedUser.quantity, gross: expectedUser.gross,
-        discount: expectedUser.discount, net: expectedUser.net, aicGrossAmount: expectedUser.aicGrossAmount,
+        discount: expectedUser.discount, net: expectedUser.net,
       }),
     ]);
     expect(userDetails.costCenterCosts).toEqual([
       expect.objectContaining({
         name: 'test-cost-center-one', quantity: expectedCostCenter.quantity, gross: expectedCostCenter.gross,
         discount: expectedCostCenter.discount, net: expectedCostCenter.net,
-        aicGrossAmount: expectedCostCenter.aicGrossAmount,
       }),
     ]);
     expect(userDetails.dailyModels).toEqual([
       expect.objectContaining({
         date: '2026-07-12', model: 'test-model-one', costCenter: 'test-cost-center-one',
         credits: 5, gross: billing.totals.gross, discount: billing.totals.discount,
-        net: billing.totals.net, aicGrossAmount: billing.totals.aicGrossAmount,
+        net: billing.totals.net,
       }),
     ]);
   });
@@ -114,8 +111,7 @@ describe('precomputed detail views', () => {
       expect(details.totals).toEqual(selected.reduce((total, row) => ({
         quantity: total.quantity + row.quantity, gross: total.gross + (row.grossAmount ?? 0),
         discount: total.discount + (row.discountAmount ?? 0), net: total.net + (row.netAmount ?? 0),
-        aicGrossAmount: total.aicGrossAmount + (row.aicGrossAmount ?? 0),
-      }), { quantity: 0, gross: 0, discount: 0, net: 0, aicGrossAmount: 0 }));
+      }), { quantity: 0, gross: 0, discount: 0, net: 0 }));
       const activeDates = selected.map(row => row.day).sort();
       const dates = activeDates.length ? enumerateDatesInclusive(activeDates[0], activeDates.at(-1)!) : [];
       expect(details.dailyRows).toEqual(dates.map(date => {
@@ -126,7 +122,6 @@ describe('precomputed detail views', () => {
           gross: products.reduce((sum, product) => sum + product.gross, 0),
           discount: products.reduce((sum, product) => sum + product.discount, 0),
           net: products.reduce((sum, product) => sum + product.net, 0),
-          aicGrossAmount: products.reduce((sum, product) => sum + product.aicGrossAmount, 0),
         };
       }));
       expect(details.userRows.map(row => row.user).sort())

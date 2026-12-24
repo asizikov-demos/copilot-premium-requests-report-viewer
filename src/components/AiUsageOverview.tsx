@@ -28,7 +28,7 @@ interface AicConcentrationRow {
 
 function buildRankedAicUsers(users: BillingUserTotals[]): RankedAicUser[] {
   const getQuantity = (user: BillingUserTotals) =>
-    user.appClientId === undefined ? getEffectiveAicQuantity(user) : user.quantity;
+    user.appClientId === undefined ? getEffectiveAicQuantity(user.aicQuantity, user.gross) : user.quantity;
   const totalAiCredits = users.reduce((sum, user) => sum + getQuantity(user), 0);
 
   return users

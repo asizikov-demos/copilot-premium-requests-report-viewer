@@ -14,9 +14,9 @@ const rows = [
   makeNormalizedRow({ day: '2026-06-30', user: 'test-user-one', model: 'test-model-one',
     quantity: 2, organization: 'test-org-one', costCenter: 'test-cost-center-one', grossAmount: 1 }),
   makeNormalizedRow({ day: '2026-06-03', user: 'test-user-two', model: 'test-model-two',
-    quantity: 3, sku: 'coding_agent_ai_credit', organization: 'test-org-two', grossAmount: 0, aicGrossAmount: 10 }),
+    quantity: 3, sku: 'coding_agent_ai_credit', organization: 'test-org-two', grossAmount: 0 }),
   makeNormalizedRow({ day: '2026-06-01', user: 'test-user-one', model: 'Coding Agent model',
-    quantity: 3, organization: 'test-org-one', costCenter: 'test-cost-center-two', aicGrossAmount: 2 }),
+    quantity: 3, organization: 'test-org-one', costCenter: 'test-cost-center-two', grossAmount: 2 }),
   makeNormalizedRow({ day: '2026-06-04', user: 'test-user-three', model: 'Code Review model',
     quantity: 5, discountAmount: 1, netAmount: 2, organization: 'test-org-three' }),
   makeNormalizedRow({ day: '2026-06-02', user: '', model: 'Code Review model',
@@ -53,7 +53,7 @@ function referenceAgents(source: NormalizedRow[], category: string) {
     const user = row.usageBucket ? getSpecialUsageBucketLabel(row.usageBucket) : row.user;
     const current = users.get(user) ?? { user, quantity: 0, gross: 0, included: 0, additional: 0 };
     current.quantity += row.quantity;
-    current.gross += row.grossAmount ?? row.aicGrossAmount ?? 0;
+    current.gross += row.grossAmount ?? 0;
     current.included += row.discountAmount ?? 0;
     current.additional += row.netAmount ?? 0;
     users.set(user, current);

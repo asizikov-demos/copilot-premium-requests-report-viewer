@@ -19,16 +19,16 @@ import { makeModelDailyArtifacts } from '../helpers/modelDailyArtifacts';
 
 const rows = [
   makeNormalizedRow({ day: '2026-07-14', model: 'Auto: test-model-one', quantity: 30, billingQuantity: 15,
-    grossAmount: 0.5, discountAmount: 0.25, aicGrossAmount: 0 }),
+    grossAmount: 0.5, discountAmount: 0.25 }),
   makeNormalizedRow({ day: '2026-07-30', model: 'Auto: test-model-two', quantity: 20,
     grossAmount: 1, discountAmount: 2, organization: 'test-org-one', costCenter: 'test-cost-center-one' }),
   makeNormalizedRow({ day: '2026-07-03', model: 'Auto: test-model-one', quantity: 10, grossAmount: 0.5, netAmount: 0.125 }),
   makeNormalizedRow({ day: '2026-07-30', model: 'Auto: test-model-one', quantity: 15,
-    grossAmount: 0.5, netAmount: 0, aicGrossAmount: 0.25 }),
+    grossAmount: 0.5, netAmount: 0 }),
   makeNormalizedRow({ day: '2026-07-14', user: 'test-user-two', model: 'auto: test-model-one', quantity: 5,
-    grossAmount: 0, netAmount: -0.125, aicGrossAmount: 0 }),
+    grossAmount: 0, netAmount: -0.125 }),
   makeNormalizedRow({ day: '2026-07-03', user: 'test-user-two', model: 'Fusion (High): test-model-one',
-    quantity: 40, netAmount: 0.25, aicGrossAmount: 0.5 }),
+    quantity: 40, grossAmount: 0.5, netAmount: 0.25 }),
   makeNormalizedRow({ day: '2026-07-14', user: '', isUnattributedUsage: true, usageBucket: 'unattributed_ai_credit',
     model: 'Fusion (High): test-model-one', quantity: 5, inputTokens: 10 }),
   makeNormalizedRow({ day: '2026-07-14', model: 'Fusion (Max): test-model-three', quantity: 0, inputTokens: 0 }),
@@ -62,7 +62,6 @@ function legacyView(input: NormalizedRow[]) {
       discount: selected.reduce((sum, row) => sum + (row.discountAmount ?? 0), 0),
       net: selected.reduce((sum, row) => sum + (row.netAmount ?? 0), 0),
       aicQuantity: selected.reduce((sum, row) => sum + (row.aicQuantity ?? 0), 0),
-      aicGrossAmount: selected.reduce((sum, row) => sum + (row.aicGrossAmount ?? 0), 0),
     };
   }).filter(product => product.credits > 0 || product.gross !== 0 || product.discount !== 0 || product.net !== 0);
   const auto = new Map<string, { model: string; quantity: number; costBeforeAuto: number; savings: number }>();
@@ -84,7 +83,7 @@ function legacyView(input: NormalizedRow[]) {
       models: names.map(model => {
         const matching = selected.filter(row => row.model.slice(prefix.length).trim() === model);
         return { model, credits: matching.reduce((sum, row) => sum + row.quantity, 0),
-          grossAmount: matching.reduce((sum, row) => sum + (row.aicGrossAmount ?? row.quantity * PRICING.AI_CREDIT_USD_VALUE), 0) };
+          grossAmount: matching.reduce((sum, row) => sum + (row.grossAmount ?? row.quantity * PRICING.AI_CREDIT_USD_VALUE), 0) };
       }).sort((a, b) => a.model.localeCompare(b.model)),
     };
   });
@@ -94,7 +93,7 @@ function legacyView(input: NormalizedRow[]) {
       const matching = selected.filter(row => row.model === model);
       return { model, ...metrics(
         matching.reduce((sum, row) => sum + row.quantity, 0),
-        matching.reduce((sum, row) => sum + (row.aicGrossAmount ?? row.quantity * PRICING.AI_CREDIT_USD_VALUE), 0),
+        matching.reduce((sum, row) => sum + (row.grossAmount ?? row.quantity * PRICING.AI_CREDIT_USD_VALUE), 0),
         matching.reduce((sum, row) => sum + (row.netAmount ?? (
           row.grossAmount === undefined ? 0 : Math.max(row.grossAmount - (row.discountAmount ?? 0), 0)
         )), 0)

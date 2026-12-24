@@ -7,7 +7,7 @@ function makeBillingUser(user: string, aiCredits: number): BillingUserTotals {
     user,
     quantity: aiCredits,
     aicQuantity: aiCredits,
-    aicGrossAmount: aiCredits * PRICING.AI_CREDIT_USD_VALUE,
+    gross: aiCredits * PRICING.AI_CREDIT_USD_VALUE,
   };
 }
 
@@ -57,12 +57,22 @@ describe('user AI Credits distribution', () => {
       {
         user: 'test-user-derived',
         quantity: 0,
-        aicGrossAmount: 2,
+        gross: 2,
       },
     ]);
 
     expect(distribution.totalAiCredits).toBe(200);
     expect(distribution.totalGrossCost).toBe(2);
     expect(distribution.groups.find((group) => group.label === 'Power')?.users).toBe(1);
+  });
+
+  test('prices credits only when the gross amount is missing, not when it is zero', () => {
+    const distribution = buildUserAicDistribution([
+      { user: 'test-user-no-gross', quantity: 10, aicQuantity: 10 },
+      { user: 'test-user-zero-gross', quantity: 10, aicQuantity: 10, gross: 0 },
+    ]);
+
+    expect(distribution.totalAiCredits).toBe(20);
+    expect(distribution.totalGrossCost).toBe(10 * PRICING.AI_CREDIT_USD_VALUE);
   });
 });

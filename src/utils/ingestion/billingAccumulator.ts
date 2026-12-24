@@ -34,14 +34,13 @@ type BillingAccumulatorRow = Pick<
   | 'discountAmount'
   | 'netAmount'
   | 'aicQuantity'
-  | 'aicGrossAmount'
   | 'isUnattributedUsage'
   | 'usageBucket'
 >;
 
 interface AccumulationSignals {
   sawBilling: boolean;
-  sawAicGross: boolean;
+  sawGross: boolean;
 }
 
 export interface BillingFieldTarget {
@@ -49,12 +48,11 @@ export interface BillingFieldTarget {
   discount?: number;
   net?: number;
   aicQuantity?: number;
-  aicGrossAmount?: number;
 }
 
 type BillingFieldSource = Pick<
   NormalizedRow,
-  'grossAmount' | 'discountAmount' | 'netAmount' | 'aicQuantity' | 'aicGrossAmount'
+  'grossAmount' | 'discountAmount' | 'netAmount' | 'aicQuantity'
 >;
 
 type BillingFieldName = keyof BillingFieldTarget;
@@ -65,11 +63,12 @@ function forEachBillingField(
   add: (field: BillingFieldName, amount: number) => void,
 ): AccumulationSignals {
   let sawBilling = false;
-  let sawAicGross = false;
+  let sawGross = false;
 
   if (typeof row.grossAmount === 'number') {
     add('gross', row.grossAmount);
     sawBilling = true;
+    sawGross = true;
   }
   if (typeof row.discountAmount === 'number') {
     add('discount', row.discountAmount);
@@ -82,12 +81,8 @@ function forEachBillingField(
   if (includeAicQuantity && typeof row.aicQuantity === 'number') {
     add('aicQuantity', row.aicQuantity);
   }
-  if (typeof row.aicGrossAmount === 'number') {
-    add('aicGrossAmount', row.aicGrossAmount);
-    sawAicGross = true;
-  }
 
-  return { sawBilling, sawAicGross };
+  return { sawBilling, sawGross };
 }
 
 function createBillingFieldTotals(): BillingFieldTotals {
@@ -96,7 +91,6 @@ function createBillingFieldTotals(): BillingFieldTotals {
     discount: 0,
     net: 0,
     aicQuantity: 0,
-    aicGrossAmount: 0,
   };
 }
 
@@ -119,10 +113,7 @@ export function addBillingFields(
 
 export function addPackedBillingFields(values: number[], offset: number, row: BillingFieldSource): void {
   forEachBillingField(row, false, (field, amount) => {
-    const slot = field === 'gross' ? 1
-      : field === 'discount' ? 2
-        : field === 'net' ? 3
-          : 4;
+    const slot = field === 'gross' ? 1 : field === 'discount' ? 2 : 3;
     values[offset + slot] += amount;
   });
 }
@@ -194,7 +185,7 @@ export class BillingAccumulator {
 
     const signals = addBillingFields(this.totals, billingRow);
     if (signals.sawBilling) this.hasAnyBillingData = true;
-    if (signals.sawAicGross) this.hasAnyAicData = true;
+    if (signals.sawGross) this.hasAnyAicData = true;
   }
 
   finalize(): BillingArtifacts {

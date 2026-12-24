@@ -24,7 +24,6 @@ export function makeNormalizedRow(partial: Partial<NormalizedRow> = {}): Normali
     discountAmount: partial.discountAmount,
     netAmount: partial.netAmount,
     aicQuantity: partial.aicQuantity,
-    aicGrossAmount: partial.aicGrossAmount,
     inputTokens: partial.inputTokens,
     outputTokens: partial.outputTokens,
     cacheReadTokens: partial.cacheReadTokens,

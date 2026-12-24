@@ -22,7 +22,6 @@ const billingRow: OrganizationBillingGroupRow = {
       discount: 0.2,
       net: 1,
       aicQuantity: 50,
-      aicGrossAmount: 0.5,
     },
   ],
 };

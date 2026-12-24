@@ -80,7 +80,7 @@ describe('AI-credit billing export', () => {
       quantity: 42.726213,
       billingQuantity: 42.726213,
       aicQuantity: 42.726213,
-      aicGrossAmount: 0.42726213,
+      grossAmount: 0.42726213,
       netAmount: 0.1,
     });
   });

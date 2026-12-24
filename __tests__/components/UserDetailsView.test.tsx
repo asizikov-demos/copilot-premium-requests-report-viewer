@@ -647,15 +647,12 @@ describe('UserDetailsView', () => {
     expect(costCenterRow).toHaveTextContent('45.50');
   });
 
-  it.each([
-    { label: 'nonzero auxiliary gross amounts', aicGrossAmounts: [1.23, 4.56] },
-    { label: 'zero auxiliary gross amounts', aicGrossAmounts: [0, 0] },
-  ])('renders billed gross with zero net spend despite $label', async ({ aicGrossAmounts }) => {
+  it('renders billed gross with zero net spend', async () => {
     const models = [
       { day: '2026-03-01T00:00:00Z'.slice(0, 10), model: 'Coding Agent model', quantity: 2 },
       { day: '2026-03-02T00:00:00Z'.slice(0, 10), model: 'Claude Opus 4.6', quantity: 24 },
     ];
-    const rows = models.map((row, index) => makeUsageRow({
+    const rows = models.map(row => makeUsageRow({
       ...row,
       quotaValue: PRICING.ENTERPRISE_AI_CREDIT_QUOTA,
       unitType: undefined,
@@ -665,7 +662,6 @@ describe('UserDetailsView', () => {
       grossAmount: row.quantity * PRICING.AI_CREDIT_USD_VALUE,
       discountAmount: row.quantity * PRICING.AI_CREDIT_USD_VALUE,
       netAmount: 0,
-      aicGrossAmount: aicGrossAmounts[index],
     }));
 
     render(
@@ -681,8 +677,6 @@ describe('UserDetailsView', () => {
       expect(screen.getByText('Cost per Product')).toBeInTheDocument();
       expect(screen.getByText('Daily Model Usage Breakdown')).toBeInTheDocument();
       expect(screen.getAllByRole('columnheader', { name: 'Gross Amount' })).toHaveLength(2);
-      expect(document.body).not.toHaveTextContent('$1.23');
-      expect(document.body).not.toHaveTextContent('$4.56');
     });
 
     const dailyTable = screen.getByRole('table', { name: 'Daily Model Usage Breakdown' });
@@ -710,7 +704,6 @@ describe('UserDetailsView', () => {
       grossAmount: 0.425,
       discountAmount: 0.425,
       netAmount: 0,
-      aicGrossAmount: 0.425,
     })];
     const contextValue = {
       usageArtifacts: makeUsageArtifacts([{
