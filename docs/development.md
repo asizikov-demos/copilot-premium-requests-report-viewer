@@ -29,6 +29,10 @@ npm run test:e2e
 
 The tests run the root static export in Chromium, served by [`e2e/serve.mjs`](../e2e/serve.mjs) on port 4173 (`E2E_PORT` to change). The browser runs in the `America/Los_Angeles` timezone so that converting a billing date to local time would fail the tests.
 
+The tests fail on console errors. Only the failed-download test in [`navigation.spec.ts`](../e2e/navigation.spec.ts) allows the errors it causes on purpose.
+
+Components that load a section on demand render it only after the download. Component tests that render the dashboard call `preloadReportCode()` from [`reportViews.ts`](../src/components/analysis/reportViews.ts) in `beforeAll` so the sections render synchronously.
+
 `e2e/serve.mjs` sends the same content security policy as the live site. The live policy is a Cloudflare rule outside this repo: change both together.
 
 ## Base path and deployment
