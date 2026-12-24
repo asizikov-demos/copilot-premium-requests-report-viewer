@@ -39,20 +39,19 @@ describe('BillingAggregator', () => {
     expect(result.userMap.get('test-user-one')?.quantity).toBe(2);
   });
 
-  it('preserves primary billing quantity and supplemental AI-credit gross', () => {
+  it('preserves primary billing quantity and gross', () => {
     const agg = new BillingAggregator();
     agg.onRow(row({
       quantity: 42.726213,
       billingQuantity: 42.726213,
       aicQuantity: 42.726213,
-      aicGrossAmount: .42726213,
       grossAmount: .42726213,
       discountAmount: .32726213,
       netAmount: .1,
     }), ctx);
     const result = agg.finalize(ctx);
     expect(result.totals.aicQuantity).toBeCloseTo(42.726213);
-    expect(result.totals.aicGrossAmount).toBeCloseTo(.42726213);
+    expect(result.totals.gross).toBeCloseTo(.42726213);
     expect(result.totals.net).toBeCloseTo(.1);
     expect(result.userMap.get('test-user-one')?.quantity).toBeCloseTo(42.726213);
   });

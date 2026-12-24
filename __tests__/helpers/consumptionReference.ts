@@ -15,8 +15,8 @@ function addCredits(target: CreditTotals, value: number | undefined): void {
 }
 
 function creditQuantity(row: NormalizedRow): number | undefined {
-  if (row.aicQuantity !== undefined || row.aicGrossAmount !== undefined) {
-    return getEffectiveAicQuantity(row);
+  if (row.aicQuantity !== undefined || row.grossAmount !== undefined) {
+    return getEffectiveAicQuantity(row.aicQuantity, row.grossAmount);
   }
   if (row.usageUnit === 'ai_credit') return row.billingQuantity;
   return undefined;

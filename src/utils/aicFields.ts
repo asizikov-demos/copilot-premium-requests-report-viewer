@@ -1,15 +1,10 @@
 import { PRICING } from '@/constants/pricing';
 
-interface AicFields {
-  aicQuantity?: number;
-  aicGrossAmount?: number;
-}
-
-export function getEffectiveAicQuantity(row: AicFields): number {
-  const quantity = typeof row.aicQuantity === 'number' ? row.aicQuantity : 0;
-  const quantityDerivedFromGross = typeof row.aicGrossAmount === 'number'
-    ? row.aicGrossAmount / PRICING.AI_CREDIT_USD_VALUE
+/** The larger of the reported AI Credits and the credits implied by the gross amount. */
+export function getEffectiveAicQuantity(quantity: number | undefined, grossAmount: number | undefined): number {
+  const quantityDerivedFromGross = typeof grossAmount === 'number'
+    ? grossAmount / PRICING.AI_CREDIT_USD_VALUE
     : 0;
 
-  return Math.max(quantity, quantityDerivedFromGross);
+  return Math.max(quantity ?? 0, quantityDerivedFromGross);
 }

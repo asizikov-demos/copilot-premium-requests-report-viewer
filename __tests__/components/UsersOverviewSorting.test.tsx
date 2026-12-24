@@ -226,7 +226,6 @@ describe('UsersOverview - sorting', () => {
             quantity: 10,
             quotaValue: PRICING.ENTERPRISE_AI_CREDIT_QUOTA,
             grossAmount: 0.09,
-            aicGrossAmount: 0.09,
           }),
           makeNormalizedRow({
             day,
@@ -235,7 +234,6 @@ describe('UsersOverview - sorting', () => {
             quantity: 20,
             quotaValue: PRICING.ENTERPRISE_AI_CREDIT_QUOTA,
             grossAmount: 0.18,
-            aicGrossAmount: 0.18,
           }),
           makeNormalizedRow({
             day,
@@ -244,7 +242,6 @@ describe('UsersOverview - sorting', () => {
             quantity: 30,
             quotaValue: PRICING.ENTERPRISE_AI_CREDIT_QUOTA,
             grossAmount: 0.12,
-            aicGrossAmount: 0.12,
           }),
         ])}
         dailyCumulativeData={[{
@@ -285,7 +282,6 @@ describe('UsersOverview - sorting', () => {
       quantity: 10,
       quotaValue: PRICING.BUSINESS_AI_CREDIT_QUOTA,
       grossAmount: 0,
-      aicGrossAmount: 0,
     })];
 
     render(
@@ -333,7 +329,6 @@ describe('UsersOverview - sorting', () => {
             grossAmount: 0.1,
             discountAmount: 0.1,
             netAmount: 0,
-            aicGrossAmount: 0.1,
           }),
           makeNormalizedRow({
             day,
@@ -348,7 +343,6 @@ describe('UsersOverview - sorting', () => {
             grossAmount: 0.2,
             discountAmount: 0.2,
             netAmount: 0,
-            aicGrossAmount: 0.2,
           }),
           makeNormalizedRow({
             day,
@@ -363,7 +357,6 @@ describe('UsersOverview - sorting', () => {
             grossAmount: 0.3,
             discountAmount: 0.3,
             netAmount: 0,
-            aicGrossAmount: 0.3,
           }),
         ])}
         dailyCumulativeData={[{

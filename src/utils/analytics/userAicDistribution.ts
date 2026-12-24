@@ -156,12 +156,12 @@ function summarizeGroup(
 
 export function buildUserAicDistribution(users: BillingUserTotals[]): UserAicDistribution {
   const points = users.map((user) => {
-    const aiCredits = getEffectiveAicQuantity(user);
+    const aiCredits = getEffectiveAicQuantity(user.aicQuantity, user.gross);
 
     return {
       aiCredits,
-      grossCost: typeof user.aicGrossAmount === 'number'
-        ? user.aicGrossAmount
+      grossCost: typeof user.gross === 'number'
+        ? user.gross
         : aiCredits * PRICING.AI_CREDIT_USD_VALUE,
     };
   });

@@ -15,7 +15,7 @@ import { generateModelColors } from '@/utils/modelColors';
 interface TopAicModelRow {
   model: string;
   aicQuantity: number;
-  aicGrossAmount: number;
+  grossAmount: number;
   share: number;
 }
 
@@ -59,9 +59,9 @@ export function ModelUsageTrendsOverview() {
       .map(([model, credits]) => ({
         model,
         aicQuantity: credits,
-        aicGrossAmount: billingArtifacts?.billingByModel.get(model)?.aicGrossAmount ?? 0,
+        grossAmount: billingArtifacts?.billingByModel.get(model)?.gross ?? 0,
       }))
-      .filter((row) => row.aicQuantity > 0 || row.aicGrossAmount > 0);
+      .filter((row) => row.aicQuantity > 0 || row.grossAmount > 0);
 
     const totalConsumption = rows.reduce((sum, row) => sum + row.aicQuantity, 0);
 
@@ -124,7 +124,7 @@ export function ModelUsageTrendsOverview() {
                   <TableCell kind="number" className="font-semibold text-(--fgColor-default)">
                     {formatDecimalQuantity(row.aicQuantity)}
                   </TableCell>
-                  <TableCell kind="number">{formatCurrency(row.aicGrossAmount)}</TableCell>
+                  <TableCell kind="number">{formatCurrency(row.grossAmount)}</TableCell>
                   <TableCell kind="number">{row.share.toFixed(1)}%</TableCell>
                 </TableRow>
               ))}

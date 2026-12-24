@@ -100,8 +100,7 @@ export function normalizeRow(
     : appClientId === undefined && total_monthly_quota && typeof total_monthly_quota === 'string'
       ? parseQuotaValue(total_monthly_quota)
       : undefined;
-  
-  const grossAmountValue = parseMoney(gross_amount, 'gross_amount', warnings);
+
 
   return {
     date: isoDate,
@@ -129,11 +128,10 @@ export function normalizeRow(
     organization: typeof organization === 'string' ? organization : undefined,
     costCenter: typeof cost_center_name === 'string' ? cost_center_name : undefined,
     appliedCostPerQuantity: parseMoney(applied_cost_per_quantity, 'applied_cost_per_quantity', warnings),
-    grossAmount: grossAmountValue,
+    grossAmount: parseMoney(gross_amount, 'gross_amount', warnings),
     discountAmount: parseMoney(discount_amount, 'discount_amount', warnings),
     netAmount: parseMoney(net_amount, 'net_amount', warnings),
     aicQuantity: qty,
-    aicGrossAmount: grossAmountValue,
     app_client_id: appClientId,
     image_input: typeof image_input === 'string' ? image_input : undefined,
     image_output: typeof image_output === 'string' ? image_output : undefined,

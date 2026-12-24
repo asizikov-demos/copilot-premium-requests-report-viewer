@@ -1,7 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 
 import { DailyConsumptionTable } from '@/components/DailyConsumptionTable';
-import { PRICING } from '@/constants/pricing';
 import { makeModelDailyArtifacts } from '../helpers/modelDailyArtifacts';
 
 describe('DailyConsumptionTable', () => {
@@ -12,7 +11,6 @@ describe('DailyConsumptionTable', () => {
         quantity: 100,
         day: '2026-08-01',
         aicQuantity: 100,
-        aicGrossAmount: 100 * PRICING.AI_CREDIT_USD_VALUE,
         netAmount: 0,
       },
       {
@@ -20,7 +18,6 @@ describe('DailyConsumptionTable', () => {
         quantity: 50,
         day: '2026-08-01',
         aicQuantity: 50,
-        aicGrossAmount: 50 * PRICING.AI_CREDIT_USD_VALUE,
         netAmount: 0.2,
       },
     ];

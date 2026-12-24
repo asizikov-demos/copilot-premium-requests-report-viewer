@@ -22,7 +22,7 @@ const PRODUCT_COST_ROW_DEFAULTS = {
 describe('aggregateProductCosts', () => {
   test('aggregates rows in stable product order with display labels', () => {
     const rows: NormalizedRow[] = [
-      makeNormalizedRow({ ...PRODUCT_COST_ROW_DEFAULTS, product: 'copilot', sku: 'copilot_ai_credit', model: 'Claude Sonnet 4', quantity: 2, grossAmount: 0.08, netAmount: 0.08, aicQuantity: 12.5, aicGrossAmount: 0.125 }),
+      makeNormalizedRow({ ...PRODUCT_COST_ROW_DEFAULTS, product: 'copilot', sku: 'copilot_ai_credit', model: 'Claude Sonnet 4', quantity: 2, grossAmount: 0.08, netAmount: 0.08, aicQuantity: 12.5 }),
       makeNormalizedRow({ ...PRODUCT_COST_ROW_DEFAULTS, product: 'spark', sku: 'copilot_ai_credit', model: 'Claude Sonnet 4.5', quantity: 3, grossAmount: 0.12, netAmount: 0.12 }),
       makeNormalizedRow({ ...PRODUCT_COST_ROW_DEFAULTS, model: 'Coding Agent model', quantity: 4, grossAmount: 0.16, netAmount: 0.16 }),
       makeNormalizedRow({ ...PRODUCT_COST_ROW_DEFAULTS, model: 'Claude Sonnet 5', sku: 'coding_agent_ai_credit', quantity: 7, grossAmount: 0.07, netAmount: 0.07 }),
@@ -32,7 +32,7 @@ describe('aggregateProductCosts', () => {
     ];
 
     expect(aggregateProductCosts(rows)).toEqual([
-      expect.objectContaining({ category: 'Copilot', label: 'Copilot', credits: 2, aicQuantity: 12.5, aicGrossAmount: 0.125 }),
+      expect.objectContaining({ category: 'Copilot', label: 'Copilot', credits: 2, gross: 0.08, aicQuantity: 12.5 }),
       expect.objectContaining({ category: 'Spark', label: 'Spark', credits: 3 }),
       expect.objectContaining({ category: 'Coding Agent', label: 'Cloud Agent', credits: 11 }),
       expect.objectContaining({ category: 'Code Review', label: 'Code Review', credits: 11 }),

@@ -75,7 +75,7 @@ export class BillingPagesAggregator implements Aggregator<BillingPagesArtifacts>
     };
     totals.user = resolveDisplayUser(totals, row);
     totals.quantity += row.quantity;
-    totals.gross += row.grossAmount ?? row.aicGrossAmount ?? 0;
+    totals.gross += row.grossAmount ?? 0;
     totals.included += row.discountAmount ?? 0;
     totals.additional += row.netAmount ?? 0;
     users.set(userKey, totals);

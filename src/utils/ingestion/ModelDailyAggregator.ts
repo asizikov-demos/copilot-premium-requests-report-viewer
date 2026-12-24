@@ -85,7 +85,7 @@ export class ModelDailyAggregator implements Aggregator<ModelDailyArtifacts> {
       addBillingFields(usage, row, false);
     }
 
-    const grossAmount = row.aicGrossAmount ?? (appClientId === undefined ? row.quantity * PRICING.AI_CREDIT_USD_VALUE : 0);
+    const grossAmount = row.grossAmount ?? (appClientId === undefined ? row.quantity * PRICING.AI_CREDIT_USD_VALUE : 0);
     const additionalUsage = row.netAmount ?? (
       appClientId !== undefined || row.grossAmount === undefined ? 0 : Math.max(row.grossAmount - (row.discountAmount ?? 0), 0)
     );

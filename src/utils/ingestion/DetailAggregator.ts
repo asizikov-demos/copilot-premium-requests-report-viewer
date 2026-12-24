@@ -18,7 +18,6 @@ interface CostTotals {
   gross: number;
   discount: number;
   net: number;
-  aicGrossAmount: number;
 }
 
 interface DetailDailyModelRow extends Omit<CostTotals, 'quantity'> {
@@ -77,7 +76,7 @@ export interface CompactDetailArtifacts {
 }
 
 function emptyCosts(): CostTotals {
-  return { quantity: 0, gross: 0, discount: 0, net: 0, aicGrossAmount: 0 };
+  return { quantity: 0, gross: 0, discount: 0, net: 0 };
 }
 
 function addCosts(target: CostTotals, row: NormalizedRow): void {
@@ -120,7 +119,7 @@ export class DetailAggregator implements Aggregator<CompactDetailArtifacts> {
   onRow(row: NormalizedRow): void {
     this.header.add(row);
     this.hasBillingData ||= row.grossAmount !== undefined || row.discountAmount !== undefined ||
-      row.netAmount !== undefined || row.aicGrossAmount !== undefined;
+      row.netAmount !== undefined;
     addCosts(this.totals, row);
     accumulateProductCost(this.products, row);
     const dailyProducts = this.dailyProducts.get(row.day) ?? new Map();
@@ -166,8 +165,8 @@ export class DetailAggregator implements Aggregator<CompactDetailArtifacts> {
     }
     const center = row.costCenter ?? '';
     let costs = model.costs.get(center);
-    if (costs === undefined) model.costs.set(center, costs = this.allocate(5));
-    // quantity, gross, discount, net, AI-credit gross; no presentation fields.
+    if (costs === undefined) model.costs.set(center, costs = this.allocate(4));
+    // quantity, gross, discount, net; no presentation fields.
     this.values[costs] += row.quantity;
     addPackedBillingFields(this.values, costs, row);
     const cache = model.cacheOffset;
@@ -186,7 +185,7 @@ export class DetailAggregator implements Aggregator<CompactDetailArtifacts> {
       this.dailyConsumption.set(row.day, day);
     }
     const quantity = row.app_client_id !== undefined ? row.quantity
-      : row.aicQuantity !== undefined || row.aicGrossAmount !== undefined ? getEffectiveAicQuantity(row)
+      : row.aicQuantity !== undefined || row.grossAmount !== undefined ? getEffectiveAicQuantity(row.aicQuantity, row.grossAmount)
       : row.usageUnit === 'ai_credit' ? row.billingQuantity : undefined;
     addCredits(this.credits, quantity);
     const credits = this.creditsByModel.get(row.model) ?? { rowCount: 0, reportedRows: 0 };
@@ -215,7 +214,7 @@ export function selectDetailArtifacts(compact: CompactDetailArtifacts): DetailAr
     return products.reduce((totals, product) => ({
       ...totals, quantity: totals.quantity + product.credits,
       gross: totals.gross + product.gross, discount: totals.discount + product.discount,
-      net: totals.net + product.net, aicGrossAmount: totals.aicGrossAmount + product.aicGrossAmount,
+      net: totals.net + product.net,
     }), { ...emptyCosts(), date, products });
   });
   const dailyModels: DetailDailyModelRow[] = [];
@@ -239,7 +238,7 @@ export function selectDetailArtifacts(compact: CompactDetailArtifacts): DetailAr
         dailyModels.push({
           date, model, costCenter: costCenter || undefined,
           credits: values[costs], gross: values[costs + 1], discount: values[costs + 2], net: values[costs + 3],
-          aicGrossAmount: values[costs + 4], isFirstInDate: false, rowSpan: 1,
+          isFirstInDate: false, rowSpan: 1,
           ...(cacheSuccessRate ? { cacheSuccessRate } : {}),
         });
       }

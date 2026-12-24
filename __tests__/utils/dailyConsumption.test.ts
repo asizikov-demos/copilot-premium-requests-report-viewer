@@ -21,7 +21,7 @@ describe('aggregateDailyConsumption', () => {
         discountAmount: 1.2345,
         netAmount: 0.5,
         quantity: 999,
-        aicGrossAmount: 999,
+        grossAmount: 999,
       }),
       makeNormalizedRow({
         day: '2026-06-30',

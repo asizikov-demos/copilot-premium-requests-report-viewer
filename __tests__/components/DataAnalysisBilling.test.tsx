@@ -457,7 +457,6 @@ describe('DataAnalysis billing summary', () => {
         discount: 0,
         net: 1,
         aicQuantity: 100,
-        aicGrossAmount: 1,
       },
       users: [],
       userMap: new Map(),

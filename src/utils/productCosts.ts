@@ -11,7 +11,6 @@ export interface ProductCost {
   discount: number;
   net: number;
   aicQuantity: number;
-  aicGrossAmount: number;
 }
 
 export const PRODUCT_CATEGORY_ORDER: ProductCategory[] = [
@@ -31,7 +30,6 @@ function createEmptyProductCost(category: ProductCategory): ProductCost {
     discount: 0,
     net: 0,
     aicQuantity: 0,
-    aicGrossAmount: 0,
   };
 }
 
@@ -43,7 +41,7 @@ export function createEmptyProductCostMap(): Map<ProductCategory, ProductCost> {
 
 export function accumulateProductCost(
   buckets: Map<ProductCategory, ProductCost>,
-  row: Pick<NormalizedRow, 'model' | 'product' | 'sku' | 'quantity' | 'grossAmount' | 'discountAmount' | 'netAmount' | 'aicQuantity' | 'aicGrossAmount'>
+  row: Pick<NormalizedRow, 'model' | 'product' | 'sku' | 'quantity' | 'grossAmount' | 'discountAmount' | 'netAmount' | 'aicQuantity'>
 ): void {
   const category = classifyProductCategory(row.model, row.product, row.sku);
   let bucket = buckets.get(category);
