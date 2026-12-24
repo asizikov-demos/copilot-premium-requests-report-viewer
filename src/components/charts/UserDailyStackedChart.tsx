@@ -28,7 +28,7 @@ export interface UserDailyStackedChartProps {
 export function UserDailyStackedChart({ data, models, modelColors, tooltip, height = '100%' }: UserDailyStackedChartProps) {
   return (
     <ResponsiveContainer width="100%" height={height}>
-      <ComposedChart data={data} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
+      <ComposedChart data={data} stackOffset="sign" margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
         <CartesianGrid strokeDasharray="3 3" stroke={borderColor.muted} />
         <XAxis 
           dataKey="date" 

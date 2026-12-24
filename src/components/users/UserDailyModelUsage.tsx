@@ -21,7 +21,7 @@ function UserDailyUsageTooltip({ active, payload, label }: TooltipProps) {
     const formattedDate = utcDateLabelFormatter(label);
 
     const modelData = payload.filter(
-      (entry: TooltipEntry) => entry.dataKey !== 'totalCumulative' && entry.value > 0
+      (entry: TooltipEntry) => entry.dataKey !== 'totalCumulative' && entry.value !== 0
     );
     const dailyTotal = modelData.reduce((sum: number, entry: TooltipEntry) => sum + entry.value, 0);
 
