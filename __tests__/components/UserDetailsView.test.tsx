@@ -1,11 +1,16 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import Papa from 'papaparse';
 
 import { UserDetailsView } from '../helpers/detailFixtures';
 import { PRICING } from '@/constants/pricing';
+import { UserDetailsContent } from '@/components/UserDetailsView';
 import { AnalysisContext } from '@/context/AnalysisContext';
+import type { CSVData } from '@/types/csv';
 import type { NormalizedRow } from '@/utils/ingestion';
+import { selectUserDetails, type DetailPagesArtifacts } from '@/utils/ingestion/DetailPagesAggregator';
 import { normalizeRows } from '../helpers/normalizeRows';
 
+import { ingestRows } from '../helpers/aggregateRows';
 import { makeDailyBucketsArtifacts, makeUsageArtifacts } from '../helpers/makeArtifacts';
 import { makeUsageRow } from '../helpers/testUtils';
 
@@ -188,6 +193,7 @@ describe('UserDetailsView', () => {
       'aria-label',
       'Token volume distribution across 2,000 reported tokens'
     );
+    expect(within(card).queryByText(/^Image/)).not.toBeInTheDocument();
     expect(card).not.toHaveTextContent('$');
   });
 
@@ -214,12 +220,18 @@ describe('UserDetailsView', () => {
     expect(screen.queryByText('Consumed') !== null).toBe(!expected);
   });
 
-  it('labels access users and reports image tokens without adding them to the token distribution', () => {
+  const tokenLegend = (card: HTMLElement) =>
+    within(card).getByRole('img').nextElementSibling!.textContent;
+
+  it('labels access users and includes image tokens in the token distribution', () => {
     const rows = normalizeRows([{
       date: '2026-06-30', username: 'test-user-one', model: 'test-model-one',
       quantity: '1', unit_type: 'ai-credits', total_monthly_quota: '0',
       input: '100', output: '20', cache_read: '10', cache_write: '5',
       image_input: '7', image_output: '3',
+    }, {
+      date: '2026-06-30', username: 'test-user-one', model: 'test-model-two',
+      quantity: '1', unit_type: 'ai-credits', total_monthly_quota: '0', input: '50',
     }]);
     render(
       <UserDetailsView user="test-user-one" rows={rows}
@@ -227,14 +239,58 @@ describe('UserDetailsView', () => {
     );
 
     expect(screen.getByText('Copilot access')).toBeInTheDocument();
-    const card = within(screen.getByRole('region', { name: 'Token usage by type' }));
-    expect(card.getByText('Image Input')).toBeInTheDocument();
-    expect(card.getByText('Image Output')).toBeInTheDocument();
-    expect(card.getByText('7')).toBeInTheDocument();
-    expect(card.getByText('3')).toBeInTheDocument();
-    expect(card.getByRole('img')).toHaveAttribute(
+    const card = screen.getByRole('region', { name: 'Token usage by type' });
+    expect(tokenLegend(card)).toBe('Input150Image Input7Cache Read10Cache Write5Output20Image Output3');
+    expect(within(card).getByRole('img')).toHaveAttribute(
+      'aria-label', 'Token volume distribution across 195 reported tokens'
+    );
+    expect(card).not.toHaveTextContent(/partial|overlap/);
+  });
+
+  it('shows a reported zero image count and hides an unreported image type', () => {
+    const rows = normalizeRows([{
+      date: '2026-06-30', username: 'test-user-one', model: 'test-model-one',
+      quantity: '1', unit_type: 'ai-credits', input: '100', output: '20', cache_read: '10', cache_write: '5',
+      image_input: '', image_output: '0',
+    }]);
+    render(<UserDetailsView user="test-user-one" rows={rows} userQuotaValue="unknown" onBack={mockOnBack} />);
+
+    const card = screen.getByRole('region', { name: 'Token usage by type' });
+    expect(tokenLegend(card)).toBe('Input100Cache Read10Cache Write5Output20Image Output0');
+    expect(within(card).getByRole('img')).toHaveAttribute(
       'aria-label', 'Token volume distribution across 135 reported tokens'
     );
+  });
+
+  it('includes image tokens from a report in the exported column order', () => {
+    const csv = [
+      '"date","username","user_id","product","sku","model","quantity","unit_type","applied_cost_per_quantity",'
+        + '"gross_amount","discount_amount","net_amount","total_monthly_quota","organization","app_client_id",'
+        + '"repository","cost_center_name","aic_quantity","aic_gross_amount","input","output","image_input",'
+        + '"image_output","cache_read","cache_write"',
+      '"2026-12-02","test-user-one","1001","copilot","copilot_ai_credit","Image generation model","12","ai-credits",'
+        + '"0.01","0.12","0.12","0","1900","test-org-one","","","test-cost-center-one","12","0.12","400","0","1200",'
+        + '"4200","0","0"',
+      '"2026-12-03","test-user-one","1001","copilot","copilot_ai_credit","test-model-one","30","ai-credits","0.01",'
+        + '"0.3","0.3","0","1900","test-org-one","","","test-cost-center-one","30","0.3","5000","1500","","","9000","800"',
+    ].join('\n');
+    const parsed = Papa.parse<CSVData>(csv, { header: true, skipEmptyLines: true });
+    const result = ingestRows(normalizeRows(parsed.data));
+    const data = selectUserDetails(result.outputs.detailPages as DetailPagesArtifacts, 'user_id:1001');
+    render(
+      <UserDetailsContent user="test-user-one" userKey="user_id:1001" userQuotaValue="unknown"
+        onBack={mockOnBack} data={data} reportMonth="2026-12" />
+    );
+
+    expect(parsed.errors).toEqual([]);
+    const card = screen.getByRole('region', { name: 'Token usage by type' });
+    expect(tokenLegend(card)).toBe(
+      'Input5,400Image Input1,200Cache Read9,000Cache Write800Output1,500Image Output4,200'
+    );
+    expect(within(card).getByRole('img')).toHaveAttribute(
+      'aria-label', 'Token volume distribution across 22,100 reported tokens'
+    );
+    expect(card).not.toHaveTextContent('partial');
   });
 
   it('groups cache success rates by UTC date and model across cost centers', () => {
