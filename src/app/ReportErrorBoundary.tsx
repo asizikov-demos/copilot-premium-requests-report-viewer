@@ -2,9 +2,12 @@
 
 import { useEffect, useId, useRef } from 'react';
 import { Banner, Button } from '@primer/react';
-import { catchError } from 'next/error';
+import { catchError, type ErrorInfo } from 'next/error';
 
-function ReportErrorFallback({ onReset }: { onReset: () => void }) {
+import { DownloadErrorBanner } from '@/components/analysis/ViewBoundary';
+import { ModuleDownloadError } from '@/navigation/lazyComponent';
+
+function RenderErrorBanner({ onReset }: { onReset: () => void }) {
   const bannerRef = useRef<HTMLElement>(null);
   const descriptionId = useId();
 
@@ -27,6 +30,17 @@ function ReportErrorFallback({ onReset }: { onReset: () => void }) {
       </div>
     </Banner>
   );
+}
+
+function ReportErrorFallback({ onReset }: { onReset: () => void }, { error, reset }: ErrorInfo) {
+  if (error instanceof ModuleDownloadError) {
+    return (
+      <DownloadErrorBanner error={error} title="Could not load the report viewer" onRetry={reset}>
+        <Button onClick={onReset}>Back to uploader</Button>
+      </DownloadErrorBanner>
+    );
+  }
+  return <RenderErrorBanner onReset={onReset} />;
 }
 
 export const ReportErrorBoundary = catchError(ReportErrorFallback);

@@ -1,44 +1,62 @@
 'use client';
 
-import { useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { MarkGithubIcon, MoonIcon, SunIcon } from '@primer/octicons-react';
 import { Button, Link } from '@primer/react';
 
 import { CSVUploader } from '@/components/CSVUploader';
-import { DataAnalysis } from '@/components/DataAnalysis';
+import { ReportDashboard, ReportViews } from '@/components/analysis/reportViews';
+import { DelayedLoading } from '@/components/primitives/DelayedLoading';
 import { ReportWarningsBanner } from '@/components/ReportWarningsBanner';
+import { createReportId } from '@/navigation/reportHistory';
+import { ReportHistoryProvider, useBrowserReportHistory, useNavigationSnapshot } from '@/navigation/ReportNavigation';
 import { IngestionResult } from '@/utils/ingestion';
 
 import { useAppTheme } from './providers';
 import { ReportErrorBoundary } from './ReportErrorBoundary';
 import styles from './page.module.css';
 
+interface LoadedReport {
+  id: number;
+  ingestionResult: IngestionResult;
+  filename: string;
+}
+
 export default function Home() {
   const { theme, setTheme } = useAppTheme();
-  const [ingestionResult, setIngestionResult] = useState<IngestionResult | null>(null);
-  const [filename, setFilename] = useState<string>('');
-  const [isDataLoaded, setIsDataLoaded] = useState(false);
+  const history = useBrowserReportHistory();
+  const snapshot = useNavigationSnapshot(history);
+  // The report stays in memory while the uploader shows, so Forward can return to it.
+  const [report, setReport] = useState<LoadedReport | null>(null);
   const [error, setError] = useState<string>('');
   const [isWarningDismissed, setIsWarningDismissed] = useState(false);
+  const isDataLoaded = report !== null && snapshot.report === report.id;
 
-  const handleDataLoad = (result: IngestionResult, filename: string) => {
-    setIngestionResult(result);
-    setFilename(filename);
-    setIsDataLoaded(true);
+  useEffect(() => {
+    if (snapshot.report === null && snapshot.cause !== 'start') window.scrollTo(0, 0);
+  }, [snapshot]);
+
+  // Download the dashboard while the file is being processed.
+  const handleProcessingStart = () => {
+    void ReportDashboard.preload();
+    void ReportViews.overview.preload();
+  };
+
+  const handleDataLoad = (ingestionResult: IngestionResult, filename: string) => {
+    const id = createReportId();
+    setReport({ id, ingestionResult, filename });
     setError('');
     setIsWarningDismissed(false);
+    history.openReport(id);
   };
 
   const handleError = (errorMessage: string) => {
     setError(errorMessage);
-    setIsDataLoaded(false);
   };
 
   const handleReset = () => {
-    setIngestionResult(null);
-    setFilename('');
-    setIsDataLoaded(false);
     setError('');
+    history.showUploader();
   };
 
   return (
@@ -70,11 +88,11 @@ export default function Home() {
         </div>
       </header>
 
-      {isDataLoaded && ingestionResult && !isWarningDismissed && (
+      {isDataLoaded && !isWarningDismissed && (
         <ReportWarningsBanner
-          warnings={ingestionResult.warnings}
-          skippedRows={ingestionResult.skippedRows}
-          hasUnreadableText={ingestionResult.hasUnreadableText}
+          warnings={report.ingestionResult.warnings}
+          skippedRows={report.ingestionResult.skippedRows}
+          hasUnreadableText={report.ingestionResult.hasUnreadableText}
           onDismiss={() => setIsWarningDismissed(true)}
         />
       )}
@@ -82,12 +100,16 @@ export default function Home() {
       {/* Content */}
       <div className={isDataLoaded ? 'flex-1 px-6 py-8 pb-12' : 'flex-1 px-4 sm:px-6'}>
         {!isDataLoaded ? (
-          <CSVUploader onDataLoad={handleDataLoad} onError={handleError} error={error} />
-        ) : ingestionResult ? (
-          <ReportErrorBoundary onReset={handleReset}>
-            <DataAnalysis ingestionResult={ingestionResult} filename={filename} onReset={handleReset} />
-          </ReportErrorBoundary>
-        ) : null}
+          <CSVUploader onProcessingStart={handleProcessingStart} onDataLoad={handleDataLoad} onError={handleError} error={error} />
+        ) : (
+          <ReportHistoryProvider value={history}>
+            <ReportErrorBoundary key={report.id} onReset={handleReset}>
+              <Suspense fallback={<DelayedLoading label="report" />}>
+                <ReportDashboard ingestionResult={report.ingestionResult} filename={report.filename} onReset={handleReset} />
+              </Suspense>
+            </ReportErrorBoundary>
+          </ReportHistoryProvider>
+        )}
       </div>
 
       <footer className="space-y-3 pb-8 text-center">

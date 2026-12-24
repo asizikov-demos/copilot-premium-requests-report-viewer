@@ -224,7 +224,7 @@ export function ReportOverview({ modelPageState, onModelPageChange }: ReportOver
 
       {costMetricsAvailable && dailyConsumption.length > 0 && (
         <section aria-labelledby="daily-consumption-title" className="bg-(--bgColor-default) border border-(--borderColor-default) rounded-md overflow-hidden min-h-[20rem]">
-          <div className="px-6 py-4 border-b border-(--borderColor-default)">
+          <div className="px-5 py-4 border-b border-(--borderColor-default)">
             <h3 id="daily-consumption-title" className="text-lg font-semibold text-(--fgColor-default)">Daily Consumption</h3>
             <p className="text-sm text-(--fgColor-muted) mt-0.5">Included and additional usage by day in USD</p>
           </div>
@@ -283,7 +283,7 @@ export function ReportOverview({ modelPageState, onModelPageChange }: ReportOver
       )}
 
       <div className="overflow-hidden rounded-md border border-(--borderColor-default) bg-(--bgColor-default) opacity-0 animate-scale-in" style={{ animationDelay: '200ms' }}>
-        <div className="border-b border-(--borderColor-default) px-6 py-4">
+        <div className="border-b border-(--borderColor-default) px-5 py-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-lg font-semibold text-(--fgColor-default)">AI Credits by Model</h3>
             <span className="text-xs text-(--fgColor-muted) font-medium">Total: {modelChartTotalDisplay} AI Credits</span>

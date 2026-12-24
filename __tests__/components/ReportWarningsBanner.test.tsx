@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 
 import Home from '@/app/page';
 import { PrimerProviders } from '@/app/providers';
+import { preloadReportCode } from '@/components/analysis/reportViews';
 import type { IngestionResult } from '@/utils/ingestion';
 import { UNREADABLE_TEXT_WARNING } from '@/utils/ingestion/diagnostics';
 
@@ -41,6 +42,9 @@ jest.mock('@/components/DataAnalysis', () => ({
 }));
 
 const WARNING_TEXT = 'Skipped 3 rows (invalid date: 1; invalid quantity: 2). Totals may be incomplete; use decimals without thousands separators.';
+
+// The dashboard and its sections are downloaded on demand; load them up front so they render synchronously.
+beforeAll(() => preloadReportCode());
 
 describe('report warnings banner', () => {
   beforeEach(() => {
