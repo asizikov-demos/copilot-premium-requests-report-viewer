@@ -2,7 +2,7 @@ import { useId } from 'react';
 
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableRowHeader } from '@/components/primitives/Table';
 import type { BillingCostLabels } from '@/utils/billingLabels';
-import { formatCurrency } from '@/utils/formatters';
+import { formatCurrency, formatDecimalQuantity } from '@/utils/formatters';
 import type { DetailArtifacts } from '@/utils/ingestion/DetailAggregator';
 
 interface UserDailyModelBreakdownProps {
@@ -64,7 +64,7 @@ export function UserDailyModelBreakdown({
                 {hasUserCostCenters && (
                   <TableCell>{row.costCenter ?? '—'}</TableCell>
                 )}
-                <TableCell kind="number" className="text-(--fgColor-default)">{row.credits.toFixed(2)}</TableCell>
+                <TableCell kind="number" className="text-(--fgColor-default)">{formatDecimalQuantity(row.credits)}</TableCell>
                 {showTokens && (
                   <TableCell kind="number">
                     {row.cacheSuccessRate ? (
