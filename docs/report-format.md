@@ -22,7 +22,7 @@ Columns are matched by header name, in any order.
 | Column | Notes |
 |---|---|
 | `date` | `YYYY-MM-DD`, optionally with a time suffix, or US `M/D/YY` / `M/D/YYYY` (two-digit years are 20xx). Formats can be mixed in one file. Only the calendar day is used, with no timezone conversion. |
-| `username` | May be blank. The column may be absent only on rows that have an `app_client_id`. |
+| `username` | May be blank. If the column is omitted, each row needs a non-blank `user_id` or `app_client_id`. |
 | `model` | |
 | `quantity` | AI Credits. A plain decimal such as `1234.5`; thousands separators are not accepted. |
 | `unit_type` or `sku` | `unit_type` must be `ai-credit` or `ai-credits`. If `unit_type` is blank, a `sku` ending in `_ai_credit` is accepted. |
@@ -37,7 +37,7 @@ Columns are matched by header name, in any order.
 
 `aic_quantity` and `aic_gross_amount` are accepted but ignored: AI Credits come from `quantity` and cost from `gross_amount`.
 
-Commercial columns and token columns can be omitted. Token-only exports work; the viewer never invents billed amounts.
+Exports with token counts can omit the optional billing and quota columns, but still need all required fields, including `quantity` and an AI Credit `unit_type` or `sku`. The viewer never invents billed amounts.
 
 ## Rows that are skipped
 
@@ -66,7 +66,7 @@ The whole upload fails, with an error, when the file:
 
 **Dates.** The report month (`YYYY-MM`) comes from the source dates. Daily charts cover every day of that month in UTC, including days without usage.
 
-**Users.** When `user_id` is present it is the account identity, so usage stays grouped across username changes; the username is the display name. A row with a blank username is shown under its user ID. Rows with no username, user ID or app client ID go into an unattributed usage bucket and are excluded from user details.
+**Users.** When `user_id` is present it is the account identity, so usage stays grouped across username changes; the username is the display name. A row with a blank or omitted username is shown under its user ID when available. Rows with a blank username and neither ID go into an unattributed usage bucket and are excluded from user details.
 
 Select a username in any report table to open its details. The breadcrumb returns to the section you came from.
 

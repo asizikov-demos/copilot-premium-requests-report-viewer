@@ -5,7 +5,7 @@ import { TablePagination } from '@/components/primitives/TablePagination';
 import type { ColumnSort } from '@/hooks/useSortableTable';
 import type { UserSummary } from '@/utils/analytics';
 import type { BillingCostLabels } from '@/utils/billingLabels';
-import { formatCurrency, formatUsageAccount } from '@/utils/formatters';
+import { formatCurrency, formatDecimalQuantity, formatUsageAccount } from '@/utils/formatters';
 import type { BillingArtifacts } from '@/utils/ingestion';
 
 import { UserDetailButton } from './UserDetailButton';
@@ -78,7 +78,7 @@ export function UserResults({
                     {formatUsageAccount(user)}
                   </span>
                   <span className="text-sm font-mono text-(--fgColor-default)">
-                    {credits.toFixed(1)}
+                    {formatDecimalQuantity(credits)}
                   </span>
                 </div>
                 <div className="text-xs text-(--fgColor-muted)">
@@ -86,10 +86,15 @@ export function UserResults({
                   {user.userId && <span className="ml-2">ID: {user.userId}</span>}
                 </div>
                 {hasCosts && ((costs?.gross ?? 0) > 0 || (costs?.discount ?? 0) > 0 || (costs?.net ?? 0) > 0) && (
-                  <div className="flex items-center gap-3 mt-1.5 text-xs font-mono tabular-nums">
-                    <span className="text-(--fgColor-muted)">{formatCurrency(costs?.gross ?? 0)}</span>
-                    <span className="text-(--fgColor-success)">-{formatCurrency(costs?.discount ?? 0)}</span>
-                    <span className="font-semibold text-(--fgColor-default)">{formatCurrency(costs?.net ?? 0)}</span>
+                  <div className="mt-1.5 text-xs font-mono tabular-nums">
+                    <span className="sr-only">
+                      {`${costLabels.gross}: ${formatCurrency(costs?.gross ?? 0)}; ${costLabels.discount}: -${formatCurrency(costs?.discount ?? 0)}; ${costLabels.net}: ${formatCurrency(costs?.net ?? 0)}`}
+                    </span>
+                    <div aria-hidden="true" className="flex items-center gap-3">
+                      <span className="text-(--fgColor-muted)">{formatCurrency(costs?.gross ?? 0)}</span>
+                      <span className="text-(--fgColor-success)">-{formatCurrency(costs?.discount ?? 0)}</span>
+                      <span className="font-semibold text-(--fgColor-default)">{formatCurrency(costs?.net ?? 0)}</span>
+                    </div>
                   </div>
                 )}
               </button>
@@ -141,7 +146,7 @@ export function UserResults({
                   </TableRowHeader>
                   <TableCell>{planDisplay}</TableCell>
                   <TableCell kind="number" className="font-medium text-(--fgColor-default)">
-                    {credits.toFixed(2)}
+                    {formatDecimalQuantity(credits)}
                   </TableCell>
                   {hasCosts && (
                     <>

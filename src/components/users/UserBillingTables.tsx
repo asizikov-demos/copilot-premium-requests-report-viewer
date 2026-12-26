@@ -2,7 +2,7 @@ import { useId } from 'react';
 
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableRowHeader } from '@/components/primitives/Table';
 import type { BillingCostLabels } from '@/utils/billingLabels';
-import { formatCurrency } from '@/utils/formatters';
+import { formatCurrency, formatDecimalQuantity } from '@/utils/formatters';
 import type { DetailArtifacts } from '@/utils/ingestion/DetailAggregator';
 
 interface UserBillingTablesProps {
@@ -41,7 +41,7 @@ export function UserBillingTables({
                 {costCenterCosts.map((costCenter) => (
                   <TableRow key={costCenter.name}>
                     <TableRowHeader className="whitespace-normal">{costCenter.name}</TableRowHeader>
-                    <TableCell kind="number">{costCenter.quantity.toFixed(2)}</TableCell>
+                    <TableCell kind="number">{formatDecimalQuantity(costCenter.quantity)}</TableCell>
                     <TableCell kind="number">{formatCurrency(costCenter.gross)}</TableCell>
                     {showIncludedCredits && (
                       <TableCell kind="number" className="text-(--fgColor-success)">-{formatCurrency(costCenter.discount)}</TableCell>
@@ -75,7 +75,7 @@ export function UserBillingTables({
                 {productCosts.map((product) => (
                   <TableRow key={product.label}>
                     <TableRowHeader className="whitespace-normal">{product.label}</TableRowHeader>
-                    <TableCell kind="number">{product.credits.toFixed(2)}</TableCell>
+                    <TableCell kind="number">{formatDecimalQuantity(product.credits)}</TableCell>
                     <TableCell kind="number">{formatCurrency(product.gross)}</TableCell>
                     {showIncludedCredits && (
                       <TableCell kind="number" className="text-(--fgColor-success)">-{formatCurrency(product.discount)}</TableCell>

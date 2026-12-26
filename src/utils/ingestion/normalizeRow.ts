@@ -65,8 +65,10 @@ export function normalizeRow(
   } = rawRecord;
   const appClientId = typeof app_client_id === 'string' && app_client_id.trim() !== '' ? app_client_id : undefined;
   const sourceUsername = typeof username === 'string' ? username : undefined;
+  const userId = typeof user_id === 'string' && user_id.trim() !== '' ? user_id : undefined;
 
-  if (typeof date !== 'string' || !date.trim() || (sourceUsername === undefined && appClientId === undefined)
+  if (typeof date !== 'string' || !date.trim()
+    || (sourceUsername === undefined && userId === undefined && appClientId === undefined)
     || typeof model !== 'string' || isBlank(quantity)) {
     return skipRow(warnings, 'missingRequiredFields');
   }
@@ -78,7 +80,6 @@ export function normalizeRow(
   if (qty === undefined) return skipRow(warnings, 'invalidQuantity');
 
   const trimmedUsername = sourceUsername?.trim() ?? '';
-  const userId = typeof user_id === 'string' && user_id.trim() !== '' ? user_id : undefined;
   const userKey = appClientId !== undefined ? `app_client_id:${appClientId}`
     : userId !== undefined ? `user_id:${userId}`
     : /^(user_id|username|app_client_id):/.test(trimmedUsername) ? `username:${trimmedUsername}`

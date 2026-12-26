@@ -44,6 +44,23 @@ jest.mock('recharts', () => ({
 describe('UserDetailsView', () => {
   const mockOnBack = jest.fn();
 
+  it('formats large AI Credits quantities in user detail tables', () => {
+    const rows = [makeUsageRow({
+      day: '2026-06-01',
+      model: 'test-model-one',
+      quantity: 12345.6,
+      costCenter: 'test-cost-center-one',
+      grossAmount: 123.46,
+      discountAmount: 0,
+      netAmount: 123.46,
+    })];
+    render(<UserDetailsView user="test-user-one" rows={rows} userQuotaValue="unknown" onBack={mockOnBack} />);
+
+    for (const name of ['Cost per Cost Center', 'Cost per Product', 'Daily Model Usage Breakdown']) {
+      expect(within(screen.getByRole('table', { name })).getByRole('cell', { name: '12,345.60' })).toBeInTheDocument();
+    }
+  });
+
   it('charts only the selected user reported daily USD consumption throughout the report month', () => {
     const rows = [
       makeUsageRow({
