@@ -90,6 +90,38 @@ test('opening or reloading a report address without a report shows the uploader'
   await expect(reportInfo(page)).toHaveCount(0);
 });
 
+test('the organization filter stays above the sticky Users column', async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 700, height: 1000 });
+  await openUploader(page);
+  const rows = Array.from({ length: 16 }, (_, index) => csvRow({
+    username: `test-user-${index}`,
+    organization: `test-org-${index}`,
+  }));
+  await chooseFile(page, writeCsv(testInfo, 'organizations.csv', HEADER + rows.join('')));
+  await page.getByRole('button', { name: 'Navigate to section: Overview' }).click();
+  await page.getByRole('menuitemradio', { name: 'Users', exact: true }).click();
+  await page.getByRole('button', { name: 'Show Table', exact: true }).click();
+
+  const stickyHeader = page.getByRole('columnheader', { name: 'User', exact: true });
+  await expect(stickyHeader).toBeVisible();
+  await page.getByRole('button', { name: /^Organization / }).click();
+  const list = page.getByRole('listbox');
+  await expect(list).toBeVisible();
+
+  const headerBounds = (await stickyHeader.boundingBox())!;
+  const listBounds = (await list.boundingBox())!;
+  const left = Math.max(headerBounds.x, listBounds.x);
+  const right = Math.min(headerBounds.x + headerBounds.width, listBounds.x + listBounds.width);
+  const top = Math.max(headerBounds.y, listBounds.y);
+  const bottom = Math.min(headerBounds.y + headerBounds.height, listBounds.y + listBounds.height);
+  expect(right).toBeGreaterThan(left);
+  expect(bottom).toBeGreaterThan(top);
+  expect(await list.evaluate((element, { x, y }) => element.contains(document.elementFromPoint(x, y)), {
+    x: (left + right) / 2,
+    y: (top + bottom) / 2,
+  })).toBe(true);
+});
+
 test('a new report never reopens the previous one from history', async ({ page }, testInfo) => {
   await openUploader(page);
   await loadSample(page);

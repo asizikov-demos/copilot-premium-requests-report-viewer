@@ -49,7 +49,7 @@ export function UserResults({
   const usersTitleId = useId();
 
   return (
-    <div className="bg-(--bgColor-default) border border-(--borderColor-default) rounded-md overflow-hidden">
+    <div className="isolate bg-(--bgColor-default) border border-(--borderColor-default) rounded-md overflow-hidden">
       <div className="px-5 py-4 border-b border-(--borderColor-default)">
         <h3 id={usersTitleId} className="text-sm font-medium text-(--fgColor-default)">{hasApps ? 'Users and apps' : 'Users'}</h3>
         <p className="text-xs text-(--fgColor-muted) mt-0.5">
