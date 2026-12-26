@@ -83,14 +83,16 @@ export function DailyConsumptionTable({
 
             return (
               <React.Fragment key={row.date}>
-                <TableRow>
+                <TableRow
+                  className="cursor-pointer"
+                  onClick={() => setExpandedDate(isExpanded ? null : row.date)}
+                >
                   <TableRowHeader>
                     <button
                       type="button"
                       className="flex w-full items-center gap-3 text-left"
                       aria-expanded={isExpanded}
                       aria-controls={detailsId}
-                      onClick={() => setExpandedDate(isExpanded ? null : row.date)}
                     >
                       <ChevronIcon expanded={isExpanded} />
                       {dateLabel}

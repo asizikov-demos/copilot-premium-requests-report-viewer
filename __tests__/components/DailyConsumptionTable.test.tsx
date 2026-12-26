@@ -1,10 +1,12 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 
 import { DailyConsumptionTable } from '@/components/DailyConsumptionTable';
 import { makeModelDailyArtifacts } from '../helpers/modelDailyArtifacts';
 
 describe('DailyConsumptionTable', () => {
-  it('expands a UTC day to show the per-model AI Credits breakdown', () => {
+  it('opens a UTC day from a metric cell and closes it from the keyboard', async () => {
+    const user = userEvent.setup();
     const sourceRows = [
       {
         model: 'test-model-one',
@@ -41,7 +43,8 @@ describe('DailyConsumptionTable', () => {
     const date = table.getByRole('rowheader', { name: 'Aug 1, 2026' });
     const toggle = within(date).getByRole('button', { name: 'Aug 1, 2026', expanded: false });
 
-    fireEvent.click(toggle);
+    const row = within(table.getByRole('row', { name: /^Aug 1, 2026/ }));
+    fireEvent.click(row.getByRole('cell', { name: '$1.50' }));
 
     const details = screen.getByRole('table', { name: 'Aug 1, 2026 model consumption' });
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
@@ -53,7 +56,8 @@ describe('DailyConsumptionTable', () => {
     expect(within(details).getByRole('cell', { name: '$0.20' })).toBeInTheDocument();
     expect(within(details).getByRole('cell', { name: '$0.50' })).toBeInTheDocument();
 
-    fireEvent.click(toggle);
+    toggle.focus();
+    await user.keyboard('{Enter}');
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByRole('table', { name: 'Aug 1, 2026 model consumption' })).not.toBeInTheDocument();
   });
