@@ -6,7 +6,7 @@ import { TablePagination } from '@/components/primitives/TablePagination';
 import type { ColumnSort } from '@/hooks/useSortableTable';
 import type { UserSummary } from '@/utils/analytics';
 import type { BillingCostLabels } from '@/utils/billingLabels';
-import { formatCurrency, formatUsageAccount } from '@/utils/formatters';
+import { formatCurrency, formatDecimalQuantity, formatUsageAccount } from '@/utils/formatters';
 import type { BillingArtifacts } from '@/utils/ingestion';
 
 export type UserSortColumn = 'plan' | 'totalCredits' | 'gross' | 'discount' | 'net';
@@ -77,7 +77,7 @@ export function UserResults({
                     {formatUsageAccount(user)}
                   </span>
                   <span className="text-sm font-mono text-(--fgColor-default)">
-                    {credits.toFixed(1)}
+                    {formatDecimalQuantity(credits)}
                   </span>
                 </div>
                 <div className="text-xs text-(--fgColor-muted)">
@@ -148,7 +148,7 @@ export function UserResults({
                   </TableRowHeader>
                   <TableCell>{planDisplay}</TableCell>
                   <TableCell kind="number" className="font-medium text-(--fgColor-default)">
-                    {credits.toFixed(2)}
+                    {formatDecimalQuantity(credits)}
                   </TableCell>
                   {hasCosts && (
                     <>

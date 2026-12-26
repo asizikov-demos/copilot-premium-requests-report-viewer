@@ -206,7 +206,7 @@ export function ReportOverview({ modelPageState, onModelPageChange }: ReportOver
                 <TableRow key={product.label}>
                   <TableRowHeader>{product.label}</TableRowHeader>
                   <TableCell kind="number">
-                    {product.credits.toFixed(2)}
+                    {formatDecimalQuantity(product.credits)}
                   </TableCell>
                   {showProductCosts && (
                     <>
@@ -264,7 +264,7 @@ export function ReportOverview({ modelPageState, onModelPageChange }: ReportOver
               {autoModeSavingsRows.map((item) => (
                 <TableRow key={item.model}>
                   <TableRowHeader>{item.model}</TableRowHeader>
-                  <TableCell kind="number">{item.quantity.toFixed(2)}</TableCell>
+                  <TableCell kind="number">{formatDecimalQuantity(item.quantity)}</TableCell>
                   <TableCell kind="number">{formatCurrency(item.costBeforeAuto)}</TableCell>
                   <TableCell kind="number" className="font-semibold text-(--fgColor-success)">{formatCurrency(item.savings)}</TableCell>
                 </TableRow>
@@ -273,7 +273,7 @@ export function ReportOverview({ modelPageState, onModelPageChange }: ReportOver
             <TableFoot>
               <TableRow>
                 <TableRowHeader>Total</TableRowHeader>
-                <TableCell kind="number">{autoModeSavingsTotal.quantity.toFixed(2)}</TableCell>
+                <TableCell kind="number">{formatDecimalQuantity(autoModeSavingsTotal.quantity)}</TableCell>
                 <TableCell kind="number">{formatCurrency(autoModeSavingsTotal.costBeforeAuto)}</TableCell>
                 <TableCell kind="number" className="text-(--fgColor-success)">{formatCurrency(autoModeSavingsTotal.savings)}</TableCell>
               </TableRow>
@@ -326,7 +326,7 @@ export function ReportOverview({ modelPageState, onModelPageChange }: ReportOver
                     </div>
                   </TableRowHeader>
                   <TableCell kind="number">
-                    {item.credits.toFixed(2)}
+                    {formatDecimalQuantity(item.credits)}
                   </TableCell>
                   {hasModelCosts && (
                     <>

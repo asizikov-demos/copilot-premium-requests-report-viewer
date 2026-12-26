@@ -163,6 +163,26 @@ describe('DataAnalysis billing summary', () => {
     expect(topModels.getByRole('cell', { name: formattedQuantity })).toBeInTheDocument();
   });
 
+  it('formats large AI Credits quantities in overview tables', () => {
+    const ingestionResult = createIngestionResultFromRawRows([
+      makeBillingRow({
+        model: 'Auto: test-model-one',
+        quantity: '12345.6',
+        unit_type: 'ai-credits',
+        gross_amount: '123.46',
+        discount_amount: '0',
+        net_amount: '123.46',
+      }),
+    ]);
+    render(<DataAnalysis ingestionResult={ingestionResult} filename="test-report.csv" onReset={jest.fn()} />);
+
+    for (const name of ['Cost per Product', 'Model Details']) {
+      expect(within(screen.getByRole('table', { name })).getByRole('cell', { name: '12,345.60' })).toBeInTheDocument();
+    }
+    const savings = within(screen.getByRole('table', { name: 'Auto Mode Savings' }));
+    expect(savings.getAllByRole('cell', { name: '12,345.60' })).toHaveLength(2);
+  });
+
   it('renders model totals, row counts, and navigation from aggregates without retained rows', () => {
     const ingestionResult = createIngestionResultFromRawRows(makeAicRows());
     render(<DataAnalysis ingestionResult={ingestionResult} filename="test-report.csv" onReset={jest.fn()} />);

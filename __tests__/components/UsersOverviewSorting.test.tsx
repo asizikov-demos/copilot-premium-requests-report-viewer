@@ -3,8 +3,10 @@ import '@testing-library/jest-dom';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 
 import { UsersOverview } from '@/components/UsersOverview';
+import { UserResults } from '@/components/users/UserResults';
 import { AnalysisProvider } from '@/context/AnalysisContext';
 import { PRICING } from '@/constants/pricing';
+import { getBillingCostLabels } from '@/utils/billingLabels';
 import { BillingAggregator, type NormalizedRow } from '@/utils/ingestion';
 import { aggregateRows, ingestRows } from '../helpers/aggregateRows';
 import type { UserSummary } from '@/utils/analytics';
@@ -64,6 +66,33 @@ function makeUsage(users: UserSummary[]): UsageArtifacts {
 }
 
 describe('UsersOverview - sorting', () => {
+  it.each([1234.5, 12345.6])('formats %s credits identically in mobile and desktop results', (credits) => {
+    render(
+      <UserResults
+        paginatedUserData={[{ user: 'test-user-one', totalCredits: 1, modelBreakdown: {} }]}
+        userCredits={new Map([['test-user-one', credits]])}
+        costLabels={getBillingCostLabels()}
+        hasCosts={false}
+        hasApps={false}
+        isMobile
+        filteredCount={1}
+        totalCount={1}
+        sortedCount={1}
+        activePage={1}
+        onPageChange={jest.fn()}
+        onSelectUser={jest.fn()}
+        getColumnSort={() => ({ direction: null, onSort: jest.fn() })}
+        getUserPlanDisplayName={() => 'Unknown'}
+      />
+    );
+
+    const formatted = credits === 1234.5 ? '1,234.50' : '12,345.60';
+    const card = screen.getByRole('button', { name: /test-user-one.*Unknown/ });
+    const table = within(screen.getByRole('table', { name: 'Users' }));
+    expect(within(card).getByText(formatted)).toBeInTheDocument();
+    expect(table.getByRole('cell', { name: formatted })).toBeInTheDocument();
+  });
+
   it('shows matching users after filtering from a later page', () => {
     const userData: UserSummary[] = Array.from({ length: 51 }, (_, index) => ({
       user: `test-user-${String(index).padStart(3, '0')}`,
@@ -123,7 +152,7 @@ describe('UsersOverview - sorting', () => {
     const table = within(screen.getByRole('table', { name: 'Users' }));
     expect(table.getByRole('columnheader', { name: 'Plan' })).toBeInTheDocument();
     expect(table.getByText('Business')).toBeInTheDocument();
-    expect(table.getByText('3000.00')).toHaveClass('text-(--fgColor-default)');
+    expect(table.getByText('3,000.00')).toHaveClass('text-(--fgColor-default)');
     expect(table.queryByText('(+1100.0)')).not.toBeInTheDocument();
 
     rerender(<UsersOverview {...props} billingArtifacts={aggregateRows(new BillingAggregator(), [sourceRows[0]])} />);
