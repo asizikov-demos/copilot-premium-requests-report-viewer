@@ -1,6 +1,8 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 
 import { AiUsageOverview } from '@/components/AiUsageOverview';
+import { ReportHistoryProvider } from '@/navigation/ReportNavigation';
+import { createMemoryHost, ReportHistory } from '@/navigation/reportHistory';
 
 jest.mock('@/context/AnalysisContext', () => ({
   useAnalysisContext: () => ({
@@ -15,13 +17,30 @@ jest.mock('@/context/AnalysisContext', () => ({
 }));
 
 it('distinguishes accounts sharing a username in the ranked consumers table', () => {
-  render(<AiUsageOverview />);
+  const history = new ReportHistory(createMemoryHost());
+  history.start();
+  history.openReport(1);
+  history.navigate({ view: 'aiUsage', detail: null });
+  render(
+    <ReportHistoryProvider value={history}>
+      <AiUsageOverview />
+    </ReportHistoryProvider>
+  );
 
   const table = within(screen.getByRole('table', { name: 'Top AI Credit Consumers' }));
+  const topUser = table.getByRole('rowheader', { name: /test-user-one.*ID: test-id-two/ });
   expect(table.getAllByRole('rowheader')).toEqual([
-    table.getByRole('rowheader', { name: /test-user-one.*ID: test-id-two/ }),
+    topUser,
     table.getByRole('rowheader', { name: /test-user-one.*ID: test-id-one/ }),
   ]);
+
+  fireEvent.click(within(topUser).getByRole('button', { name: 'test-user-one' }));
+  const { entry, route } = history.getSnapshot();
+  expect(route.view).toBe('users');
+  expect(history.resolveDetail('user', route.detail)).toBe('user_id:test-id-two');
+  expect(history.parentView(entry)).toBe('aiUsage');
+  history.closeDetail();
+  expect(history.getSnapshot().route).toEqual({ view: 'aiUsage', detail: null });
 });
 
 it('formats AI Credit quantities in both tables with two decimal places', () => {

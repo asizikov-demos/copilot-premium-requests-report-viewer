@@ -42,13 +42,26 @@ export function useReportRoute(): { route: ReportRoute; history: ReportHistory }
 interface DetailSelection {
   /** Name of the open user, organization or cost center; null on the list. */
   selected: string | null;
+  parentView?: ViewKey;
   open: (key: string) => void;
   close: () => void;
 }
 
+function useOpenReportDetail(history: ReportHistory, view: ViewKey, kind: DetailKind): (key: string) => void {
+  return useCallback((key: string) => {
+    history.navigate({ view, detail: history.detailToken(kind, key) }, { parent: true, opener: describeFocus() });
+  }, [history, kind, view]);
+}
+
+export function useOpenUserDetail(): (key: string) => void {
+  const history = useReportHistory();
+  return useOpenReportDetail(history, 'users', 'user');
+}
+
 /** A list page whose rows open detail pages, each with its own history entry. */
 export function useDetailSelection(view: ViewKey, kind: DetailKind): DetailSelection {
-  const { route, history } = useReportRoute();
+  const history = useReportHistory();
+  const { route, entry } = useNavigationSnapshot(history);
   const detail = route.view === view ? route.detail : null;
   const selected = history.resolveDetail(kind, detail);
   const isUnknown = detail !== null && selected === null;
@@ -57,10 +70,8 @@ export function useDetailSelection(view: ViewKey, kind: DetailKind): DetailSelec
     if (isUnknown) history.navigate({ view, detail: null }, { replace: true });
   }, [history, isUnknown, view]);
 
-  const open = useCallback((key: string) => {
-    history.navigate({ view, detail: history.detailToken(kind, key) }, { parent: true, opener: describeFocus() });
-  }, [history, kind, view]);
+  const open = useOpenReportDetail(history, view, kind);
   const close = useCallback(() => history.closeDetail(), [history]);
 
-  return { selected, open, close };
+  return { selected, parentView: selected === null ? undefined : history.parentView(entry), open, close };
 }

@@ -68,6 +68,8 @@ The whole upload fails, with an error, when the file:
 
 **Users.** When `user_id` is present it is the account identity, so usage stays grouped across username changes; the username is the display name. A row with a blank username is shown under its user ID. Rows with no username, user ID or app client ID go into an unattributed usage bucket and are excluded from user details.
 
+Select a username in any report table to open its details. The breadcrumb returns to the section you came from.
+
 **Apps.** Rows with an `app_client_id` are [server-to-server usage](https://github.blog/changelog/2026-12-03-github-copilot-server-to-server-authentication-is-now-generally-available/) through GitHub App installation tokens, [billed to the organization where the app is installed](https://docs.github.com/copilot/how-tos/copilot-sdk/auth/server-to-server-tokens). They are grouped by `app_client_id` and appear in account, organization, cost center, model and billing views. Any username or user ID on these rows is report metadata, not a signed-in identity. App usage does not count against any user's quota.
 
 **Quotas.** Copilot access, Business and Enterprise quota values are defined in [`src/constants/pricing.ts`](../src/constants/pricing.ts). An attributed user with a reported quota of zero is on Copilot access; missing or unrecognized quotas are unknown. If a user has both zero and an included quota, the latest day wins, and zero wins on the same day (to handle rollout artifacts). The export does not distinguish Copilot access through an Enterprise Cloud license from Copilot Standalone.

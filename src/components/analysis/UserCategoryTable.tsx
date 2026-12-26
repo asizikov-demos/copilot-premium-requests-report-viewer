@@ -6,6 +6,8 @@ import { FormControl, TextInput } from '@primer/react';
 
 import { Table, TableBody, TableCell, TableEmptyRow, TableHead, TableHeader, TableRow, TableRowHeader } from '@/components/primitives/Table';
 import { paginateRows, TablePagination } from '@/components/primitives/TablePagination';
+import { UserDetailButton } from '@/components/users/UserDetailButton';
+import { useOpenUserDetail } from '@/navigation/ReportNavigation';
 import type { UserConsumptionCategory } from '@/utils/analytics/insights';
 import { formatDecimalQuantity } from '@/utils/formatters';
 
@@ -14,6 +16,7 @@ interface UserCategoryTableProps {
 }
 
 export function UserCategoryTable({ users }: UserCategoryTableProps) {
+  const openUser = useOpenUserDetail();
   const [query, setQuery] = useState('');
   const [currentPage, setCurrentPage] = useState(0);
   const matchingUsers = users.filter(user =>
@@ -44,7 +47,7 @@ export function UserCategoryTable({ users }: UserCategoryTableProps) {
           {visibleUsers.map(user => (
             <TableRow key={user.userKey ?? user.user}>
               <TableRowHeader>
-                {user.user}
+                <UserDetailButton account={user} onSelectUser={openUser} />
                 {user.userId && <span className="ml-2 text-xs font-normal text-(--fgColor-muted)">ID: {user.userId}</span>}
               </TableRowHeader>
               <TableCell kind="number">{formatDecimalQuantity(user.totalCredits)}</TableCell>

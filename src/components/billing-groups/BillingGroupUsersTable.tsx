@@ -4,6 +4,8 @@ import { FormControl, TextInput } from '@primer/react';
 
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableRowHeader } from '@/components/primitives/Table';
 import { paginateRows, TablePagination } from '@/components/primitives/TablePagination';
+import { UserDetailButton } from '@/components/users/UserDetailButton';
+import { useOpenUserDetail } from '@/navigation/ReportNavigation';
 import type { BillingCostLabels } from '@/utils/billingLabels';
 import type { DetailArtifacts } from '@/utils/ingestion/DetailAggregator';
 import { formatCurrency, formatDecimalQuantity, formatUsageAccount } from '@/utils/formatters';
@@ -16,6 +18,7 @@ interface BillingGroupUsersTableProps {
 }
 
 export function BillingGroupUsersTable({ groupLabel, userRows, showCosts, costLabels }: BillingGroupUsersTableProps) {
+  const openUser = useOpenUserDetail();
   const [userSearch, setUserSearch] = useState('');
   const [userPage, setUserPage] = useState(0);
   const accountsTitleId = useId();
@@ -78,7 +81,7 @@ export function BillingGroupUsersTable({ groupLabel, userRows, showCosts, costLa
               {paginatedUserRows.map((row) => (
                 <TableRow key={row.userKey ?? row.user}>
                   <TableRowHeader>
-                    {formatUsageAccount(row)}
+                    <UserDetailButton account={row} onSelectUser={openUser} />
                     {row.userId && <span className="ml-2 text-xs font-normal text-(--fgColor-muted)">ID: {row.userId}</span>}
                   </TableRowHeader>
                   <TableCell kind="number">{formatDecimalQuantity(row.quantity)}</TableCell>

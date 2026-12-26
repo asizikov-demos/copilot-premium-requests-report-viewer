@@ -31,6 +31,7 @@ export interface NavigationSnapshot {
 export interface EntryMemory {
   scrollY?: number;
   opener?: unknown;
+  parentView?: ReportRoute['view'];
 }
 
 export type DetailKind = 'user' | 'organization' | 'costCenter';
@@ -121,7 +122,14 @@ export class ReportHistory {
     const { report } = this.snapshot;
     if (report === null || sameRoute(route, this.snapshot.route)) return;
     if (opener !== undefined && !replace) this.remember(this.snapshot.entry).opener = opener;
+    if (parent && !replace && route.view !== this.snapshot.route.view) {
+      this.remember(this.nextEntry).parentView = this.snapshot.route.view;
+    }
     this.write(replace ? 'replace' : 'push', report, route, parent && !replace);
+  }
+
+  parentView(entry: number): ReportRoute['view'] | undefined {
+    return this.memory.get(entry)?.parentView;
   }
 
   /** In-app Back from a detail page: returns to the parent's existing entry instead of adding one. */

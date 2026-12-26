@@ -16,6 +16,7 @@ export interface UserDetailsHeaderProps {
   planName: string;
   summary: UserHeaderSummary;
   showIncluded?: boolean;
+  backLabel?: string;
   onBack: () => void;
   onCopyUser: () => void;
 }
@@ -54,7 +55,7 @@ function Stat({
 
 export function UserDetailsHeader({
   user, userId, appClientId, reportedUsernames, reportedUserIds,
-  planName, summary, showIncluded = true, onBack, onCopyUser,
+  planName, summary, showIncluded = true, backLabel = 'users', onBack, onCopyUser,
 }: UserDetailsHeaderProps) {
   const details = [
     ...(appClientId === undefined ? [{ label: 'Plan', value: planName }] : [
@@ -82,7 +83,7 @@ export function UserDetailsHeader({
               onClick={onBack}
               className="text-2xl font-semibold tracking-tight text-(--fgColor-accent) hover:underline rounded-sm"
             >
-              users
+              {backLabel}
             </button>
           </li>
           <li aria-hidden="true" className="text-2xl font-semibold tracking-tight text-(--fgColor-muted)">/</li>

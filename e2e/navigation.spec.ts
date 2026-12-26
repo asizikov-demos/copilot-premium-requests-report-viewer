@@ -90,6 +90,26 @@ test('opening or reloading a report address without a report shows the uploader'
   await expect(reportInfo(page)).toHaveCount(0);
 });
 
+test('a ranked consumer opens user details and the breadcrumb returns to AI Usage', async ({ page }) => {
+  await openUploader(page);
+  await loadSample(page);
+  await openSection(page, 'AI Usage');
+
+  const consumers = page.getByRole('table', { name: 'Top AI Credit Consumers' });
+  const account = consumers.getByRole('rowheader').first().getByRole('button');
+  const name = (await account.textContent())!.trim();
+  await account.click();
+
+  const breadcrumb = page.getByRole('navigation', { name: 'Breadcrumb' });
+  await expect(breadcrumb).toContainText(name);
+  await expect(page).toHaveURL(/#\/users\/\d+$/);
+  await expectPrivate(page, name);
+
+  await breadcrumb.getByRole('button', { name: 'AI Usage', exact: true }).click();
+  await expect(page).toHaveURL(/#\/ai-usage$/);
+  await expect(consumers.getByRole('button', { name, exact: true })).toBeFocused();
+});
+
 test('the organization filter stays above the sticky Users column', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 700, height: 1000 });
   await openUploader(page);

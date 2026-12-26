@@ -4,8 +4,10 @@ import React from 'react';
 
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableRowHeader } from '@/components/primitives/Table';
 import { paginateRows, TablePagination } from '@/components/primitives/TablePagination';
+import { UserDetailButton } from '@/components/users/UserDetailButton';
+import { useOpenUserDetail } from '@/navigation/ReportNavigation';
 import type { BillingCostLabels } from '@/utils/billingLabels';
-import { formatCurrency, formatDecimalQuantity, formatUsageAccount } from '@/utils/formatters';
+import { formatCurrency, formatDecimalQuantity } from '@/utils/formatters';
 
 export interface AgentUsageTableRow {
   user: string;
@@ -31,6 +33,7 @@ export function AgentUsersTable({
   showCosts,
   costLabels,
 }: AgentUsersTableProps) {
+  const openUser = useOpenUserDetail();
   const titleId = React.useId();
   const [paginationState, setPaginationState] = React.useState({ rows, page: 0 });
   const currentPage = paginationState.rows === rows ? paginationState.page : 0;
@@ -59,7 +62,7 @@ export function AgentUsersTable({
           {visibleRows.map((user) => (
             <TableRow key={user.userKey ?? user.user}>
               <TableRowHeader>
-                {formatUsageAccount(user)}
+                <UserDetailButton account={user} onSelectUser={openUser} />
                 {user.userId && <span className="ml-2 text-xs font-normal text-(--fgColor-muted)">ID: {user.userId}</span>}
               </TableRowHeader>
               <TableCell kind="number" className="text-(--fgColor-default)">
