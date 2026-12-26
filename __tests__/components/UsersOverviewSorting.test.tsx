@@ -93,6 +93,35 @@ describe('UsersOverview - sorting', () => {
     expect(table.getByRole('cell', { name: formatted })).toBeInTheDocument();
   });
 
+  it('announces what each amount means on the mobile user card', () => {
+    const user = 'test-user-one';
+    const costLabels = getBillingCostLabels();
+    render(
+      <UserResults
+        paginatedUserData={[{ user, totalCredits: 1, modelBreakdown: {} }]}
+        userCredits={new Map()}
+        userCosts={new Map([[user, { user, quantity: 1, gross: 3, discount: 2, net: 1 }]])}
+        costLabels={costLabels}
+        hasCosts
+        hasApps={false}
+        isMobile
+        filteredCount={1}
+        totalCount={1}
+        sortedCount={1}
+        activePage={1}
+        onPageChange={jest.fn()}
+        onSelectUser={jest.fn()}
+        getColumnSort={() => ({ direction: null, onSort: jest.fn() })}
+        getUserPlanDisplayName={() => 'Unknown'}
+      />
+    );
+
+    const card = screen.getByRole('button', { name: /test-user-one.*Unknown/ });
+    expect(card).toHaveAccessibleName(expect.stringContaining(`${costLabels.gross}: $3.00`));
+    expect(card).toHaveAccessibleName(expect.stringContaining(`${costLabels.discount}: -$2.00`));
+    expect(card).toHaveAccessibleName(expect.stringContaining(`${costLabels.net}: $1.00`));
+  });
+
   it('shows matching users after filtering from a later page', () => {
     const userData: UserSummary[] = Array.from({ length: 51 }, (_, index) => ({
       user: `test-user-${String(index).padStart(3, '0')}`,

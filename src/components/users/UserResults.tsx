@@ -85,10 +85,15 @@ export function UserResults({
                   {user.userId && <span className="ml-2">ID: {user.userId}</span>}
                 </div>
                 {hasCosts && ((costs?.gross ?? 0) > 0 || (costs?.discount ?? 0) > 0 || (costs?.net ?? 0) > 0) && (
-                  <div className="flex items-center gap-3 mt-1.5 text-xs font-mono tabular-nums">
-                    <span className="text-(--fgColor-muted)">{formatCurrency(costs?.gross ?? 0)}</span>
-                    <span className="text-(--fgColor-success)">-{formatCurrency(costs?.discount ?? 0)}</span>
-                    <span className="font-semibold text-(--fgColor-default)">{formatCurrency(costs?.net ?? 0)}</span>
+                  <div className="mt-1.5 text-xs font-mono tabular-nums">
+                    <span className="sr-only">
+                      {`${costLabels.gross}: ${formatCurrency(costs?.gross ?? 0)}; ${costLabels.discount}: -${formatCurrency(costs?.discount ?? 0)}; ${costLabels.net}: ${formatCurrency(costs?.net ?? 0)}`}
+                    </span>
+                    <div aria-hidden="true" className="flex items-center gap-3">
+                      <span className="text-(--fgColor-muted)">{formatCurrency(costs?.gross ?? 0)}</span>
+                      <span className="text-(--fgColor-success)">-{formatCurrency(costs?.discount ?? 0)}</span>
+                      <span className="font-semibold text-(--fgColor-default)">{formatCurrency(costs?.net ?? 0)}</span>
+                    </div>
                   </div>
                 )}
               </button>
