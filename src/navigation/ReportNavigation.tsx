@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, useSyncExternalStore } from 'react';
 
 import { describeFocus } from './focus';
-import { ReportHistory, createMemoryHost, type DetailKind, type NavigationSnapshot } from './reportHistory';
+import { ReportHistory, createMemoryHost, type DetailKind, type NavigationSnapshot, type ReportEntryViewState } from './reportHistory';
 import type { ReportRoute, ViewKey } from './routes';
 
 const ReportHistoryContext = createContext<ReportHistory | null>(null);
@@ -39,16 +39,39 @@ export function useReportRoute(): { route: ReportRoute; history: ReportHistory }
   return { route: useNavigationSnapshot(history).route, history };
 }
 
+/** Keep a list's presentation state in memory when its user detail page unmounts it. */
+export function useReportEntryViewState<K extends keyof ReportEntryViewState>(key: K, initial: ReportEntryViewState[K]) {
+  const history = useReportHistory();
+  const { entry } = useNavigationSnapshot(history);
+  const read = () => history.getEntryViewState(entry, key) ?? initial;
+  const value = useSyncExternalStore(history.subscribe, read, read);
+  const setValue = (next: ReportEntryViewState[K]) => history.setEntryViewState(entry, key, next);
+  return [value, setValue] as const;
+}
+
 interface DetailSelection {
   /** Name of the open user, organization or cost center; null on the list. */
   selected: string | null;
+  parentView?: ViewKey;
   open: (key: string) => void;
   close: () => void;
 }
 
+function useOpenReportDetail(history: ReportHistory, view: ViewKey, kind: DetailKind): (key: string) => void {
+  return useCallback((key: string) => {
+    history.navigate({ view, detail: history.detailToken(kind, key) }, { parent: true, opener: describeFocus() });
+  }, [history, kind, view]);
+}
+
+export function useOpenUserDetail(): (key: string) => void {
+  const history = useReportHistory();
+  return useOpenReportDetail(history, 'users', 'user');
+}
+
 /** A list page whose rows open detail pages, each with its own history entry. */
 export function useDetailSelection(view: ViewKey, kind: DetailKind): DetailSelection {
-  const { route, history } = useReportRoute();
+  const history = useReportHistory();
+  const { route, entry } = useNavigationSnapshot(history);
   const detail = route.view === view ? route.detail : null;
   const selected = history.resolveDetail(kind, detail);
   const isUnknown = detail !== null && selected === null;
@@ -57,10 +80,8 @@ export function useDetailSelection(view: ViewKey, kind: DetailKind): DetailSelec
     if (isUnknown) history.navigate({ view, detail: null }, { replace: true });
   }, [history, isUnknown, view]);
 
-  const open = useCallback((key: string) => {
-    history.navigate({ view, detail: history.detailToken(kind, key) }, { parent: true, opener: describeFocus() });
-  }, [history, kind, view]);
+  const open = useOpenReportDetail(history, view, kind);
   const close = useCallback(() => history.closeDetail(), [history]);
 
-  return { selected, open, close };
+  return { selected, parentView: selected === null ? undefined : history.parentView(entry), open, close };
 }

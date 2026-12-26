@@ -3,12 +3,14 @@
 import { useId, useMemo } from 'react';
 
 import { useAnalysisContext } from '@/context/AnalysisContext';
+import { useOpenUserDetail } from '@/navigation/ReportNavigation';
 import type { BillingUserTotals } from '@/utils/ingestion';
 import { getEffectiveAicQuantity } from '@/utils/aicFields';
-import { formatDecimalQuantity, formatPercentageOneDecimal, formatUsageAccount } from '@/utils/formatters';
+import { formatDecimalQuantity, formatPercentageOneDecimal } from '@/utils/formatters';
 
 import { UsersAicDistributionChart } from './charts/UsersAicDistributionChart';
 import { Table, TableBody, TableCell, TableEmptyRow, TableHead, TableHeader, TableRow, TableRowHeader } from './primitives/Table';
+import { UserDetailButton } from './users/UserDetailButton';
 
 interface RankedAicUser {
   user: string;
@@ -80,6 +82,7 @@ function buildAicConcentrationRows(rankedUsers: RankedAicUser[]): AicConcentrati
 }
 
 export function AiUsageOverview() {
+  const openUser = useOpenUserDetail();
   const concentrationId = useId();
   const topConsumersId = useId();
   const { billingArtifacts } = useAnalysisContext();
@@ -218,7 +221,7 @@ export function AiUsageOverview() {
                     {index + 1}
                   </TableCell>
                   <TableRowHeader>
-                    {formatUsageAccount(user)}
+                    <UserDetailButton account={user} onSelectUser={openUser} />
                     {user.userId && <span className="ml-2 text-xs font-normal text-(--fgColor-muted)">ID: {user.userId}</span>}
                   </TableRowHeader>
                   <TableCell kind="number" className="font-semibold text-(--fgColor-default)">

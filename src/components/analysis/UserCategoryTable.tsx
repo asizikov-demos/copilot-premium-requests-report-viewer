@@ -1,11 +1,12 @@
 'use client';
 
-import { useState } from 'react';
 import { SearchIcon } from '@primer/octicons-react';
 import { FormControl, TextInput } from '@primer/react';
 
 import { Table, TableBody, TableCell, TableEmptyRow, TableHead, TableHeader, TableRow, TableRowHeader } from '@/components/primitives/Table';
 import { paginateRows, TablePagination } from '@/components/primitives/TablePagination';
+import { UserDetailButton } from '@/components/users/UserDetailButton';
+import { useOpenUserDetail, useReportEntryViewState } from '@/navigation/ReportNavigation';
 import type { UserConsumptionCategory } from '@/utils/analytics/insights';
 import { formatDecimalQuantity } from '@/utils/formatters';
 
@@ -13,21 +14,23 @@ interface UserCategoryTableProps {
   users: UserConsumptionCategory[];
 }
 
+const initialListState = { query: '', page: 0 };
+
 export function UserCategoryTable({ users }: UserCategoryTableProps) {
-  const [query, setQuery] = useState('');
-  const [currentPage, setCurrentPage] = useState(0);
+  const openUser = useOpenUserDetail();
+  const [{ query, page }, setListState] = useReportEntryViewState('categoryUsers', initialListState);
   const matchingUsers = users.filter(user =>
     user.user.toLowerCase().includes(query.trim().toLowerCase()) ||
     user.userId?.toLowerCase().includes(query.trim().toLowerCase())
   );
-  const { pageItems: visibleUsers, activePage } = paginateRows(matchingUsers, currentPage);
+  const { pageItems: visibleUsers, activePage } = paginateRows(matchingUsers, page);
 
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-(--borderColor-default) px-5 py-3">
         <FormControl className="max-w-full">
           <FormControl.Label visuallyHidden>Search users in this group</FormControl.Label>
-          <TextInput type="search" leadingVisual={SearchIcon} value={query} onChange={event => { setQuery(event.target.value); setCurrentPage(0); }} placeholder="Find a user..." className="w-56 max-w-full" />
+          <TextInput type="search" leadingVisual={SearchIcon} value={query} onChange={event => setListState({ query: event.target.value, page: 0 })} placeholder="Find a user..." className="w-56 max-w-full" />
         </FormControl>
         <span className="text-xs text-(--fgColor-muted)" role="status">{matchingUsers.length} matching {matchingUsers.length === 1 ? 'user' : 'users'}</span>
       </div>
@@ -44,7 +47,7 @@ export function UserCategoryTable({ users }: UserCategoryTableProps) {
           {visibleUsers.map(user => (
             <TableRow key={user.userKey ?? user.user}>
               <TableRowHeader>
-                {user.user}
+                <UserDetailButton account={user} onSelectUser={openUser} />
                 {user.userId && <span className="ml-2 text-xs font-normal text-(--fgColor-muted)">ID: {user.userId}</span>}
               </TableRowHeader>
               <TableCell kind="number">{formatDecimalQuantity(user.totalCredits)}</TableCell>
@@ -63,7 +66,7 @@ export function UserCategoryTable({ users }: UserCategoryTableProps) {
         ariaLabel="User category pagination"
         currentPage={activePage}
         itemCount={matchingUsers.length}
-        onPageChange={setCurrentPage}
+        onPageChange={(nextPage) => setListState({ query, page: nextPage })}
       />
     </div>
   );

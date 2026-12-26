@@ -7,6 +7,7 @@ import type { UsersConsumptionHeatmapProps } from '@/components/charts/UsersCons
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { useSortableTable } from '@/hooks/useSortableTable';
 import { useDetailSelection } from '@/navigation/ReportNavigation';
+import { VIEW_LABELS } from '@/navigation/routes';
 import type { UserSummary } from '@/utils/analytics';
 import { getQuotaTier } from '@/utils/analytics/quota';
 import { getBillingCostLabels } from '@/utils/billingLabels';
@@ -47,7 +48,7 @@ export function UsersOverview({ userData, dailyCumulativeData, quotaArtifacts, u
   const [selectedCostCenter, setSelectedCostCenter] = useState(ALL_FILTERS_VALUE);
   const [selectedPlan, setSelectedPlan] = useState(ALL_FILTERS_VALUE);
   const [searchQuery, setSearchQuery] = useState('');
-  const { selected: selectedUser, open: openUser, close: closeUser } = useDetailSelection('users', 'user');
+  const { selected: selectedUser, parentView, open: openUser, close: closeUser } = useDetailSelection('users', 'user');
   const isMobile = useIsMobile();
   const userCosts = billingArtifacts?.userMap;
   const hasApps = userData.some((user) => user.appClientId !== undefined);
@@ -197,6 +198,7 @@ export function UsersOverview({ userData, dailyCumulativeData, quotaArtifacts, u
         userKey={selectedUser}
         userQuotaValue={getUserQuota(quotaArtifacts, selectedUser)}
         userAggregate={selectedUserAggregate ?? null}
+        backLabel={parentView ? VIEW_LABELS[parentView] : undefined}
         onBack={closeUser}
       />
     );

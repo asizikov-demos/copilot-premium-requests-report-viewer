@@ -31,6 +31,20 @@ export interface NavigationSnapshot {
 export interface EntryMemory {
   scrollY?: number;
   opener?: unknown;
+  parentView?: ReportRoute['view'];
+}
+
+interface UserListState {
+  query: string;
+  page: number;
+}
+
+export interface ReportEntryViewState {
+  categoryUsers: UserListState;
+  billingGroupUsers: UserListState;
+  agentShowChart: boolean;
+  agentUsersPage: number;
+  codeReviewUsersPage: number;
 }
 
 export type DetailKind = 'user' | 'organization' | 'costCenter';
@@ -80,6 +94,7 @@ export class ReportHistory {
   private nextEntry = 1;
   private readonly listeners = new Set<() => void>();
   private readonly memory = new Map<number, EntryMemory>();
+  private readonly entryViewStates = new Map<number, Partial<ReportEntryViewState>>();
   private readonly detailTokens = new Map<string, string>();
   private readonly detailKeys = new Map<string, { kind: DetailKind; key: string }>();
   /** Next.js keeps its router state in `history.state`; entries must keep it or Back reloads the page. */
@@ -108,6 +123,7 @@ export class ReportHistory {
     this.activeReport = report;
     this.detailTokens.clear();
     this.detailKeys.clear();
+    this.entryViewStates.clear();
     this.write(replace ? 'replace' : 'push', report, OVERVIEW_ROUTE, false);
   }
 
@@ -121,7 +137,26 @@ export class ReportHistory {
     const { report } = this.snapshot;
     if (report === null || sameRoute(route, this.snapshot.route)) return;
     if (opener !== undefined && !replace) this.remember(this.snapshot.entry).opener = opener;
+    if (parent && !replace && route.view !== this.snapshot.route.view) {
+      this.remember(this.nextEntry).parentView = this.snapshot.route.view;
+    }
     this.write(replace ? 'replace' : 'push', report, route, parent && !replace);
+  }
+
+  parentView(entry: number): ReportRoute['view'] | undefined {
+    return this.memory.get(entry)?.parentView;
+  }
+
+  getEntryViewState<K extends keyof ReportEntryViewState>(entry: number, key: K): ReportEntryViewState[K] | undefined {
+    return this.entryViewStates.get(entry)?.[key];
+  }
+
+  setEntryViewState<K extends keyof ReportEntryViewState>(entry: number, key: K, value: ReportEntryViewState[K]): void {
+    const state = this.entryViewStates.get(entry) ?? {};
+    if (Object.is(state[key], value)) return;
+    state[key] = value;
+    this.entryViewStates.set(entry, state);
+    this.listeners.forEach(listener => listener());
   }
 
   /** In-app Back from a detail page: returns to the parent's existing entry instead of adding one. */

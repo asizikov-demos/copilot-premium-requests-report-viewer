@@ -1,5 +1,4 @@
 import { useId } from 'react';
-import { Link } from '@primer/react';
 
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableRowHeader } from '@/components/primitives/Table';
 import { TablePagination } from '@/components/primitives/TablePagination';
@@ -8,6 +7,8 @@ import type { UserSummary } from '@/utils/analytics';
 import type { BillingCostLabels } from '@/utils/billingLabels';
 import { formatCurrency, formatDecimalQuantity, formatUsageAccount } from '@/utils/formatters';
 import type { BillingArtifacts } from '@/utils/ingestion';
+
+import { UserDetailButton } from './UserDetailButton';
 
 export type UserSortColumn = 'plan' | 'totalCredits' | 'gross' | 'discount' | 'net';
 
@@ -49,7 +50,7 @@ export function UserResults({
   const usersTitleId = useId();
 
   return (
-    <div className="bg-(--bgColor-default) border border-(--borderColor-default) rounded-md overflow-hidden">
+    <div className="isolate bg-(--bgColor-default) border border-(--borderColor-default) rounded-md overflow-hidden">
       <div className="px-5 py-4 border-b border-(--borderColor-default)">
         <h3 id={usersTitleId} className="text-sm font-medium text-(--fgColor-default)">{hasApps ? 'Users and apps' : 'Users'}</h3>
         <p className="text-xs text-(--fgColor-muted) mt-0.5">
@@ -134,19 +135,11 @@ export function UserResults({
               const credits = userCredits.get(userKey) ?? user.totalCredits;
               const costs = userCosts?.get(userKey);
               const planDisplay = user.appClientId === undefined ? getUserPlanDisplayName(userKey) : '—';
-              const accountName = formatUsageAccount(user);
 
               return (
                 <TableRow key={userKey} className="group">
                   <TableRowHeader className="sticky left-0 z-10 border-r border-(--borderColor-default) bg-(--bgColor-default) group-hover:bg-(--bgColor-muted) transition-colors duration-150">
-                    <Link
-                      as="button"
-                      type="button"
-                      onClick={() => onSelectUser(userKey)}
-                      title={`View details for ${accountName}${user.userId ? ` (user ID ${user.userId})` : ''}`}
-                    >
-                      {accountName}
-                    </Link>
+                    <UserDetailButton account={user} onSelectUser={onSelectUser} />
                     {user.userId && (
                       <span className="ml-2 text-xs text-(--fgColor-muted)">ID: {user.userId}</span>
                     )}

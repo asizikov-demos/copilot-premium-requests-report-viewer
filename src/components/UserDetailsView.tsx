@@ -24,6 +24,7 @@ export interface UserDetailsViewProps {
   userKey?: string;
   userQuotaValue: number | 'unknown';
   userAggregate?: UserSummary | null;
+  backLabel?: string;
   onBack: () => void;
 }
 
@@ -41,6 +42,7 @@ export function UserDetailsContent({
   userKey = user,
   userQuotaValue,
   userAggregate,
+  backLabel,
   onBack,
   data,
   reportMonth,
@@ -125,6 +127,7 @@ export function UserDetailsContent({
         planName={planName}
         summary={headerSummary}
         showIncluded={appClientId === undefined && showIncludedCredits}
+        backLabel={backLabel}
         onBack={onBack}
         onCopyUser={handleCopyUser}
       />

@@ -6,6 +6,8 @@ import { UsersOverview } from '@/components/UsersOverview';
 import { UserResults } from '@/components/users/UserResults';
 import { AnalysisProvider } from '@/context/AnalysisContext';
 import { PRICING } from '@/constants/pricing';
+import { ReportHistoryProvider } from '@/navigation/ReportNavigation';
+import { createMemoryHost, ReportHistory } from '@/navigation/reportHistory';
 import { getBillingCostLabels } from '@/utils/billingLabels';
 import { BillingAggregator, type NormalizedRow } from '@/utils/ingestion';
 import { aggregateRows, ingestRows } from '../helpers/aggregateRows';
@@ -597,18 +599,23 @@ describe('UsersOverview - sorting', () => {
         costCenter: 'test-cost-center-one',
       }),
     ];
+    const history = new ReportHistory(createMemoryHost());
+    history.start();
+    history.openReport(1);
+    history.navigate({ view: 'users', detail: null });
 
     render(
-      <AnalysisProvider ingestionResult={ingestRows(sourceRows)}
-        filename="test-report.csv" onReset={jest.fn()}>
-      <UsersOverview
-        userData={userData}
-        billingArtifacts={aggregateRows(new BillingAggregator(), sourceRows)}
-        dailyCumulativeData={[{ date: '2025-01-01T00:00:00Z', 'test-user-one': 10, 'test-user-two': 20 }]}
-        quotaArtifacts={quotaArtifacts}
-        usageArtifacts={makeUsage(userData)}
-      />
-      </AnalysisProvider>
+      <ReportHistoryProvider value={history}>
+        <AnalysisProvider ingestionResult={ingestRows(sourceRows)} filename="test-report.csv" onReset={jest.fn()}>
+          <UsersOverview
+            userData={userData}
+            billingArtifacts={aggregateRows(new BillingAggregator(), sourceRows)}
+            dailyCumulativeData={[{ date: '2025-01-01T00:00:00Z', 'test-user-one': 10, 'test-user-two': 20 }]}
+            quotaArtifacts={quotaArtifacts}
+            usageArtifacts={makeUsage(userData)}
+          />
+        </AnalysisProvider>
+      </ReportHistoryProvider>
     );
 
     fireEvent.click(screen.getByRole('button', { name: 'test-user-one' }));
