@@ -79,7 +79,7 @@ describe('UserConsumptionMetrics', () => {
     expect(within(screen.getByRole('table')).getAllByLabelText('Not reported').length).toBeGreaterThan(0);
   });
 
-  it('shows image token counts separately from the existing stacked token series', () => {
+  it('includes reported image tokens in the same daily stack as other token types', () => {
     jest.mocked(Bar).mockClear();
     render(<UserConsumptionMetrics rows={normalizeRows([
       { ...base, input: '100', image_input: '5', image_output: '0' },
@@ -96,7 +96,7 @@ describe('UserConsumptionMetrics', () => {
       .map(([props]) => props)
       .filter(({ dataKey }) => dataKey === 'imageInputTokens' || dataKey === 'imageOutputTokens');
     expect(imageBars).toHaveLength(2);
-    expect(imageBars.every(({ stackId }) => stackId === undefined)).toBe(true);
+    expect(imageBars.every(({ stackId }) => stackId === 'tokens')).toBe(true);
   });
 
   it('displays zero reported tokens alongside AI-credit usage', () => {

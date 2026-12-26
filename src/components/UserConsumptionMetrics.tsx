@@ -88,12 +88,9 @@ export function UserConsumptionMetrics({ metrics, reportMonth }: {
                     labelFormatter={value => `${value} (UTC)`}
                     formatter={(value, name) => [Number(value).toLocaleString(), String(name)]} />
                   <Legend wrapperStyle={{ fontSize: 12 }} formatter={(value) => <span className="text-(--fgColor-default)">{value}</span>} />
-                  {TOKEN_COLUMNS.map(({ field, label, color }) => (
+                  {tokenColumns.map(({ field, label, color }) => (
                     <Bar key={field} dataKey={field} stackId="tokens"
                       name={label} fill={color} isAnimationActive={false} />
-                  ))}
-                  {hasImageTokens && IMAGE_TOKEN_COLUMNS.map(({ field, label, color }) => (
-                    <Bar key={field} dataKey={field} name={label} fill={color} isAnimationActive={false} />
                   ))}
                 </BarChart>
               </ResponsiveContainer>

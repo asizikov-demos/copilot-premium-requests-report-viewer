@@ -196,6 +196,21 @@ describe('streaming ingestion', () => {
     ]);
   });
 
+  it('attributes rows by user ID when the username column is omitted and skips rows without an identity', async () => {
+    const userId = '0009007199254740993';
+    const result = await ingestCsv([
+      'date,sku,model,quantity,user_id',
+      `2026-07-01,copilot_ai_credit,test-model-one,2,${userId}`,
+      '2026-07-02,copilot_ai_credit,test-model-one,3," "',
+    ].join('\n'));
+
+    expect(result.rowsProcessed).toBe(1);
+    expect(result.skippedRows).toEqual({ missingRequiredFields: 1 });
+    expect(result.outputs.capturedRows).toEqual([
+      expect.objectContaining({ user: userId, userId, userKey: `user_id:${userId}`, isUnattributedUsage: false }),
+    ]);
+  });
+
   it('skips legacy request rows in a mixed export while completing with only AI credits', async () => {
     const csv = [
       'date,username,sku,unit_type,model,quantity,net_amount',
