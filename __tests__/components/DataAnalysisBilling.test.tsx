@@ -1,5 +1,6 @@
 import '@testing-library/jest-dom';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 
 import { DataAnalysis } from '@/components/DataAnalysis';
 import { preloadReportCode } from '@/components/analysis/reportViews';
@@ -102,6 +103,46 @@ function makeUsageBasedRows(): CSVData[] {
 beforeAll(() => preloadReportCode());
 
 describe('DataAnalysis billing summary', () => {
+  it.each([
+    { section: 'Insights', opener: /^Low adoption.*Explore/, table: 'Users in this group', search: 'Search users in this group', width: 1200 },
+    { section: 'Organizations', opener: 'View details', table: 'Users', search: 'Search users', width: 1200 },
+    { section: 'Agent Adoption', opener: 'Table', table: 'Agent Users', search: null, width: 700 },
+  ])('restores the $section user list and opener focus after visiting an account', async ({ section, opener, table, search, width }) => {
+    const viewport = jest.spyOn(window, 'innerWidth', 'get').mockReturnValue(width);
+    const scroll = jest.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    try {
+      const user = userEvent.setup();
+      const rows = Array.from({ length: 53 }, (_, index) => makeBillingRow({
+        username: index === 52 ? 'test-other-user' : `test-user-${String(index).padStart(2, '0')}`,
+        organization: 'test-org-one',
+        unit_type: 'ai-credits',
+        quantity: String(53 - index),
+      }));
+      render(<DataAnalysis ingestionResult={createIngestionResultFromRawRows(rows)} filename="test-report.csv" onReset={jest.fn()} />);
+
+      const sidebar = within(screen.getByRole('navigation', { name: 'Report sections' }));
+      await user.click(sidebar.getByRole('button', { name: section }));
+      await user.click(screen.getByRole('button', { name: opener }));
+      if (search) {
+        await user.type(screen.getByLabelText(search), 'test-user-');
+      }
+      await user.click(screen.getByRole('button', { name: 'Page 2' }));
+
+      const account = () => within(screen.getByRole('table', { name: table })).getByRole('button', { name: 'test-user-51' });
+      await user.click(account());
+      const breadcrumb = within(screen.getByRole('navigation', { name: 'Breadcrumb' }));
+      expect(breadcrumb.getByRole('button', { name: 'test-user-51' })).toBeInTheDocument();
+      await user.click(breadcrumb.getByRole('button', { name: section }));
+
+      if (search) expect(screen.getByLabelText(search)).toHaveValue('test-user-');
+      expect(screen.getByRole('button', { name: 'Page 2' })).toHaveAttribute('aria-current', 'page');
+      expect(account()).toHaveFocus();
+    } finally {
+      viewport.mockRestore();
+      scroll.mockRestore();
+    }
+  });
+
   it('shows app attribution in account, organization, model and AI usage views', () => {
     const result = createIngestionResultFromRawRows([
       makeBillingRow({ organization: 'test-org-one', quantity: '2' }),

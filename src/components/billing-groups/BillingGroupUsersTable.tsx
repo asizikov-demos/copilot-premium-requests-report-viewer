@@ -1,11 +1,11 @@
-import { useId, useMemo, useState } from 'react';
+import { useId, useMemo } from 'react';
 import { SearchIcon } from '@primer/octicons-react';
 import { FormControl, TextInput } from '@primer/react';
 
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableRowHeader } from '@/components/primitives/Table';
 import { paginateRows, TablePagination } from '@/components/primitives/TablePagination';
 import { UserDetailButton } from '@/components/users/UserDetailButton';
-import { useOpenUserDetail } from '@/navigation/ReportNavigation';
+import { useOpenUserDetail, useReportEntryViewState } from '@/navigation/ReportNavigation';
 import type { BillingCostLabels } from '@/utils/billingLabels';
 import type { DetailArtifacts } from '@/utils/ingestion/DetailAggregator';
 import { formatCurrency, formatDecimalQuantity, formatUsageAccount } from '@/utils/formatters';
@@ -17,10 +17,11 @@ interface BillingGroupUsersTableProps {
   costLabels: BillingCostLabels;
 }
 
+const initialListState = { query: '', page: 0 };
+
 export function BillingGroupUsersTable({ groupLabel, userRows, showCosts, costLabels }: BillingGroupUsersTableProps) {
   const openUser = useOpenUserDetail();
-  const [userSearch, setUserSearch] = useState('');
-  const [userPage, setUserPage] = useState(0);
+  const [{ query: userSearch, page: userPage }, setListState] = useReportEntryViewState('billingGroupUsers', initialListState);
   const accountsTitleId = useId();
   const hasApps = userRows.some((row) => row.appClientId !== undefined);
   const accountsLabel = hasApps ? 'Users and apps' : 'Users';
@@ -52,10 +53,7 @@ export function BillingGroupUsersTable({ groupLabel, userRows, showCosts, costLa
             block
             leadingVisual={SearchIcon}
             value={userSearch}
-            onChange={(event) => {
-              setUserSearch(event.target.value);
-              setUserPage(0);
-            }}
+            onChange={(event) => setListState({ query: event.target.value, page: 0 })}
             placeholder={hasApps ? 'Filter by user or app client ID...' : 'Filter by username...'}
             className="min-w-56"
           />
@@ -100,7 +98,7 @@ export function BillingGroupUsersTable({ groupLabel, userRows, showCosts, costLa
             ariaLabel="Users pagination"
             currentPage={activeUserPage}
             itemCount={filteredUserRows.length}
-            onPageChange={setUserPage}
+            onPageChange={(page) => setListState({ query: userSearch, page })}
           />
         </>
       ) : (

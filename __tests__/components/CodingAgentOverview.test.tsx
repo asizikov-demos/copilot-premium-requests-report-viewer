@@ -241,18 +241,21 @@ describe('CodingAgentOverview', () => {
     const agentTable = agentHeading.parentElement?.nextElementSibling?.querySelector('table') as HTMLTableElement;
     const agentRow = within(agentTable).getByText('test-user-one').closest('tr');
     expect(agentRow).not.toBeNull();
+    expect(within(agentRow as HTMLElement).getByRole('button', { name: 'test-user-one' })).toBeInTheDocument();
     expect(within(agentRow as HTMLElement).getByText('12.34')).toBeInTheDocument();
     expect(within(agentRow as HTMLElement).getByText('$0.12')).toBeInTheDocument();
     expect(within(agentRow as HTMLElement).getByText('-$0.10')).toBeInTheDocument();
     expect(within(agentRow as HTMLElement).getByText('$0.02')).toBeInTheDocument();
     const unattributedRow = within(agentTable).getByText('Unattributed AI Credits').closest('tr');
     expect(unattributedRow).not.toBeNull();
+    expect(within(unattributedRow as HTMLElement).queryByRole('button')).not.toBeInTheDocument();
     expect(within(unattributedRow as HTMLElement).getByText('4.00')).toBeInTheDocument();
 
     const reviewHeading = screen.getByRole('heading', { name: 'Code Review Users' });
     const reviewTable = reviewHeading.parentElement?.nextElementSibling?.querySelector('table') as HTMLTableElement;
     const syntheticRow = within(reviewTable).getByText('Unattributed AI Credits').closest('tr');
     expect(syntheticRow).not.toBeNull();
+    expect(within(syntheticRow as HTMLElement).queryByRole('button')).not.toBeInTheDocument();
     expect(within(syntheticRow as HTMLElement).getByText('2.00')).toBeInTheDocument();
     expect(within(syntheticRow as HTMLElement).getAllByText('$0.02')).toHaveLength(2);
   });

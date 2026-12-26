@@ -27,10 +27,9 @@ export function RouteFocus({ contentRef, snapshot, history }: RouteFocusProps) {
     const content = contentRef.current;
     if (cause === 'start' || !content) return;
     const memory = history.remember(entry);
-    const focusInContent = content.contains(document.activeElement) && document.activeElement !== content;
 
     if (cause === 'traverse') {
-      if (!focusInContent && !restoreFocus(content, memory.opener) && isFocusLost()) {
+      if (!restoreFocus(content, memory.opener) && isFocusLost()) {
         content.focus({ preventScroll: true });
       }
       window.scrollTo(0, memory.scrollY ?? 0);

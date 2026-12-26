@@ -1,10 +1,11 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useMemo } from 'react';
 import { Button } from '@primer/react';
 
 import { useAnalysisContext } from '@/context/AnalysisContext';
 import { useIsMobile } from '@/hooks/useIsMobile';
+import { useReportEntryViewState } from '@/navigation/ReportNavigation';
 import type { CodeReviewAnalysis, CodingAgentUser } from '@/types/csv';
 import { getBillingCostLabels } from '@/utils/billingLabels';
 import {
@@ -30,7 +31,7 @@ export function CodingAgentOverview({
   codeReviewAnalysis
 }: CodingAgentOverviewProps) {
   const isMobile = useIsMobile();
-  const [showChart, setShowChart] = useState(true);
+  const [showChart, setShowChart] = useReportEntryViewState('agentShowChart', true);
   const { billingPagesArtifacts, billingArtifacts, dailyBucketsArtifacts } = useAnalysisContext();
   const costLabels = useMemo(() => getBillingCostLabels(), []);
    
@@ -133,6 +134,7 @@ export function CodingAgentOverview({
           {(!isMobile || !showChart) && (
             <AgentUsersTable
               tableTitle={hasCodeReviewApps ? 'Code Review Users and Apps' : 'Code Review Users'}
+              pageStateKey="codeReviewUsersPage"
               rows={codeReviewTableRows}
               showCosts={showCosts}
               costLabels={costLabels}

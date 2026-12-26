@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, useSyncExternalStore } from 'react';
 
 import { describeFocus } from './focus';
-import { ReportHistory, createMemoryHost, type DetailKind, type NavigationSnapshot } from './reportHistory';
+import { ReportHistory, createMemoryHost, type DetailKind, type NavigationSnapshot, type ReportEntryViewState } from './reportHistory';
 import type { ReportRoute, ViewKey } from './routes';
 
 const ReportHistoryContext = createContext<ReportHistory | null>(null);
@@ -37,6 +37,16 @@ export function useNavigationSnapshot(history: ReportHistory): NavigationSnapsho
 export function useReportRoute(): { route: ReportRoute; history: ReportHistory } {
   const history = useReportHistory();
   return { route: useNavigationSnapshot(history).route, history };
+}
+
+/** Keep a list's presentation state in memory when its user detail page unmounts it. */
+export function useReportEntryViewState<K extends keyof ReportEntryViewState>(key: K, initial: ReportEntryViewState[K]) {
+  const history = useReportHistory();
+  const { entry } = useNavigationSnapshot(history);
+  const read = () => history.getEntryViewState(entry, key) ?? initial;
+  const value = useSyncExternalStore(history.subscribe, read, read);
+  const setValue = (next: ReportEntryViewState[K]) => history.setEntryViewState(entry, key, next);
+  return [value, setValue] as const;
 }
 
 interface DetailSelection {

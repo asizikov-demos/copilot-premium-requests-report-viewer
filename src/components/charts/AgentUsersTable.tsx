@@ -5,9 +5,10 @@ import React from 'react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableRowHeader } from '@/components/primitives/Table';
 import { paginateRows, TablePagination } from '@/components/primitives/TablePagination';
 import { UserDetailButton } from '@/components/users/UserDetailButton';
-import { useOpenUserDetail } from '@/navigation/ReportNavigation';
+import { AnalysisContext } from '@/context/AnalysisContext';
+import { useOpenUserDetail, useReportEntryViewState } from '@/navigation/ReportNavigation';
 import type { BillingCostLabels } from '@/utils/billingLabels';
-import { formatCurrency, formatDecimalQuantity } from '@/utils/formatters';
+import { formatCurrency, formatDecimalQuantity, formatUsageAccount } from '@/utils/formatters';
 
 export interface AgentUsageTableRow {
   user: string;
@@ -22,6 +23,7 @@ export interface AgentUsageTableRow {
 
 interface AgentUsersTableProps {
   tableTitle: string;
+  pageStateKey?: 'agentUsersPage' | 'codeReviewUsersPage';
   rows: AgentUsageTableRow[];
   showCosts: boolean;
   costLabels: BillingCostLabels;
@@ -29,14 +31,15 @@ interface AgentUsersTableProps {
 
 export function AgentUsersTable({
   tableTitle,
+  pageStateKey = 'agentUsersPage',
   rows,
   showCosts,
   costLabels,
 }: AgentUsersTableProps) {
   const openUser = useOpenUserDetail();
+  const detailUsers = React.useContext(AnalysisContext)?.detailPagesArtifacts.users;
   const titleId = React.useId();
-  const [paginationState, setPaginationState] = React.useState({ rows, page: 0 });
-  const currentPage = paginationState.rows === rows ? paginationState.page : 0;
+  const [currentPage, setCurrentPage] = useReportEntryViewState(pageStateKey, 0);
   const { pageItems: visibleRows, activePage } = paginateRows(rows, currentPage);
 
   return (
@@ -62,7 +65,9 @@ export function AgentUsersTable({
           {visibleRows.map((user) => (
             <TableRow key={user.userKey ?? user.user}>
               <TableRowHeader>
-                <UserDetailButton account={user} onSelectUser={openUser} />
+                {!detailUsers || detailUsers.has(user.userKey ?? user.user) ? (
+                  <UserDetailButton account={user} onSelectUser={openUser} />
+                ) : formatUsageAccount(user)}
                 {user.userId && <span className="ml-2 text-xs font-normal text-(--fgColor-muted)">ID: {user.userId}</span>}
               </TableRowHeader>
               <TableCell kind="number" className="text-(--fgColor-default)">
@@ -87,7 +92,7 @@ export function AgentUsersTable({
         ariaLabel={`${tableTitle} pagination`}
         currentPage={activePage}
         itemCount={rows.length}
-        onPageChange={(page) => setPaginationState({ rows, page })}
+        onPageChange={setCurrentPage}
       />
     </div>
   );
