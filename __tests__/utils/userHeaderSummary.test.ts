@@ -3,6 +3,10 @@ import { buildUserHeaderSummary } from '../helpers/detailFixtures';
 import { makeUsageRow } from '../helpers/testUtils';
 
 describe('buildUserHeaderSummary', () => {
+  it('leaves the billing period empty when there are no report rows', () => {
+    expect(buildUserHeaderSummary([], 1900, false).daysInPeriod).toBeNull();
+  });
+
   it('derives included and additional consumption from billed discount and net amounts', () => {
     const rows = [
       makeUsageRow({ day: '2026-06-01T00:00:00Z'.slice(0, 10), quantity: 1500, grossAmount: 15, discountAmount: 15, netAmount: 0, organization: 'test-org-two', costCenter: 'test-cost-center-one' }),
