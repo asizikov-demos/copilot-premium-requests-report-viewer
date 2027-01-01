@@ -1,4 +1,15 @@
-import { enumerateDatesInclusive } from '@/utils/dateKeys';
+import { daysInUtcMonth, enumerateDatesInclusive } from '@/utils/dateKeys';
+
+describe('daysInUtcMonth', () => {
+  it.each([
+    ['2024-02', 29],
+    ['2025-02', 28],
+    ['2026-04', 30],
+    ['2026-12', 31],
+  ])('returns the UTC day count for %s', (month, days) => {
+    expect(daysInUtcMonth(month)).toBe(days);
+  });
+});
 
 describe('enumerateDatesInclusive', () => {
   it('enumerates single day range', () => {

@@ -1,4 +1,5 @@
 import { PRICING } from '@/constants/pricing';
+import { daysInUtcMonth } from '@/utils/dateKeys';
 import { isCodeReviewModel, isCodingAgentModel } from '@/utils/productClassification';
 
 export interface UserHeaderSummary {
@@ -31,11 +32,6 @@ interface HeaderUsage {
   grossAmount?: number;
   discountAmount?: number;
   netAmount?: number;
-}
-
-function daysInUtcMonth(monthKey: string): number {
-  const [year, month] = monthKey.split('-').map(Number);
-  return new Date(Date.UTC(year, month, 0)).getUTCDate();
 }
 
 export class UserHeaderAccumulator {
