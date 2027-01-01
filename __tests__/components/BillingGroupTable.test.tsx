@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 
 import { BillingGroupRow, BillingGroupTable } from '@/components/BillingGroupTable';
+import { getBillingCostLabels } from '@/utils/billingLabels';
 
 interface OrganizationBillingGroupRow extends BillingGroupRow {
   users: number;
@@ -36,6 +37,7 @@ describe('BillingGroupTable', () => {
         rows={[billingRow]}
         hasCosts={true}
         detailIdPrefix="organization-details"
+        costLabels={getBillingCostLabels()}
         extraColumns={[{ key: 'users', header: 'Users', kind: 'number', render: (row) => row.users.toLocaleString() }]}
         endColumns={[{ key: 'details', header: 'Details', render: () => <button type="button">View details</button> }]}
       />
@@ -46,9 +48,9 @@ describe('BillingGroupTable', () => {
     expect(table.getByRole('columnheader', { name: 'Users' })).toBeInTheDocument();
     expect(table.getByRole('columnheader', { name: 'Details' })).toBeInTheDocument();
     expect(table.getByRole('button', { name: 'View details' })).toBeInTheDocument();
-    expect(table.getByRole('columnheader', { name: 'Gross' })).toBeInTheDocument();
-    expect(table.getByRole('columnheader', { name: 'Discount' })).toBeInTheDocument();
-    expect(table.getByRole('columnheader', { name: 'Net' })).toBeInTheDocument();
+    expect(table.getByRole('columnheader', { name: 'Gross Amount' })).toBeInTheDocument();
+    expect(table.getByRole('columnheader', { name: 'Included Credits' })).toBeInTheDocument();
+    expect(table.getByRole('columnheader', { name: 'Additional usage' })).toBeInTheDocument();
 
     const group = within(table.getByRole('rowheader', { name: 'test-org-one' })).getByRole('button');
     expect(group).toHaveAttribute('aria-expanded', 'false');
@@ -78,6 +80,7 @@ describe('BillingGroupTable', () => {
         rows={[billingRow]}
         hasCosts={false}
         detailIdPrefix="cost-center-details"
+        costLabels={getBillingCostLabels()}
       />
     );
 
@@ -86,6 +89,12 @@ describe('BillingGroupTable', () => {
     expect(screen.queryByRole('columnheader', { name: 'Gross' })).not.toBeInTheDocument();
     expect(screen.queryByRole('columnheader', { name: 'Discount' })).not.toBeInTheDocument();
     expect(screen.queryByRole('columnheader', { name: 'Net' })).not.toBeInTheDocument();
+
+    const group = within(screen.getByRole('rowheader', { name: 'test-org-one' })).getByRole('button');
+    fireEvent.click(group);
+    const details = within(screen.getByRole('table', { name: 'test-org-one product consumption' }));
+    expect(details.getAllByRole('columnheader')).toHaveLength(2);
+    expect(details.queryByRole('columnheader', { name: 'Gross Amount' })).not.toBeInTheDocument();
   });
 
   it('renders usage-based cost labels when supplied', () => {
@@ -97,15 +106,19 @@ describe('BillingGroupTable', () => {
         rows={[billingRow]}
         hasCosts={true}
         detailIdPrefix="cost-center-details"
-        grossColumnLabel="Gross Amount"
-        discountColumnLabel="Included Credits"
-        netColumnLabel="Additional usage"
+        costLabels={{
+          gross: 'Custom gross',
+          discount: 'Custom discount',
+          discountSummary: 'Custom discount summary',
+          net: 'Custom net',
+          netSummary: 'Custom net summary',
+        }}
       />
     );
 
-    expect(screen.getByRole('columnheader', { name: 'Gross Amount' })).toBeInTheDocument();
-    expect(screen.getByRole('columnheader', { name: 'Included Credits' })).toBeInTheDocument();
-    expect(screen.getByRole('columnheader', { name: 'Additional usage' })).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Custom gross' })).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Custom discount' })).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Custom net' })).toBeInTheDocument();
     expect(screen.queryByRole('columnheader', { name: 'Gross' })).not.toBeInTheDocument();
     expect(screen.queryByRole('columnheader', { name: 'Discount' })).not.toBeInTheDocument();
     expect(screen.queryByRole('columnheader', { name: 'Net' })).not.toBeInTheDocument();

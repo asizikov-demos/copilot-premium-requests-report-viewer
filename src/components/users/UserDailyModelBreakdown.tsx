@@ -1,8 +1,9 @@
 import { useId } from 'react';
 
+import { CostCells, CostColumnHeaders } from '@/components/primitives/CostColumns';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableRowHeader } from '@/components/primitives/Table';
 import type { BillingCostLabels } from '@/utils/billingLabels';
-import { formatCurrency, formatDecimalQuantity } from '@/utils/formatters';
+import { formatDecimalQuantity } from '@/utils/formatters';
 import type { DetailArtifacts } from '@/utils/ingestion/DetailAggregator';
 
 interface UserDailyModelBreakdownProps {
@@ -42,13 +43,11 @@ export function UserDailyModelBreakdown({
                 <TableHeader kind="number">Cache Success Rate</TableHeader>
               )}
               {hasBillingData && (
-                <>
-                  <TableHeader kind="number">{userCostLabels.gross}</TableHeader>
-                  {showIncludedCredits && (
-                    <TableHeader kind="number">{userCostLabels.discountSummary}</TableHeader>
-                  )}
-                  <TableHeader kind="number">{userCostLabels.netSummary}</TableHeader>
-                </>
+                <CostColumnHeaders
+                  labels={userCostLabels}
+                  summaryLabels
+                  showDiscount={showIncludedCredits}
+                />
               )}
             </TableRow>
           </TableHead>
@@ -85,13 +84,7 @@ export function UserDailyModelBreakdown({
                   </TableCell>
                 )}
                 {hasBillingData && (
-                  <>
-                    <TableCell kind="number">{formatCurrency(row.gross)}</TableCell>
-                    {showIncludedCredits && (
-                      <TableCell kind="number" className="text-(--fgColor-success)">-{formatCurrency(row.discount)}</TableCell>
-                    )}
-                    <TableCell kind="number" className="font-semibold text-(--fgColor-default)">{formatCurrency(row.net)}</TableCell>
-                  </>
+                  <CostCells values={row} showDiscount={showIncludedCredits} />
                 )}
               </TableRow>
             ))}

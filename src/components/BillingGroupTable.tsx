@@ -4,9 +4,12 @@ import React, { useId, useMemo, useState } from 'react';
 import { ChevronRightIcon } from '@primer/octicons-react';
 import { Link } from '@primer/react';
 
-import { Table, TableBody, TableCell, TableDetailRow, TableHead, TableHeader, TableRow, TableRowHeader, type TableColumnKind } from '@/components/primitives/Table';
+import { ProductBreakdownDetailRow } from '@/components/billing-groups/ProductBreakdownDetailRow';
+import { CostCells, CostColumnHeaders } from '@/components/primitives/CostColumns';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableRowHeader, type TableColumnKind } from '@/components/primitives/Table';
+import type { BillingCostLabels } from '@/utils/billingLabels';
 import { buildBillingGroupRows, type BillingGroupTotals, type BillingPageGroup } from '@/utils/ingestion';
-import { formatCurrency, formatDecimalQuantity } from '@/utils/formatters';
+import { formatDecimalQuantity } from '@/utils/formatters';
 import {
   ProductCost,
 } from '@/utils/productCosts';
@@ -64,9 +67,7 @@ interface BillingGroupTableProps<T extends BillingGroupRow> {
   rows: T[];
   hasCosts: boolean;
   detailIdPrefix: string;
-  grossColumnLabel?: string;
-  discountColumnLabel?: string;
-  netColumnLabel?: string;
+  costLabels: BillingCostLabels;
   extraColumns?: Array<BillingGroupExtraColumn<T>>;
   endColumns?: Array<BillingGroupExtraColumn<T>>;
 }
@@ -78,9 +79,7 @@ export function BillingGroupTable<T extends BillingGroupRow>({
   rows,
   hasCosts,
   detailIdPrefix,
-  grossColumnLabel = 'Gross',
-  discountColumnLabel = 'Discount',
-  netColumnLabel = 'Net',
+  costLabels,
   extraColumns = [],
   endColumns = [],
 }: BillingGroupTableProps<T>) {
@@ -105,13 +104,7 @@ export function BillingGroupTable<T extends BillingGroupRow>({
                 </TableHeader>
               ))}
               <TableHeader kind="number">AI Credits</TableHeader>
-              {hasCosts && (
-                <>
-                  <TableHeader kind="number">{grossColumnLabel}</TableHeader>
-                  <TableHeader kind="number">{discountColumnLabel}</TableHeader>
-                  <TableHeader kind="number">{netColumnLabel}</TableHeader>
-                </>
-              )}
+              {hasCosts && <CostColumnHeaders labels={costLabels} />}
               {endColumns.map((column) => (
                 <TableHeader key={column.key} kind={column.kind}>
                   {column.header}
@@ -154,19 +147,7 @@ export function BillingGroupTable<T extends BillingGroupRow>({
                     <TableCell kind="number">
                       {formatDecimalQuantity(row.credits)}
                     </TableCell>
-                    {hasCosts && (
-                      <>
-                        <TableCell kind="number">
-                          {formatCurrency(row.gross)}
-                        </TableCell>
-                        <TableCell kind="number" className="text-(--fgColor-success)">
-                          -{formatCurrency(row.discount)}
-                        </TableCell>
-                        <TableCell kind="number" className="font-semibold text-(--fgColor-default)">
-                          {formatCurrency(row.net)}
-                        </TableCell>
-                      </>
-                    )}
+                    {hasCosts && <CostCells values={row} />}
                     {endColumns.map((column) => (
                       <TableCell key={column.key} kind={column.kind}>
                         {column.render(row)}
@@ -174,38 +155,14 @@ export function BillingGroupTable<T extends BillingGroupRow>({
                     ))}
                   </TableRow>
                   {isExpanded && row.products.length > 0 && (
-                    <TableDetailRow id={detailsId} columnCount={detailColSpan}>
-                      <Table density="compact" aria-label={`${row.name} product consumption`}>
-                        <TableHead>
-                          <TableRow>
-                            <TableHeader><span className="ml-7">Product</span></TableHeader>
-                            <TableHeader kind="number">AI Credits</TableHeader>
-                            {hasCosts && (
-                              <>
-                                <TableHeader kind="number">{grossColumnLabel}</TableHeader>
-                                <TableHeader kind="number">{discountColumnLabel}</TableHeader>
-                                <TableHeader kind="number">{netColumnLabel}</TableHeader>
-                              </>
-                            )}
-                          </TableRow>
-                        </TableHead>
-                        <TableBody>
-                          {row.products.map((product) => (
-                            <TableRow key={product.label}>
-                              <TableRowHeader><span className="ml-7">{product.label}</span></TableRowHeader>
-                              <TableCell kind="number">{formatDecimalQuantity(product.credits)}</TableCell>
-                              {hasCosts && (
-                                <>
-                                  <TableCell kind="number">{formatCurrency(product.gross)}</TableCell>
-                                  <TableCell kind="number" className="text-(--fgColor-success)">-{formatCurrency(product.discount)}</TableCell>
-                                  <TableCell kind="number" className="font-semibold text-(--fgColor-default)">{formatCurrency(product.net)}</TableCell>
-                                </>
-                              )}
-                            </TableRow>
-                          ))}
-                        </TableBody>
-                      </Table>
-                    </TableDetailRow>
+                    <ProductBreakdownDetailRow
+                      id={detailsId}
+                      columnCount={detailColSpan}
+                      ariaLabel={`${row.name} product consumption`}
+                      products={row.products}
+                      showCosts={hasCosts}
+                      costLabels={costLabels}
+                    />
                   )}
                 </React.Fragment>
               );

@@ -2,13 +2,14 @@ import { useId, useMemo } from 'react';
 import { SearchIcon } from '@primer/octicons-react';
 import { FormControl, TextInput } from '@primer/react';
 
+import { CostCells, CostColumnHeaders } from '@/components/primitives/CostColumns';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableRowHeader } from '@/components/primitives/Table';
 import { paginateRows, TablePagination } from '@/components/primitives/TablePagination';
 import { UserDetailButton } from '@/components/users/UserDetailButton';
 import { useOpenUserDetail, useReportEntryViewState } from '@/navigation/ReportNavigation';
 import type { BillingCostLabels } from '@/utils/billingLabels';
 import type { DetailArtifacts } from '@/utils/ingestion/DetailAggregator';
-import { formatCurrency, formatDecimalQuantity, formatUsageAccount } from '@/utils/formatters';
+import { formatDecimalQuantity, formatUsageAccount } from '@/utils/formatters';
 
 interface BillingGroupUsersTableProps {
   groupLabel: string;
@@ -66,13 +67,7 @@ export function BillingGroupUsersTable({ groupLabel, userRows, showCosts, costLa
               <TableRow>
                 <TableHeader>{hasApps ? 'User / app' : 'User'}</TableHeader>
                 <TableHeader kind="number">AI Credits</TableHeader>
-                {showCosts && (
-                  <>
-                    <TableHeader kind="number">{costLabels.gross}</TableHeader>
-                    <TableHeader kind="number">{costLabels.discount}</TableHeader>
-                    <TableHeader kind="number">{costLabels.net}</TableHeader>
-                  </>
-                )}
+                {showCosts && <CostColumnHeaders labels={costLabels} />}
               </TableRow>
             </TableHead>
             <TableBody>
@@ -83,13 +78,7 @@ export function BillingGroupUsersTable({ groupLabel, userRows, showCosts, costLa
                     {row.userId && <span className="ml-2 text-xs font-normal text-(--fgColor-muted)">ID: {row.userId}</span>}
                   </TableRowHeader>
                   <TableCell kind="number">{formatDecimalQuantity(row.quantity)}</TableCell>
-                  {showCosts && (
-                    <>
-                      <TableCell kind="number">{formatCurrency(row.gross)}</TableCell>
-                      <TableCell kind="number" className="text-(--fgColor-success)">-{formatCurrency(row.discount)}</TableCell>
-                      <TableCell kind="number" className="font-semibold text-(--fgColor-default)">{formatCurrency(row.net)}</TableCell>
-                    </>
-                  )}
+                  {showCosts && <CostCells values={row} />}
                 </TableRow>
               ))}
             </TableBody>

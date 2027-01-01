@@ -2,13 +2,14 @@
 
 import React from 'react';
 
+import { CostCells, CostColumnHeaders } from '@/components/primitives/CostColumns';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableRowHeader } from '@/components/primitives/Table';
 import { paginateRows, TablePagination } from '@/components/primitives/TablePagination';
 import { UserDetailButton } from '@/components/users/UserDetailButton';
 import { AnalysisContext } from '@/context/AnalysisContext';
 import { useOpenUserDetail, useReportEntryViewState } from '@/navigation/ReportNavigation';
 import type { BillingCostLabels } from '@/utils/billingLabels';
-import { formatCurrency, formatDecimalQuantity, formatUsageAccount } from '@/utils/formatters';
+import { formatDecimalQuantity, formatUsageAccount } from '@/utils/formatters';
 
 export interface AgentUsageTableRow {
   user: string;
@@ -52,13 +53,7 @@ export function AgentUsersTable({
           <TableRow>
             <TableHeader>{rows.some((row) => row.appClientId !== undefined) ? 'User / app' : 'User'}</TableHeader>
             <TableHeader kind="number">AI Credits</TableHeader>
-            {showCosts && (
-              <>
-                <TableHeader kind="number">{costLabels.gross}</TableHeader>
-                <TableHeader kind="number">{costLabels.discount}</TableHeader>
-                <TableHeader kind="number">{costLabels.net}</TableHeader>
-              </>
-            )}
+            {showCosts && <CostColumnHeaders labels={costLabels} />}
           </TableRow>
         </TableHead>
         <TableBody>
@@ -74,15 +69,11 @@ export function AgentUsersTable({
                 {formatDecimalQuantity(user.quantity)}
               </TableCell>
               {showCosts && (
-                <>
-                  <TableCell kind="number">{formatCurrency(user.gross)}</TableCell>
-                  <TableCell kind="number" className="text-(--fgColor-success)">
-                    -{formatCurrency(user.included)}
-                  </TableCell>
-                  <TableCell kind="number" className="font-semibold text-(--fgColor-default)">
-                    {formatCurrency(user.additional)}
-                  </TableCell>
-                </>
+                <CostCells values={{
+                  gross: user.gross,
+                  discount: user.included,
+                  net: user.additional,
+                }} />
               )}
             </TableRow>
           ))}

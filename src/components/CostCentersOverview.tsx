@@ -39,9 +39,7 @@ export function CostCentersOverview() {
       rows={costCenterRows}
       hasCosts={hasCosts}
       detailIdPrefix="cost-center-details"
-      grossColumnLabel={costLabels.gross}
-      discountColumnLabel={costLabels.discount}
-      netColumnLabel={costLabels.net}
+      costLabels={costLabels}
       endColumns={[createDetailsColumn(openCostCenter)]}
     />
   );

@@ -1,8 +1,9 @@
 import { useId } from 'react';
 
+import { CostCells, CostColumnHeaders } from '@/components/primitives/CostColumns';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableRowHeader } from '@/components/primitives/Table';
 import type { BillingCostLabels } from '@/utils/billingLabels';
-import { formatCurrency, formatDecimalQuantity } from '@/utils/formatters';
+import { formatDecimalQuantity } from '@/utils/formatters';
 import type { DetailArtifacts } from '@/utils/ingestion/DetailAggregator';
 
 interface UserBillingTablesProps {
@@ -30,11 +31,7 @@ export function UserBillingTables({
                 <TableRow>
                   <TableHeader>Cost Center</TableHeader>
                   <TableHeader kind="number">AI Credits</TableHeader>
-                  <TableHeader kind="number">{userCostLabels.gross}</TableHeader>
-                  {showIncludedCredits && (
-                    <TableHeader kind="number">{userCostLabels.discount}</TableHeader>
-                  )}
-                  <TableHeader kind="number">{userCostLabels.net}</TableHeader>
+                  <CostColumnHeaders labels={userCostLabels} showDiscount={showIncludedCredits} />
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -42,11 +39,7 @@ export function UserBillingTables({
                   <TableRow key={costCenter.name}>
                     <TableRowHeader className="whitespace-normal">{costCenter.name}</TableRowHeader>
                     <TableCell kind="number">{formatDecimalQuantity(costCenter.quantity)}</TableCell>
-                    <TableCell kind="number">{formatCurrency(costCenter.gross)}</TableCell>
-                    {showIncludedCredits && (
-                      <TableCell kind="number" className="text-(--fgColor-success)">-{formatCurrency(costCenter.discount)}</TableCell>
-                    )}
-                    <TableCell kind="number" className="font-semibold text-(--fgColor-default)">{formatCurrency(costCenter.net)}</TableCell>
+                    <CostCells values={costCenter} showDiscount={showIncludedCredits} />
                   </TableRow>
                 ))}
               </TableBody>
@@ -64,11 +57,7 @@ export function UserBillingTables({
                 <TableRow>
                   <TableHeader>Product</TableHeader>
                   <TableHeader kind="number">AI Credits</TableHeader>
-                  <TableHeader kind="number">{userCostLabels.gross}</TableHeader>
-                  {showIncludedCredits && (
-                    <TableHeader kind="number">{userCostLabels.discount}</TableHeader>
-                  )}
-                  <TableHeader kind="number">{userCostLabels.net}</TableHeader>
+                  <CostColumnHeaders labels={userCostLabels} showDiscount={showIncludedCredits} />
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -76,11 +65,7 @@ export function UserBillingTables({
                   <TableRow key={product.label}>
                     <TableRowHeader className="whitespace-normal">{product.label}</TableRowHeader>
                     <TableCell kind="number">{formatDecimalQuantity(product.credits)}</TableCell>
-                    <TableCell kind="number">{formatCurrency(product.gross)}</TableCell>
-                    {showIncludedCredits && (
-                      <TableCell kind="number" className="text-(--fgColor-success)">-{formatCurrency(product.discount)}</TableCell>
-                    )}
-                    <TableCell kind="number" className="font-semibold text-(--fgColor-default)">{formatCurrency(product.net)}</TableCell>
+                    <CostCells values={product} showDiscount={showIncludedCredits} />
                   </TableRow>
                 ))}
               </TableBody>

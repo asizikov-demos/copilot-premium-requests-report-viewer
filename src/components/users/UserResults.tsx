@@ -1,11 +1,12 @@
 import { useId } from 'react';
 
+import { CostCells, CostColumnHeaders, CostSummary } from '@/components/primitives/CostColumns';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableRowHeader } from '@/components/primitives/Table';
 import { TablePagination } from '@/components/primitives/TablePagination';
 import type { ColumnSort } from '@/hooks/useSortableTable';
 import type { UserSummary } from '@/utils/analytics';
 import type { BillingCostLabels } from '@/utils/billingLabels';
-import { formatCurrency, formatDecimalQuantity, formatUsageAccount } from '@/utils/formatters';
+import { formatDecimalQuantity, formatUsageAccount } from '@/utils/formatters';
 import type { BillingArtifacts } from '@/utils/ingestion';
 
 import { UserDetailButton } from './UserDetailButton';
@@ -66,6 +67,11 @@ export function UserResults({
             const credits = userCredits.get(userKey) ?? user.totalCredits;
             const costs = userCosts?.get(userKey);
             const planDisplay = user.appClientId === undefined ? getUserPlanDisplayName(userKey) : '—';
+            const costValues = {
+              gross: costs?.gross ?? 0,
+              discount: costs?.discount ?? 0,
+              net: costs?.net ?? 0,
+            };
 
             return (
               <button
@@ -86,16 +92,7 @@ export function UserResults({
                   {user.userId && <span className="ml-2">ID: {user.userId}</span>}
                 </div>
                 {hasCosts && ((costs?.gross ?? 0) > 0 || (costs?.discount ?? 0) > 0 || (costs?.net ?? 0) > 0) && (
-                  <div className="mt-1.5 text-xs font-mono tabular-nums">
-                    <span className="sr-only">
-                      {`${costLabels.gross}: ${formatCurrency(costs?.gross ?? 0)}; ${costLabels.discount}: -${formatCurrency(costs?.discount ?? 0)}; ${costLabels.net}: ${formatCurrency(costs?.net ?? 0)}`}
-                    </span>
-                    <div aria-hidden="true" className="flex items-center gap-3">
-                      <span className="text-(--fgColor-muted)">{formatCurrency(costs?.gross ?? 0)}</span>
-                      <span className="text-(--fgColor-success)">-{formatCurrency(costs?.discount ?? 0)}</span>
-                      <span className="font-semibold text-(--fgColor-default)">{formatCurrency(costs?.net ?? 0)}</span>
-                    </div>
-                  </div>
+                  <CostSummary className="mt-1.5" labels={costLabels} values={costValues} />
                 )}
               </button>
             );
@@ -121,11 +118,15 @@ export function UserResults({
               <TableHeader sort={getColumnSort('plan')} className="min-w-24">Plan</TableHeader>
               <TableHeader kind="number" sort={getColumnSort('totalCredits')} className="min-w-32">Total AI Credits</TableHeader>
               {hasCosts && (
-                <>
-                  <TableHeader kind="number" sort={getColumnSort('gross')} className="min-w-28">{costLabels.gross}</TableHeader>
-                  <TableHeader kind="number" sort={getColumnSort('discount')} className="min-w-28">{costLabels.discount}</TableHeader>
-                  <TableHeader kind="number" sort={getColumnSort('net')} className="min-w-24">{costLabels.net}</TableHeader>
-                </>
+                <CostColumnHeaders
+                  labels={costLabels}
+                  sorts={{
+                    gross: getColumnSort('gross'),
+                    discount: getColumnSort('discount'),
+                    net: getColumnSort('net'),
+                  }}
+                  classNames={{ gross: 'min-w-28', discount: 'min-w-28', net: 'min-w-24' }}
+                />
               )}
             </TableRow>
           </TableHead>
@@ -149,15 +150,11 @@ export function UserResults({
                     {formatDecimalQuantity(credits)}
                   </TableCell>
                   {hasCosts && (
-                    <>
-                      <TableCell kind="number">{formatCurrency(costs?.gross ?? 0)}</TableCell>
-                      <TableCell kind="number" className="text-(--fgColor-success)">
-                        -{formatCurrency(costs?.discount ?? 0)}
-                      </TableCell>
-                      <TableCell kind="number" className="font-semibold text-(--fgColor-default)">
-                        {formatCurrency(costs?.net ?? 0)}
-                      </TableCell>
-                    </>
+                    <CostCells values={{
+                      gross: costs?.gross ?? 0,
+                      discount: costs?.discount ?? 0,
+                      net: costs?.net ?? 0,
+                    }} />
                   )}
                 </TableRow>
               );

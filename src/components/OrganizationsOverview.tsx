@@ -43,9 +43,7 @@ export function OrganizationsOverview() {
       rows={orgRows}
       hasCosts={hasCosts}
       detailIdPrefix="organization-details"
-      grossColumnLabel={costLabels.gross}
-      discountColumnLabel={costLabels.discount}
-      netColumnLabel={costLabels.net}
+      costLabels={costLabels}
       extraColumns={[
         {
           key: 'users',

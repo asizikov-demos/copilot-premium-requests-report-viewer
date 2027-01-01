@@ -1,10 +1,13 @@
 import { Fragment, useId, useState } from 'react';
 import { ChevronRightIcon } from '@primer/octicons-react';
 
-import { Table, TableBody, TableCell, TableDetailRow, TableHead, TableHeader, TableRow, TableRowHeader } from '@/components/primitives/Table';
+import { CostCells, CostColumnHeaders } from '@/components/primitives/CostColumns';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableRowHeader } from '@/components/primitives/Table';
 import type { BillingCostLabels } from '@/utils/billingLabels';
-import { formatCurrency, formatDecimalQuantity, formatUtcDateLabel } from '@/utils/formatters';
+import { formatDecimalQuantity, formatUtcDateLabel } from '@/utils/formatters';
 import type { DetailArtifacts } from '@/utils/ingestion/DetailAggregator';
+
+import { ProductBreakdownDetailRow } from './ProductBreakdownDetailRow';
 
 interface BillingGroupDailyTableProps {
   dailyRows: DetailArtifacts['dailyRows'];
@@ -31,13 +34,7 @@ export function BillingGroupDailyTable({ dailyRows, detailIdPrefix, showCosts, c
           <TableRow>
             <TableHeader>Date</TableHeader>
             <TableHeader kind="number">AI Credits</TableHeader>
-            {showCosts && (
-              <>
-                <TableHeader kind="number">{costLabels.gross}</TableHeader>
-                <TableHeader kind="number">{costLabels.discount}</TableHeader>
-                <TableHeader kind="number">{costLabels.net}</TableHeader>
-              </>
-            )}
+            {showCosts && <CostColumnHeaders labels={costLabels} />}
           </TableRow>
         </TableHead>
         <TableBody>
@@ -70,47 +67,17 @@ export function BillingGroupDailyTable({ dailyRows, detailIdPrefix, showCosts, c
                   <TableCell kind="number" className="font-semibold text-(--fgColor-default)">
                     {formatDecimalQuantity(row.quantity)}
                   </TableCell>
-                  {showCosts && (
-                    <>
-                      <TableCell kind="number">{formatCurrency(row.gross)}</TableCell>
-                      <TableCell kind="number" className="text-(--fgColor-success)">-{formatCurrency(row.discount)}</TableCell>
-                      <TableCell kind="number" className="font-semibold text-(--fgColor-default)">{formatCurrency(row.net)}</TableCell>
-                    </>
-                  )}
+                  {showCosts && <CostCells values={row} />}
                 </TableRow>
                 {isExpanded && row.products.length > 0 && (
-                  <TableDetailRow id={detailsId} columnCount={detailColSpan}>
-                    <Table density="compact" aria-label={`${formatUtcDateLabel(row.date)} product consumption`}>
-                      <TableHead>
-                        <TableRow>
-                          <TableHeader><span className="ml-7">Product</span></TableHeader>
-                          <TableHeader kind="number">AI Credits</TableHeader>
-                          {showCosts && (
-                            <>
-                              <TableHeader kind="number">{costLabels.gross}</TableHeader>
-                              <TableHeader kind="number">{costLabels.discount}</TableHeader>
-                              <TableHeader kind="number">{costLabels.net}</TableHeader>
-                            </>
-                          )}
-                        </TableRow>
-                      </TableHead>
-                      <TableBody>
-                        {row.products.map((product) => (
-                          <TableRow key={product.label}>
-                            <TableRowHeader><span className="ml-7">{product.label}</span></TableRowHeader>
-                            <TableCell kind="number">{formatDecimalQuantity(product.credits)}</TableCell>
-                            {showCosts && (
-                              <>
-                                <TableCell kind="number">{formatCurrency(product.gross)}</TableCell>
-                                <TableCell kind="number" className="text-(--fgColor-success)">-{formatCurrency(product.discount)}</TableCell>
-                                <TableCell kind="number" className="font-semibold text-(--fgColor-default)">{formatCurrency(product.net)}</TableCell>
-                              </>
-                            )}
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
-                  </TableDetailRow>
+                  <ProductBreakdownDetailRow
+                    id={detailsId}
+                    columnCount={detailColSpan}
+                    ariaLabel={`${formatUtcDateLabel(row.date)} product consumption`}
+                    products={row.products}
+                    showCosts={showCosts}
+                    costLabels={costLabels}
+                  />
                 )}
               </Fragment>
             );
