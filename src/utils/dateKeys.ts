@@ -18,7 +18,10 @@ export function enumerateDatesInclusive(start: string, end: string): string[] {
  */
 export function daysInUtcMonth(monthKey: string): number {
   const [year, month] = monthKey.split('-').map(Number);
-  return new Date(Date.UTC(year, month, 0)).getUTCDate();
+  const lookupYear = /^\d{4}-(0[1-9]|1[0-2])$/.test(monthKey) && year < 100
+    ? year + 400
+    : year;
+  return new Date(Date.UTC(lookupYear, month, 0)).getUTCDate();
 }
 
 /**
