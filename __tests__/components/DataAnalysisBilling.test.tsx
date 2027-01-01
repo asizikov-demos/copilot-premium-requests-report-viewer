@@ -6,6 +6,7 @@ import { DataAnalysis } from '@/components/DataAnalysis';
 import { preloadReportCode } from '@/components/analysis/reportViews';
 import { PRICING } from '@/constants/pricing';
 import type { CSVData } from '@/types/csv';
+import * as billingLabels from '@/utils/billingLabels';
 import type { DailyConsumptionDatum } from '@/utils/dailyConsumption';
 import { formatDecimalQuantity } from '@/utils/formatters';
 import {
@@ -21,6 +22,14 @@ jest.mock('@/components/charts/DailyConsumptionChart', () => ({
     <div data-testid="daily-consumption-chart">{JSON.stringify(data)}</div>
   ),
 }));
+
+jest.mock('@/utils/billingLabels', () => {
+  const actual = jest.requireActual<typeof import('@/utils/billingLabels')>('@/utils/billingLabels');
+  return {
+    ...actual,
+    getBillingCostLabels: jest.fn(actual.getBillingCostLabels),
+  };
+});
 
 // Mock ResizeObserver for Recharts ResponsiveContainer in JSDOM
 beforeAll(() => {
@@ -813,6 +822,40 @@ describe('DataAnalysis billing summary', () => {
     expect(within(modelDetailsTable).queryByRole('columnheader', { name: 'Gross' })).not.toBeInTheDocument();
     expect(within(modelDetailsTable).getByText('42.50')).toBeInTheDocument();
     expect(within(modelDetailsTable).queryByText('45.50')).not.toBeInTheDocument();
+  });
+
+  it('uses caller-provided gross labels in overview cost tables', () => {
+    const getLabels = jest.mocked(billingLabels.getBillingCostLabels).mockReturnValue({
+      gross: 'Test gross heading',
+      discount: 'Test discount heading',
+      discountSummary: 'Test discount summary',
+      net: 'Test net heading',
+      netSummary: 'Test net summary',
+    });
+
+    try {
+      render(
+        <DataAnalysis
+          ingestionResult={createIngestionResultFromRawRows(makeUsageBasedRows())}
+          filename="custom-labels.csv"
+          onReset={jest.fn()}
+        />
+      );
+
+      for (const tableName of ['Cost per Product', 'Model Details']) {
+        const table = within(screen.getByRole('table', { name: tableName }));
+        expect(table.getByRole('columnheader', { name: 'Test gross heading' })).toBeInTheDocument();
+        expect(table.queryByRole('columnheader', { name: 'Gross' })).not.toBeInTheDocument();
+      }
+    } finally {
+      getLabels.mockReturnValue({
+        gross: 'Gross Amount',
+        discount: 'Included Credits',
+        discountSummary: 'Included credits',
+        net: 'Additional usage',
+        netSummary: 'Additional usage',
+      });
+    }
   });
 
   it('paginates Model Details and keeps the page when returning to the overview', () => {

@@ -11,6 +11,7 @@ import { aggregateProductCosts } from '@/utils/productCosts';
 
 import { DailyConsumptionChart } from '../charts/DailyConsumptionChart';
 import { ModelCreditsTreemap } from '../charts/ModelCreditsTreemap';
+import { CostCells, CostColumnHeaders } from '../primitives/CostColumns';
 import { Table, TableBody, TableCell, TableFoot, TableHead, TableHeader, TableRow, TableRowHeader } from '../primitives/Table';
 import { TablePagination } from '../primitives/TablePagination';
 
@@ -192,13 +193,7 @@ export function ReportOverview({ modelPageState, onModelPageChange }: ReportOver
               <TableRow>
                 <TableHeader>Product</TableHeader>
                 <TableHeader kind="number">AI Credits</TableHeader>
-                {showProductCosts && (
-                  <>
-                    <TableHeader kind="number">Gross</TableHeader>
-                    <TableHeader kind="number">{costLabels.discount}</TableHeader>
-                    <TableHeader kind="number">{costLabels.net}</TableHeader>
-                  </>
-                )}
+                {showProductCosts && <CostColumnHeaders labels={costLabels} />}
               </TableRow>
             </TableHead>
             <TableBody>
@@ -208,13 +203,7 @@ export function ReportOverview({ modelPageState, onModelPageChange }: ReportOver
                   <TableCell kind="number">
                     {formatDecimalQuantity(product.credits)}
                   </TableCell>
-                  {showProductCosts && (
-                    <>
-                      <TableCell kind="number">{formatCurrency(product.gross)}</TableCell>
-                      <TableCell kind="number" className="text-(--fgColor-success)">-{formatCurrency(product.discount)}</TableCell>
-                      <TableCell kind="number" className="font-semibold text-(--fgColor-default)">{formatCurrency(product.net)}</TableCell>
-                    </>
-                  )}
+                  {showProductCosts && <CostCells values={product} />}
                 </TableRow>
               ))}
             </TableBody>
@@ -306,13 +295,7 @@ export function ReportOverview({ modelPageState, onModelPageChange }: ReportOver
             <TableRow>
               <TableHeader>Model</TableHeader>
               <TableHeader kind="number">AI Credits</TableHeader>
-              {hasModelCosts && (
-                <>
-                  <TableHeader kind="number">{costLabels.gross}</TableHeader>
-                  <TableHeader kind="number">{costLabels.discount}</TableHeader>
-                  <TableHeader kind="number">{costLabels.net}</TableHeader>
-                </>
-              )}
+              {hasModelCosts && <CostColumnHeaders labels={costLabels} />}
             </TableRow>
           </TableHead>
           <TableBody>
@@ -328,19 +311,7 @@ export function ReportOverview({ modelPageState, onModelPageChange }: ReportOver
                   <TableCell kind="number">
                     {formatDecimalQuantity(item.credits)}
                   </TableCell>
-                  {hasModelCosts && (
-                    <>
-                      <TableCell kind="number">
-                        {formatCurrency(item.gross)}
-                      </TableCell>
-                      <TableCell kind="number" className="text-(--fgColor-success)">
-                        -{formatCurrency(item.discount)}
-                      </TableCell>
-                      <TableCell kind="number" className="font-semibold text-(--fgColor-default)">
-                        {formatCurrency(item.net)}
-                      </TableCell>
-                    </>
-                  )}
+                  {hasModelCosts && <CostCells values={item} />}
                 </TableRow>
               );
             })}

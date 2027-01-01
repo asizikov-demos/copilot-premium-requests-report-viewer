@@ -1,9 +1,10 @@
 import { useId } from 'react';
 
+import { CostCells, CostColumnHeaders } from '@/components/primitives/CostColumns';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableRowHeader } from '@/components/primitives/Table';
 import type { BillingCostLabels } from '@/utils/billingLabels';
 import type { DetailArtifacts } from '@/utils/ingestion/DetailAggregator';
-import { formatCurrency, formatDecimalQuantity } from '@/utils/formatters';
+import { formatDecimalQuantity } from '@/utils/formatters';
 
 interface BillingGroupProductTableProps {
   groupLabel: string;
@@ -29,13 +30,7 @@ export function BillingGroupProductTable({ groupLabel, productCosts, showCosts, 
             <TableRow>
               <TableHeader>Product</TableHeader>
               <TableHeader kind="number">AI Credits</TableHeader>
-              {showCosts && (
-                <>
-                  <TableHeader kind="number">{costLabels.gross}</TableHeader>
-                  <TableHeader kind="number">{costLabels.discount}</TableHeader>
-                  <TableHeader kind="number">{costLabels.net}</TableHeader>
-                </>
-              )}
+              {showCosts && <CostColumnHeaders labels={costLabels} />}
             </TableRow>
           </TableHead>
           <TableBody>
@@ -43,13 +38,7 @@ export function BillingGroupProductTable({ groupLabel, productCosts, showCosts, 
               <TableRow key={product.label}>
                 <TableRowHeader>{product.label}</TableRowHeader>
                 <TableCell kind="number">{formatDecimalQuantity(product.credits)}</TableCell>
-                {showCosts && (
-                  <>
-                    <TableCell kind="number">{formatCurrency(product.gross)}</TableCell>
-                    <TableCell kind="number" className="text-(--fgColor-success)">-{formatCurrency(product.discount)}</TableCell>
-                    <TableCell kind="number" className="font-semibold text-(--fgColor-default)">{formatCurrency(product.net)}</TableCell>
-                  </>
-                )}
+                {showCosts && <CostCells values={product} />}
               </TableRow>
             ))}
           </TableBody>

@@ -1,7 +1,8 @@
+import { CostCells, CostColumnHeaders } from '@/components/primitives/CostColumns';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/primitives/Table';
 import type { BillingCostLabels } from '@/utils/billingLabels';
 import type { DetailArtifacts } from '@/utils/ingestion/DetailAggregator';
-import { formatCurrency, formatDecimalQuantity } from '@/utils/formatters';
+import { formatDecimalQuantity } from '@/utils/formatters';
 
 interface BillingGroupSummaryTableProps {
   groupName: string;
@@ -16,17 +17,13 @@ export function BillingGroupSummaryTable({ groupName, totals, costLabels }: Bill
         <TableHead>
           <TableRow>
             <TableHeader kind="number">AI Credits</TableHeader>
-            <TableHeader kind="number">{costLabels.gross}</TableHeader>
-            <TableHeader kind="number">{costLabels.discountSummary}</TableHeader>
-            <TableHeader kind="number">{costLabels.netSummary}</TableHeader>
+            <CostColumnHeaders labels={costLabels} summaryLabels />
           </TableRow>
         </TableHead>
         <TableBody>
           <TableRow>
             <TableCell kind="number" className="font-semibold text-(--fgColor-default)">{formatDecimalQuantity(totals.quantity)}</TableCell>
-            <TableCell kind="number">{formatCurrency(totals.gross)}</TableCell>
-            <TableCell kind="number" className="text-(--fgColor-success)">-{formatCurrency(totals.discount)}</TableCell>
-            <TableCell kind="number" className="font-semibold text-(--fgColor-default)">{formatCurrency(totals.net)}</TableCell>
+            <CostCells values={totals} />
           </TableRow>
         </TableBody>
       </Table>
